@@ -10974,6 +10974,65 @@ with the examples' reuse of densities, the converged one of the geometry before 
 - The SCF's own VV10 kernel (`VXC_vv10nlc_sym`, 43 s of a search step) and the points' motion (`grid_response_sorted`,
   205 s of the 57-atom Hessian) without the cutoff.
 
+## The CPHF: fewer trial vectors per cycle, measured (laptop), 2026-11-26
+The user: "For the CPHF is there an alternative approach to solving those equations that is more performant?". The
+answer listed five candidates on top of `solve_residual` (one trial space for all perturbations, the Hessian's error
+quadratic in the residual). The user, to the first: "Sure check into one first to see if it's worthwhile". That
+candidate: each cycle adds one direction per perturbation still above tol (the block of preconditioned residuals,
+orthonormalized against the trial space by a pivoted QR, a direction dropped below 1e-2 tol). If the residuals of
+all perturbations gathered on a few slow directions, the block would be of low rank, and keeping only its large
+directions would save responses.
+- **Method** (`bench/diag/cphf/trial_rank.py`; `bench/results/cphf/`): the 4-methoxyphenoxyl radical at its minimum
+  (16 atoms, 48 perturbations) and the model of `examples/wb97mv_ts.py` (SMD water, the grid cutoff 1e-7, two-level
+  SCF, response grids 2/1, `grid_response`, SGX_RESPONSE). The Hessian's CPHF was solved eight times from the same
+  H1 with the same response function:
+  - ref and, at the end, ref2: the tree's solver;
+  - abs:1e-5, abs:3e-5: directions below that size dropped;
+  - rel:1e-3, rel:1e-2, rel:1e-1: directions below that fraction of the cycle's largest residual dropped;
+  - tight: tol 1e-6.
+
+  Every variant stops on the true residuals at tol 1e-4. A variant's Hessian is ref's plus the difference of the
+  terms of the CPHF solution (`_hess_elec_mo1` of both spins).
+- **The blocks are nearly of full rank.** The sizes of ref's cycles (the pivoted QR's diagonal):
+
+  | cycle | largest residual | block | directions above 1e-6 / 1e-5 / 3e-5 / 1e-4 | 1e-3 / 1e-2 / 1e-1 of the largest |
+  |---|---|---|---|---|
+  | 1 | 0.51 | 48 | 45 / 45 / 45 / 45 | 45 / 45 / 24 |
+  | 2 | 0.10 | 48 | 45 / 45 / 45 / 45 | 45 / 45 / 24 |
+  | 3 | 0.030 | 48 | 45 / 45 / 45 / 45 | 45 / 39 / 16 |
+  | 4 | 0.0077 | 47 | 45 / 45 / 40 / 31 | 45 / 34 / 8 |
+  | 5 | 0.0013 | 24 | 24 / 23 / 22 / 8 | 24 / 23 / 8 |
+  | 6 | 1.7e-4 | 4 | 4 / 4 / 2 / 2 | 4 / 4 / 3 |
+
+  The directions of a full cycle span two to three decades (cycle 2: largest 0.096, median 0.0097), with none near
+  any threshold that keeps the accuracy. The three of 48 always missing are the translations (size 2e-11): the
+  pivoted QR already leaves them out, so translational invariance is already used, except in the first call (the
+  uncoupled solutions of all 48, 1% of the vectors).
+- **The variants**:
+
+  | | calls | vectors | response | max\|df\| against tight (cm^-1) |
+  |---|---|---|---|---|
+  | ref | 7 | 256 (48, 45, 45, 45, 45, 24, 4) | 111.9 s | 0.0001 |
+  | abs:1e-5 | 7 | 255 | 112.4 s | 0.0001 |
+  | abs:3e-5 | 7 | 248 | 109.7 s | 0.0001 |
+  | rel:1e-3 | 7 | 256 | 112.5 s | 0.0001 |
+  | rel:1e-2 | 7 | 249 | 114.3 s | 0.0004 |
+  | rel:1e-1 | 8 | 230 | 112.5 s | 0.0007 |
+  | tight (tol 1e-6) | 9 | 366 | 170.2 s | 0 |
+  | ref2 | 7 | 256 | 120.6 s | 0.0001 |
+
+- **A call of the response costs 3.3 s plus 0.36 s per vector** (least squares over the 59 calls; 4 vectors 4.6 s, 45
+  vectors 19.1 s). Ref's seven calls carry 22 s of fixed cost, a fifth of its 112 s. What it is was not measured
+  (per-call setup of the responses: the AO values of the response grids and of SGX's grid, VV10's ground-state
+  terms). A solver that needs fewer cycles saves that too.
+- **Verdict: not worth it.** At most 3% fewer vectors, inside the laptop's drift (ref2 took 8% longer than ref for
+  the same work). The most aggressive rule took 10% fewer vectors but one call more, for the same time and 0.0007
+  cm^-1. The tolerance has no slack either: tight costs 43% more vectors for 0.0001 cm^-1. At the audit's starting
+  geometry (not a minimum) the same radical took 224 vectors in six calls; this minimum takes 256 in seven.
+- **Not done**: 57 atoms (171 perturbations), whose blocks were not looked at; the radical's show no sign of low rank.
+  The other candidates: a preconditioner that handles the coupling, single-precision responses, a start from the
+  other Hessian of the workflow.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

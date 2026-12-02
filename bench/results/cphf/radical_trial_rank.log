@@ -1,0 +1,35 @@
+>>> [      0 s,   0.1 GB] 10 threads, max_memory 12000 MB; 16 atoms, 321 AOs, (33, 32) electrons, UKS wB97M-V/def2-tzvp, solvent water
+>>> [     42 s,  11.3 GB] SCF E = -421.3753692735, converged True
+>>> [    305 s,  11.1 GB] H1 done; the response function (SGX-K, RI-J), a warm-up call of 2 vectors
+>>> [    311 s,  11.5 GB] warm-up 5.6 s
+>>> [    424 s,  11.5 GB] ref       tol 0.0001: 7 calls, 256 vectors (48, 45, 45, 45, 45, 24, 4), response 111.9 s, solve 112.6 s, fallbacks 0
+>>> [    537 s,  11.6 GB] abs:1e-5  tol 0.0001: 7 calls, 255 vectors (48, 45, 45, 45, 45, 23, 4), response 112.4 s, solve 113.1 s, fallbacks 0
+>>> [    647 s,  11.6 GB] abs:3e-5  tol 0.0001: 7 calls, 248 vectors (48, 45, 45, 45, 40, 22, 3), response 109.7 s, solve 110.4 s, fallbacks 0
+>>> [    761 s,  11.5 GB] rel:1e-3  tol 0.0001: 7 calls, 256 vectors (48, 45, 45, 45, 45, 24, 4), response 112.5 s, solve 113.4 s, fallbacks 0
+>>> [    876 s,  11.5 GB] rel:1e-2  tol 0.0001: 7 calls, 249 vectors (48, 45, 45, 39, 39, 27, 6), response 114.3 s, solve 115.1 s, fallbacks 0
+>>> [    989 s,  11.6 GB] rel:1e-1  tol 0.0001: 8 calls, 230 vectors (48, 24, 38, 18, 30, 32, 36, 4), response 112.5 s, solve 113.5 s, fallbacks 0
+>>> [   1161 s,  11.6 GB] tight     tol 1e-06: 9 calls, 366 vectors (48, 45, 45, 45, 45, 45, 45, 35, 13), response 170.2 s, solve 171.6 s, fallbacks 0
+>>> [   1282 s,  11.6 GB] ref2      tol 0.0001: 7 calls, 256 vectors (48, 45, 45, 45, 45, 24, 4), response 120.6 s, solve 121.3 s, fallbacks 0
+>>> [   1289 s,  11.6 GB] Hessian done (with ref's CPHF solution)
+>>> [   1289 s,  11.6 GB] ref's lowest frequencies (cm-1): 90.13 153.58 244.10 245.92 331.27 396.60
+ref's cycles: the largest preconditioned residual, the block (perturbations above tol), the directions with a pivoted-QR size above 1e-6 (kept), 1e-5, 3e-5, 1e-4, and 1e-3, 1e-2, 1e-1 times the largest residual; the largest, median and smallest size
+  cycle 1  rmax 5.07e-01  block  48  kept  45 |  45  45  45 |  45  45  24  sizes 5.1e-01 5.5e-02 2.0e-11
+  cycle 2  rmax 1.03e-01  block  48  kept  45 |  45  45  45 |  45  45  24  sizes 9.6e-02 9.7e-03 2.0e-11
+  cycle 3  rmax 3.00e-02  block  48  kept  45 |  45  45  45 |  45  39  16  sizes 2.7e-02 1.6e-03 2.0e-11
+  cycle 4  rmax 7.65e-03  block  47  kept  45 |  45  40  31 |  45  34   8  sizes 6.5e-03 2.4e-04 4.4e-11
+  cycle 5  rmax 1.30e-03  block  24  kept  24 |  23  22   8 |  24  23   8  sizes 1.1e-03 7.1e-05 9.0e-06
+  cycle 6  rmax 1.68e-04  block   4  kept   4 |   4   2   2 |   4   4   3  sizes 1.4e-04 6.2e-05 1.4e-05
+a call of the response: 3.29 s + 0.364 s per vector (least squares over 59 calls)
+variant: calls, vectors, response time, solver time; against ref and against tight: max|dH| (Eh/Bohr^2), max|df| (cm-1), the lowest mode's df
+  ref        7 calls  256 vectors  response  111.9 s  solve  112.6 s  | ref 0.0e+00 0.0000 +0.0000  | tight 2.6e-08 0.0001 +0.0000
+  abs:1e-5   7 calls  255 vectors  response  112.4 s  solve  113.1 s  | ref 1.2e-09 0.0000 +0.0000  | tight 2.7e-08 0.0001 +0.0000
+  abs:3e-5   7 calls  248 vectors  response  109.7 s  solve  110.4 s  | ref 5.1e-09 0.0001 +0.0000  | tight 2.8e-08 0.0001 +0.0001
+  rel:1e-3   7 calls  256 vectors  response  112.5 s  solve  113.4 s  | ref 3.1e-15 0.0000 -0.0000  | tight 2.6e-08 0.0001 +0.0000
+  rel:1e-2   7 calls  249 vectors  response  114.3 s  solve  115.1 s  | ref 1.9e-08 0.0004 +0.0001  | tight 2.5e-08 0.0004 +0.0001
+  rel:1e-1   8 calls  230 vectors  response  112.5 s  solve  113.5 s  | ref 2.3e-08 0.0006 +0.0006  | tight 2.3e-08 0.0007 +0.0007
+  tight      9 calls  366 vectors  response  170.2 s  solve  171.6 s  | ref 2.6e-08 0.0001 -0.0000  | tight 0.0e+00 0.0000 +0.0000
+  ref2       7 calls  256 vectors  response  120.6 s  solve  121.3 s  | ref 3.5e-15 0.0000 -0.0000  | tight 2.6e-08 0.0001 +0.0000
+ref against tight, all modes: mean|df| 0.00001 cm-1
+>>> [   1289 s,  11.6 GB] done
+guard: peak RSS about 13 GB
+P46_DONE 15:36:21
