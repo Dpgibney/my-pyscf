@@ -11033,6 +11033,44 @@ directions would save responses.
   The other candidates: a preconditioner that handles the coupling, single-precision responses, a start from the
   other Hessian of the workflow.
 
+## SGX and a solvent model: their order, and upstream's guard (laptop), 2026-12-01
+Upstream merged the fork's fix of the SGX gradient scanner on 2026-11-30 (pyscf/pyscf#3693, the user's first pull
+request: `2decf7302`'s line with a smaller test). Its maintainer followed with #3695, which makes
+`_SGXHF.nuc_grad_method` raise when the solvent model was applied before SGX. The user: "Add the #3695 guard to the
+fork".
+- **The trap.** With the solvent on first (`mf.PCM().RIJCOSX()`, `sgx_fit(mf.PCM())`) the SGX class is the outer
+  one, its `nuc_grad_method` returns the SGX gradients of the solvated SCF, and the solvent's terms are left out
+  without a word. dE/dz of O in water, def2-SVP, minus a central difference of the energy (step 2.5e-4 A), Eh/Bohr:
+
+  | | SGX, then the solvent | the solvent, then SGX |
+  |---|---|---|
+  | upstream master + #3693: RHF, `sgx_fit(pjs=True)`, PCM | -1.2e-8 | -1.2e-2 |
+  | the fork (`8b430d696`): RKS PBE0, `RIJCOSX()`, PCM | -2.1e-6 | -1.1e-2 |
+  | the fork: RKS PBE0, `RIJCOSX()`, SMD | 3.3e-6 | 14 |
+
+  The examples apply `RIJCOSX()` and then `SMD()`, the order that is right.
+- **The change** (the PySCF fork, `954577c52` on `perf`; pushed on 2026-12-01 at the user's word, "can you push, tag,
+  and pin?", as tag `perf-2026-12-01`, the pin of workspace `15242fd`): upstream's six lines word for
+  word in `pyscf/sgx/sgx.py`, so that a rebase onto a master with #3695 merges them. `mf.PCM().RIJCOSX()`,
+  `sgx_fit(mf.PCM())` and `mf.SMD().COSX()` raise NotImplementedError ("Solvent must be applied after SGX"); the
+  right order gives the numbers of the table as before.
+  `sgx/test/test_sgx.py::test_grad_solvent_order` (HF/STO-3G, 0.4 s): both spellings of the refused order, and for
+  the allowed one the gradient against a central difference to 5e-8 (measured 4e-9; the solvent moves that component
+  by 3e-3). It fails without the guard. The test sets `grids_level_energy = None`: with RIJCOSX's energy step on
+  grid level 2 the gradients are those of the SCF's grid (`test_rijcosx_grad`), 3e-4 Eh/Bohr from the derivative of
+  the reported energy for this molecule in STO-3G.
+- **Checks**: the fork's `sgx solvent grad` tests, 466 passed and the known `test_smd_grad::test_grad_solvent`
+  (1.17e-4 against 1e-4, in unmodified PySCF too); `examples/wb97mv_ts.py` on HCN <-> HNC and H + H2 with `smd`,
+  `rijcosx`, `allon` and `allon_smd` (`ts_example_variants.sh`, `scratch/guard_ts`): steps, frequencies, largest
+  gradient and G as in `scratch/p45/p45_cpu.log`, to every digit printed. flake8 on the added lines: clean; it
+  reports two older lines of the fork's `pyscf/sgx` (`sgx.py:298` E125, `sgx_jk.py:1229` F841, an unused `nmo`).
+- The GPU tree builds its COSX gradients on those of the model below it (`_COSX.Gradients` wraps
+  `super().Gradients()`), so by its code either order keeps the solvent's terms. Not run.
+- **Also seen on upstream master** (`df3ecc07f`, still in `307b0c86b`): every SMD calculation raises
+  `AttributeError: 'SMD' object has no attribute 'rfroot'` since #3536 (2026-11-14, in no release);
+  `SMD.__init__` does not set the two attributes `PCM.__init__` gained. Upstream's CI builds without `ENABLE_SMD`
+  and skips the SMD tests. The fork's base is older and does not have it; a rebase will meet it.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

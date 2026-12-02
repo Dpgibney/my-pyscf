@@ -181,7 +181,8 @@ stay in double precision (a density-fitted SCF rebuilds the whole potential each
 single precision). It is meant for molecules whose exact K dominates a step, which do not fit that card. The
 derivative of the LKO grid weights that both trees' COSX gradients use was wrong in PySCF (`VXCgen_grid_lko_deriv`:
 1/f(R)^3 for 1/(f(R)^2 R), about 1e-6 of the grid terms here); it is fixed in the CPU tree, and the GPU has a kernel of
-its own; `upstream/pyscf-lko-weight-derivative.md` has what is needed to report it (a reproducer on stock PySCF).
+its own. `upstream/pyscf-lko-weight-derivative.md` has the details and a reproducer on stock PySCF; upstream knows it
+as pyscf/pyscf#3647, with the same fix proposed in #3680 (both open on 2026-12-01), so there is nothing to report.
 
 Both transition-state examples now end with the free energy at the saddle point (`NOTES.md`, "The TS examples: the free
 energy, ..."): PySCF's thermochemistry of an ideal gas of rigid rotors and harmonic oscillators without the imaginary

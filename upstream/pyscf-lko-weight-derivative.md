@@ -1,7 +1,9 @@
 # PySCF: the derivative of the LKO grid weights is wrong (`VXCgen_grid_lko_deriv`)
 
 Found 2026-11-25 while writing the GPU's RIJCOSX gradients (`NOTES.md`, "GPU4PySCF, part 42"). Fixed in this
-workspace's PySCF fork (branch `perf`, tag `perf-2026-11-25c`); **not yet reported upstream**.
+workspace's PySCF fork (branch `perf`, tag `perf-2026-11-25c`). **Upstream already has it** (checked 2026-11-29):
+issue pyscf/pyscf#3647 (2026-11-16, nine days before we found it) and draft PR #3680 (2026-11-23) with the same C
+change, a corrected test reference and a finite-difference test at 3.5 Bohr. Master (df3ecc07f) is not fixed yet.
 
 ## Where
 - `pyscf/lib/dft/grid_basis.c`, `VXCgen_grid_lko_deriv` (line 410 of upstream master 44313dfb4, 2026-10-26; also in
@@ -66,6 +68,7 @@ finite-difference check of the LKO weights beside the Becke one. Both are in thi
 GPU4PySCF has no LKO derivative of its own upstream; this workspace's GPU tree computes it in a CUDA kernel
 (`gpu4pyscf/sgx/sgx.py::lko_weight_derivs_dot`) with the corrected formula.
 
-## To report
-An issue at pyscf/pyscf with `pyscf_lko_dw_repro.py`, and a pull request with the two changes above (the C line and
-the test); it touches the code of #3076 (its author may want to look).
+## Upstream status
+Nothing to report: pyscf/pyscf#3647 describes the bug and #3680 (a draft, no review yet on 2026-11-29) fixes it the
+same way. What this note has that #3680 says it lacks is the effect on real gradients ("How it shows" above), which
+could be offered there as a comment. When #3680 merges, the fork's commit conflicts with it on the same line.
