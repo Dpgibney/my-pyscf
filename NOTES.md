@@ -2414,7 +2414,8 @@ converges with nothing. This is a diagnosis; PySCF is unchanged. Scripts: `bench
     - `scripts/node1_gpu_venv.sh` creates the venv; pins are in `scripts/requirements-gpu.txt`.
     - `scripts/node1-gpu-env.sh` is sourced before runs.
   - node1 has the same workspace path, `~/Chemistry/my-pyscf`, holding only the files the GPU runs need. The venv
-    is `.venv-gpu` (system Python 3.12.3, venv + pip, 4.3 GB).
+    is `.venv-gpu` (system Python 3.12.3, venv + pip, 4.3 GB). Since 2026-12-03 it runs on uv's CPython 3.12: see
+    "node1 after its upgrade to Ubuntu 26.04".
   - Pins:
     - upstream's `requirements.txt`, the configuration of its nightly benchmarks: CuPy 13.4.1, cuTENSOR 2.2.0,
       PySCF 2.14.0, gpu4pyscf-libxc 0.8.1;
@@ -2658,7 +2659,9 @@ integrals) next to the times.
   - rsyncs a tree and builds all 12 CUDA libraries for sm_75 in 3 minutes (`BUILD_LIBXC=OFF`; libxc is linked
     from the wheel);
   - removes wheel links before a build, so nothing is written through them;
-  - `gpu4pyscf-base` is a laptop worktree at v1.9.0; `source scripts/node1-gpu-env.sh perf|base` selects a tree.
+  - `gpu4pyscf-base` is a laptop worktree at v1.9.0; `source scripts/node1-gpu-env.sh perf|base` selects a tree;
+  - since node1's upgrade (2026-12-03) the build takes g++-14 and a copy of the toolkit's headers: see "node1 after
+    its upgrade to Ubuntu 26.04".
 - **The wheel** ships SASS for sm_70/80/90 only, without PTX for the integral libraries, so the 1650 Super runs the
   Volta code.
   - The base source build gives the same energies (≤ 2.3e-13) and the same times as the wheel at equal clocks
@@ -11070,6 +11073,39 @@ fork".
   `AttributeError: 'SMD' object has no attribute 'rfroot'` since #3536 (2026-11-14, in no release);
   `SMD.__init__` does not set the two attributes `PCM.__init__` gained. Upstream's CI builds without `ENABLE_SMD`
   and skips the SMD tests. The fork's base is older and does not have it; a rebase will meet it.
+
+## node1 after its upgrade to Ubuntu 26.04: the venv and the CUDA build, 2026-12-03
+node1 came back on 2026-12-03 as Ubuntu 26.04.1: kernel 7.0, python3 3.14.4, gcc 15.2, glibc 2.43, cmake 4.2.3,
+the same driver branch (595). The trees built before still loaded, but nothing started or built the usual way.
+Both repairs are in the scripts; neither changes `~/opt/cuda-12.9.1`.
+- **The venv.** `.venv-gpu/bin/python3` linked to `/usr/bin/python3`, now 3.14, while the packages are in
+  `lib/python3.12`: after `source scripts/node1-gpu-env.sh` python found no numpy, CuPy or PySCF. At the user's
+  word ("feel free to repoint the venv python") the link and `pyvenv.cfg` point at uv's CPython 3.12.13
+  (`uv python install 3.12`; the old file is kept as `pyvenv.cfg.before-2026-12-03`). The packages import as they
+  are. For a new venv `scripts/node1_gpu_venv.sh` takes `PYTHON="$(uv python find 3.12)"`.
+- **The CUDA build** failed for two reasons:
+  - nvcc 12.9 refuses gcc above 14, and with `-allow-unsupported-compiler` it cannot parse the headers of gcc 15.
+    The user installed `g++-14`. It is nvcc's host compiler now (`CMAKE_CUDA_HOST_COMPILER`), and gcc-14 and
+    g++-14 compile the C and C++ files.
+  - glibc 2.43 declares `rsqrt`, `sinpi`, `cospi` and their float versions with `noexcept`, and the toolkit's
+    `crt/math_functions.h` declares them without: "exception specification is incompatible with that of previous
+    function" in every CUDA file, with g++-14 as well. nvcc takes its headers from next to itself
+    (`nvcc.profile`: `TOP = $(_HERE_)/..`), so the build runs the nvcc of a copy, `build/cuda-12.9.1-glibc-2.43`
+    on node1 (49 MB): `nvcc`, `nvcc.profile` and `include/` are copied, the six declarations say
+    `noexcept (true)`, and everything else links to the toolkit.
+
+  `scripts/node1_gpu4pyscf_tree.sh` makes the copy when it is missing, configures with these compilers, and starts
+  a build directory over that was configured before the upgrade, so the next builds of `gpu4pyscf` and
+  `gpu4pyscf-base` are full ones. It also takes `gpu4pyscf-pr`, the staging tree for upstream pull requests
+  (`source scripts/node1-gpu-env.sh pr`). `scripts/gpu_setup.sh` (other machines) is unchanged; on a system this
+  new it would need the same two things.
+- **Checked** by running the script from nothing on upstream master (`4007fbda` with the allocator change prepared
+  for upstream; master has 11 CUDA libraries, without v1.9.0's `libmgrid_v2`): built in about 2 minutes, a second
+  run takes 1 s; `gpu4pyscf/lib/tests/test_cupy_helper.py` 30 passed; water B3LYP/def2-TZVP -76.4629276109 Eh, as
+  from the v1.9.0 tree built before the upgrade.
+- **Open.** `nvidia-smi` stops with "Driver/library version mismatch" until node1 is rebooted: an `apt upgrade` of
+  2026-12-03 installed the 595.112.07 libraries while the 595.99.02 kernel module is loaded (DKMS has 595.112.07
+  for the running kernel). CUDA programs ran meanwhile.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
