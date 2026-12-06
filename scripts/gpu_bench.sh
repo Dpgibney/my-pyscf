@@ -65,6 +65,8 @@ if [ $TESTS = 1 ]; then
                  hessian/tests/test_rks_hessian.py hessian/tests/test_uks_hessian.py \
                  scf/tests/test_cphf.py hessian/tests/test_cphf_solvers.py hessian/tests/test_vv10_hessian.py \
                  hessian/tests/test_level_shift_hessian.py lib/tests/test_cupy_helper.py \
+                 hessian/tests/test_rks_hessian_grid_response.py hessian/tests/test_uks_hessian_grid_response.py \
+                 gto/tests/test_int1e_grids.py gto/tests/test_int1e_grids_ip.py gto/tests/test_int1e_grids_ipip.py \
                  solvent/tests/test_pcm_hessian.py solvent/tests/test_smd_hessian.py tdscf/tests/test_tdrks.py; do
             [ -f "$WS/gpu4pyscf/gpu4pyscf/$f" ] || { echo "$f: not in this tree (an older pin)"; continue; }
             PYTHONPATH="$WS/gpu4pyscf" timeout 3600 python -m pytest -q -p no:cacheprovider \

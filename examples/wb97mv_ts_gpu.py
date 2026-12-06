@@ -43,12 +43,21 @@ On HCN <-> HNC and on H + H2 (spin=1, UKS), in the gas phase and in SMD water, w
 the CPU example's saddle points: the frequencies within 0.1 cm^-1, in the same number of steps or two fewer (NOTES.md,
 "GPU4PySCF, part 41"; a GTX 1650 Super, 4 GB).
 
-Larger molecules: START_HESSIAN_BASIS below. The largest Hessians run on that card are those of a 16-atom radical
-and of caffeine, so what follows is from the sizes of the arrays. The CPHF equations are solved for as many atoms at
-a time as the free device memory takes (for an open shell with 1200 basis functions about 1.4 atoms per GB), in
-several blocks if need be. With a solvent, set mol.max_memory (MB) to what the host has: the Hessian keeps the
-solvent's integrals with the orbital products there when they fit in half of it (32 GB for a 57-atom doublet with
-1198 functions and 12,812 surface points) and otherwise contracts them anew for every response.
+Where the time and the device memory go, on that card (NOTES.md, "GPU4PySCF, part 43"): CH3O + HOCH3 -> CH3OH + OCH3,
+an 11-atom doublet, in def2-TZVPD (217 functions) takes 1571 s and 34 steps: the two Hessians 351 s each (the CPHF 43%,
+the derivative integrals of J and K 30%, the XC terms 15%, the VV10 terms 12%), the search 834 s (18 s an SCF, 5 s a
+gradient). The device memory in use peaks in the Hessians, at 1.1 GB with 3.5 GB free and at 0.9 GB with 1.2 GB free
+(their steps over the grid points follow what is free); the SCFs and gradients take 0.4 GB. 0.25 GB of each of these
+is the CUDA context. In SMD water the Hessian's peak is the solver of the solvent's response, which takes its dense
+path when that fits in 80% of the free memory: 2.2 GB with 3.5 GB free, 1.1 GB with 1.2 GB free.
+
+Larger molecules: START_HESSIAN_BASIS below. The largest Hessians run on that card are those of a 16-atom radical (in
+def2-TZVPD, 402 functions: 41 min, three quarters of them in J and K, and 1.7 GB) and of caffeine, so what follows is
+from the sizes of the arrays. The CPHF equations are solved for as many atoms at a time as the free device memory
+takes (for an open shell with 1200 basis functions about 1.4 atoms per GB), in several blocks if need be. With a
+solvent, set mol.max_memory (MB) to what the host has: the Hessian keeps the solvent's integrals with the orbital
+products there when they fit in half of it (32 GB for a 57-atom doublet with 1198 functions and 12,812 surface points)
+and otherwise contracts them anew for every response.
 '''
 import numpy
 import cupy
@@ -76,7 +85,7 @@ mol = gto.M(
 
 # For larger molecules: RI-J and seminumerical K (RIJCOSX) in the optimization's gradients, with the start Hessian and
 # the frequencies still from exact J and K (as examples/wb97mv_ts.py). On this workspace's GTX 1650 Super it saves
-# little at 16 atoms (see the notes below); it is for molecules whose exact J and K dominate a step.
+# little at 16 atoms (NOTES.md, "GPU4PySCF, part 42"); it is for molecules whose exact J and K dominate a step.
 RIJCOSX = False
 # For larger molecules: seminumerical K and RI-J (the even-tempered fitting basis) in the CPHF response of the
 # Hessians (as examples/wb97mv_ts.py): HCN <-> HNC 2e-6 in the Hessian, 0.01 cm^-1 in the frequencies. The SCF and every
@@ -84,8 +93,18 @@ RIJCOSX = False
 SGX_RESPONSE = False
 # For larger molecules: the start Hessian in a smaller basis, e.g. 'def2-svp' (None: the basis above). It only steers
 # the search, which updates it from the gradients at every step; the frequencies at the end are those of the full
-# model (see examples/wb97mv_ts.py for what it costs in steps).
+# model (see examples/wb97mv_ts.py for what it costs in steps). It pays where a Hessian costs many steps: for the
+# 11-atom radical of the docstring, in def2-TZVPD, the def2-SVP Hessian saved the time of 12 steps and the search took
+# 16 more.
 START_HESSIAN_BASIS = None
+# False: the SCFs of the search from one Fock build of this model each instead of two. A two-level SCF builds the
+# model's Fock matrix at the density it starts from, iterates on the cheap model corrected by it, and builds it again
+# at the density those iterations end at, which confirms that density and gives its energy. Without that second build
+# (mf.two_level_confirm = False) the SCF returns that density with the energy predicted for it, unless the energy
+# moved by more than 1e-4 Eh in the iterations. The gradient of each step is still this model's at that density. The
+# SCFs of the two Hessians are not affected, and the gradient printed at the end is computed again at the saddle
+# point. (The 11-atom radical of the docstring: the same 34 steps, the search 15% shorter, the workflow 8%.)
+SEARCH_SCF_CONFIRM = True
 # The temperature (K) of the free energy
 TEMPERATURE = 298.15
 # Grimme's quasi-RRHO vibrational entropy (Chem. Eur. J. 18, 9955 (2012)): the entropy of each mode interpolates
@@ -134,9 +153,10 @@ def analytical_hessian(mf):
     if SGX_RESPONSE:
         hobj.sgx_response = True                # seminumerical K in the CPHF response (and the exact J)
         hobj.sgx_response_auxbasis = 'aug_etb'  # RI-J there instead
-    # Optional, the same Hessian: the seminumerical K also in the cheap model of the two-level CPHF. It took 10% off
-    # the def2-TZVP Hessian of a 16-atom radical on a GTX 1650 Super (whose double precision is slow, and this K
-    # runs in single precision); not measured on a card with fast double precision, and slower in def2-SVP.
+    # Optional, the same Hessian: the seminumerical K also in the cheap model of the two-level CPHF. On a GTX 1650 Super
+    # (whose double precision is slow, and this K runs in single precision) it took 10% off the def2-TZVP Hessian of a
+    # 16-atom radical and 19% off its def2-TZVPD Hessian, and 10% off the def2-TZVPD Hessian of an 11-atom one; not
+    # measured on a card with fast double precision, and slower in def2-SVP.
     # hobj.cphf_two_level_parts = ('nlc', 'k')
     return cupy.asnumpy(hobj.kernel())
 
@@ -237,14 +257,17 @@ if RIJCOSX or START_HESSIAN_BASIS is not None:
 else:
     mf_opt = mf_start
 g_scanner = mf_opt.Gradients().as_scanner()
+if not SEARCH_SCF_CONFIRM:
+    g_scanner.base.two_level_confirm = False    # the scanner's own copy of the model: mf_opt keeps its setting
 conv, mol_ts = geometric_solver.kernel(g_scanner, transition=True, hessian=h0, maxsteps=100, **conv_params)
 mol_ts.tofile('wb97mv_ts_gpu.xyz')
 
 # Frequencies at the saddle point. mol_ts is where the search's last SCF and gradient were evaluated: the SCF there
-# starts from that density, and without RIJCOSX the search's last gradient is this model's at this geometry.
+# starts from that density, and without RIJCOSX the search's last gradient is this model's at this geometry (computed
+# again if the search's SCFs were not confirmed).
 mf_ts = make_mf(mol_ts)
 mf_ts.kernel(dm0=g_scanner.base.make_rdm1())
-gradient = cupy.asnumpy(mf_ts.Gradients().kernel() if RIJCOSX else g_scanner.de)
+gradient = cupy.asnumpy(g_scanner.de if SEARCH_SCF_CONFIRM and not RIJCOSX else mf_ts.Gradients().kernel())
 h = analytical_hessian(mf_ts)
 res = thermo.harmonic_analysis(mol_ts, h, imaginary_freq=False)
 freq = res['freq_wavenumber']       # imaginary frequencies as negative numbers
