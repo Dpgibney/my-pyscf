@@ -1,0 +1,244 @@
+Not adopted (NOTES.md, "GPU4PySCF, part 43"): SCF.scanner_extrapolation, the start density of each SCF of a scanner
+extrapolated from the converged densities of the geometries before. On the gpu4pyscf tree of part 43 (git apply from
+the gpu4pyscf directory); bench/gpu/scf_path.py --scanset scanner_extrapolation=N runs the SCFs of a search's first
+steps with it.
+
+The scanner of the tree's SCF objects is PySCF's (SCF.as_scanner = hf_cpu.SCF.as_scanner; this module's SCF_Scanner,
+with the same steps, is not used), so the option needs the binding below. Measured on node1, CH3O + CH3OH, UKS
+wB97M-V/def2-TZVPD, the 7 SCFs after the first two of the saddle-point search: 143.9 s and 48 + 82 builds of the
+cheap model without it; n = 1: 149.9 s, 41 + 97; n = 2: 153.7 s, 57 + 87; n = 3: 150.3 s, 56 + 82, with "HOMO >=
+LUMO" warnings in the first cycles (the extrapolated density is not that of a determinant). The SCFs of this radical
+converge slowly along one soft orbital rotation from any start. The 9 such SCFs of the search of HCN <-> HNC
+(closed shell, def2-TZVPD): 22.0 s and 29 + 42 builds without it, 21.4 s with n = 1 (24 + 37) and with n = 2 (25 +
+37): the two Fock builds of the model in every SCF are most of an SCF there. On three equal steps of the 6-atom molecule of
+test_two_level.py (def2-SVP; the tests below) the cheap model's builds go from 10, 11, 11 to 10, 6, 6 with n = 1 or
+2, and for its cation (UKS) from 11, 11, 11 to 11, 6, 6 (n = 1) and 11, 6, 7 (n = 2).
+
+--- a/gpu4pyscf/scf/hf.py
++++ b/gpu4pyscf/scf/hf.py
+@@ -988,10 +988,71 @@
+     name = mf.__class__.__name__ + SCF_Scanner.__name_mixin__
+     return pyscf_lib.set_class(SCF_Scanner(mf), (SCF_Scanner, mf.__class__), name)
+ 
++def _sqrt_and_inverse_sqrt(s, lindep=1e-10):
++    '''S^1/2 and S^-1/2 of an overlap matrix, the latter without the
++    eigenvectors of eigenvalues below lindep'''
++    w, v = cupy.linalg.eigh(cupy.asarray(s))
++    keep = w > lindep
++    w = cupy.where(keep, w, 1.)
++    return (v * cupy.sqrt(w * keep)).dot(v.T), (v * (keep / cupy.sqrt(w))).dot(v.T)
++
++# The largest sum of the absolute coefficients of the changes of the density in
++# the start density of a scanner's SCF (_scanner_start_density)
++SCANNER_EXTRAPOLATION_MAX = 2.
++
++def _scanner_start_density(history, coords, s, nmax):
++    '''The start density of a scanner's SCF at the geometry coords (overlap
++    matrix s) from the converged densities of the geometries before, each kept
++    in history as (coords, S^1/2 D S^1/2): the last one, plus the changes
++    between the last nmax of them with the coefficients that fit the step to
++    coords by the steps between them (least squares; a step that repeats the
++    one before takes 2 D_n - D_(n-1)), back in the basis of this geometry,
++    S^-1/2 ... S^-1/2. The coefficients are bounded (their absolute values
++    add up to SCANNER_EXTRAPOLATION_MAX at most, and combinations of nearly
++    parallel steps are left out of the fit): the changes of the density are
++    linear in the step only for steps like those before. With one density in
++    history it is the last density with the electron count of this geometry's
++    overlap (what the old orbitals' density, the start without this, does not
++    have).'''
++    x_last, p = history[-1]
++    steps = [history[-k][0] - history[-k-1][0] for k in range(1, min(nmax, len(history)))]
++    steps = [d for d in steps if np.linalg.norm(d) > 1e-8]
++    if steps:
++        a = np.array([d.ravel() for d in steps]).T
++        t = np.linalg.lstsq(a, (coords - x_last).ravel(), rcond=.1)[0]
++        total = abs(t).sum()
++        if total > SCANNER_EXTRAPOLATION_MAX:
++            t *= SCANNER_EXTRAPOLATION_MAX / total
++        k = 0
++        for i in range(1, min(nmax, len(history))):
++            if np.linalg.norm(history[-i][0] - history[-i-1][0]) > 1e-8:
++                p = p + float(t[k]) * (history[-i][1] - history[-i-1][1])
++                k += 1
++    x = _sqrt_and_inverse_sqrt(s)[1]
++    if p.ndim == 2:
++        return x.dot(p).dot(x)
++    return cupy.stack([x.dot(pi).dot(x) for pi in p])
++
+ class SCF_Scanner(pyscf_lib.SinglePointScanner):
+     def __init__(self, mf_obj):
+         self.__dict__.update(mf_obj.__dict__)
+         self._last_mol_fp = mf_obj.mol.ao_loc
++        self._densities = []
++
++    def _keep_density(self):
++        '''For scanner_extrapolation: the converged density of this geometry
++        as (coordinates, S^1/2 D S^1/2), the last scanner_extrapolation + 1'''
++        dm = cupy.asarray(self.make_rdm1())
++        if dm.dtype != np.float64 or dm.ndim not in (2, 3) or dm.shape[-1] != self.mol.nao:
++            self._densities = []
++            return
++        x = _sqrt_and_inverse_sqrt(self.get_ovlp())[0]
++        if dm.ndim == 2:
++            p = x.dot(dm).dot(x)
++        else:
++            p = cupy.stack([x.dot(d).dot(x) for d in dm])
++        self._densities.append((self.mol.atom_coords(), p))
++        del self._densities[:-(self.scanner_extrapolation + 1)]
+ 
+     def __call__(self, mol_or_geom, **kwargs):
+         if isinstance(mol_or_geom, gto.MoleBase):
+@@ -999,6 +1060,13 @@
+         else:
+             mol = self.mol.set_geom_(mol_or_geom, inplace=False)
+ 
++        extrapolate = (self.scanner_extrapolation and 'dm0' not in kwargs and
++                       self.mo_coeff is not None and
++                       np.array_equal(self._last_mol_fp, mol.ao_loc))
++        if extrapolate and not self._densities:
++            # the first call: the density this object came with
++            self._keep_density()
++
+         # Cleanup intermediates associated to the previous mol object
+         self.reset(mol)
+ 
+@@ -1008,13 +1076,21 @@
+             dm0 = None
+         else:
+             dm0 = None
+-            if np.array_equal(self._last_mol_fp, mol.ao_loc):
++            if extrapolate and self._densities:
++                dm0 = _scanner_start_density(self._densities, mol.atom_coords(), self.get_ovlp(mol),
++                                             self.scanner_extrapolation + 1)
++            elif np.array_equal(self._last_mol_fp, mol.ao_loc):
+                 dm0 = self.make_rdm1()
+             elif self.chkfile and h5py.is_hdf5(self.chkfile):
+                 dm0 = self.from_chk(self.chkfile)
+         self.mo_coeff = None  # To avoid last mo_coeff being used by SOSCF
+         e_tot = self.kernel(dm0=dm0, **kwargs)
+         self._last_mol_fp = mol.ao_loc
++        if self.scanner_extrapolation:
++            if self.converged:
++                self._keep_density()
++            else:
++                self._densities = []
+         return e_tot
+ 
+ class SCF(pyscf_lib.StreamObject):
+@@ -1097,6 +1173,14 @@
+     # median). An approximation, for the steps of a geometry optimization; the
+     # SCF behind a Hessian or a reported energy should keep it on.
+     two_level_confirm        = getattr(__config__, 'scf_hf_SCF_two_level_confirm', True)
++    # The start density of the SCF at each geometry of a scanner (as_scanner: a
++    # geometry optimization). 0: the density of the old orbitals with their
++    # coefficients (upstream). n > 0: the last converged density carried over
++    # between the symmetrically orthogonalized bases of the two geometries,
++    # plus the changes between the last n + 1 converged densities with the
++    # coefficients that fit the new step by the steps between them
++    # (_scanner_start_density). Only the start changes; off by default.
++    scanner_extrapolation    = getattr(__config__, 'scf_hf_SCF_scanner_extrapolation', 0)
+     conv_check          = hf_cpu.SCF.conv_check
+     callback            = hf_cpu.SCF.callback
+ 
+@@ -1108,7 +1192,7 @@
+         'two_level', 'two_level_scf', 'two_level_grids_level', 'two_level_nlcgrids_level',
+         'two_level_conv_tol', 'two_level_micro_cycles', 'two_level_sgx_level',
+         'two_level_sgx_dtype', 'two_level_auxbasis', 'two_level_sgx_ref_level',
+-        'two_level_sgx_ref_dtype', 'two_level_confirm',
++        'two_level_sgx_ref_dtype', 'two_level_confirm', 'scanner_extrapolation',
+         'mol', 'chkfile', 'mo_energy', 'mo_coeff', 'mo_occ',
+         'e_tot', 'converged', 'cycles', 'scf_summary',
+         'disp', 'disp_with_3body',
+@@ -1251,7 +1335,9 @@
+     do_disp                  = dispersion.check_disp
+     get_dispersion           = dispersion.get_dispersion
+     kernel = scf             = scf
+-    as_scanner               = hf_cpu.SCF.as_scanner
++    # (this module's SCF_Scanner: PySCF's, which this bound until now, has the
++    # same steps without scanner_extrapolation)
++    as_scanner               = as_scanner
+     _finalize                = hf_cpu.SCF._finalize
+     init_direct_scf          = NotImplemented
+     get_veff                 = NotImplemented
+--- a/gpu4pyscf/scf/tests/test_two_level.py
++++ b/gpu4pyscf/scf/tests/test_two_level.py
+@@ -17,7 +17,7 @@
+ import cupy as cp
+ import pyscf
+ from gpu4pyscf import scf, dft
+-from gpu4pyscf.scf import two_level
++from gpu4pyscf.scf import two_level, hf
+ from gpu4pyscf.scf import diis as scf_diis
+ 
+ atom = '''
+@@ -380,3 +380,70 @@
+     assert abs(e[1] - e[0]) < 5e-8
+     assert abs(e_model - e[0]) < 2e-9
+     assert abs(g[1] - g[0]).max() < 2e-6
++
++def test_scanner_start_density():
++    # the start density of a scanner's SCF from the densities of the geometries before
++    # (SCF.scanner_extrapolation): the last one for a step orthogonal to the steps before,
++    # 2 D_n - D_(n-1) for a step that repeats the last, and the fit of the step for three
++    from gpu4pyscf.scf.hf import _scanner_start_density, _sqrt_and_inverse_sqrt
++    rng = np.random.default_rng(7)
++    n = 5
++    x0 = rng.standard_normal((3, 3))
++    d1 = rng.standard_normal((3, 3))
++    d2 = rng.standard_normal((3, 3))
++    p = [cp.asarray(rng.standard_normal((n, n))) for i in range(3)]
++    s = cp.eye(n)
++    history = [(x0, p[0]), (x0 + d1, p[1])]
++    assert abs(_scanner_start_density(history, x0 + 2 * d1, s, 2) - (2 * p[1] - p[0])).max() < 1e-12
++    assert abs(_scanner_start_density(history, x0 + 1.5 * d1, s, 2) - (1.5 * p[1] - .5 * p[0])).max() < 1e-12
++    orth = d2 - d1 * (d1 * d2).sum() / (d1 * d1).sum()
++    assert abs(_scanner_start_density(history, x0 + d1 + orth, s, 2) - p[1]).max() < 1e-12
++    # a step much longer than the last one: the coefficient is bounded
++    assert abs(_scanner_start_density(history, x0 + 6 * d1, s, 2) - (3 * p[1] - 2 * p[0])).max() < 1e-12
++    # one density, or the last one alone asked for
++    assert abs(_scanner_start_density(history[1:], x0 + 2 * d1, s, 2) - p[1]).max() < 1e-12
++    assert abs(_scanner_start_density(history, x0 + 2 * d1, s, 1) - p[1]).max() < 1e-12
++    # three densities: x = x2 + a (x2 - x1) + b (x1 - x0)
++    history = [(x0, p[0]), (x0 + d1, p[1]), (x0 + d1 + d2, p[2])]
++    ref = p[2] + .7 * (p[2] - p[1]) - .2 * (p[1] - p[0])
++    assert abs(_scanner_start_density(history, x0 + d1 + 1.7 * d2 - .2 * d1, s, 3) - ref).max() < 1e-10
++    # both spins, and the basis of the new geometry: S^-1/2 P S^-1/2
++    a = rng.standard_normal((n, n))
++    s = cp.asarray(a.dot(a.T) + n * np.eye(n))
++    sq, isq = _sqrt_and_inverse_sqrt(s)
++    assert abs(sq.dot(sq) - s).max() < 1e-12 and abs(isq.dot(s).dot(isq) - cp.eye(n)).max() < 1e-12
++    pu = cp.stack([p[0], p[1]])
++    out = _scanner_start_density([(x0, pu)], x0 + d1, s, 2)
++    assert out.shape == (2, n, n)
++    assert abs(out[1] - isq.dot(p[1]).dot(isq)).max() < 1e-12
++
++@pytest.mark.parametrize('spin', [0, 1])
++def test_scanner_extrapolation(spin):
++    # scanner_extrapolation changes the start of each SCF of a scanner only: the same energies
++    # along a path of three equal steps, in no more builds of the cheap model
++    mol = _mol(spin, spin)
++    x0 = mol.atom_coords()
++    step = np.zeros_like(x0)
++    step[0, 2] = .03
++    step[3, 0] = -.02
++    e, builds = [], []
++    for n in (0, 1, 2):
++        mf = (dft.UKS if spin else dft.RKS)(mol, xc='wb97m-v')
++        mf.conv_tol = 1e-10
++        mf.two_level = True
++        mf.kernel()
++        scanner = mf.as_scanner()
++        assert isinstance(scanner, hf.SCF_Scanner)      # this tree's, which has the option
++        scanner.scanner_extrapolation = n
++        ei, bi = [], []
++        for k in range(1, 4):
++            ei.append(scanner(mol.set_geom_(x0 + k * step, unit='Bohr', inplace=False)))
++            assert scanner.converged
++            bi.append(sum(scanner._two_level_counts))
++        e.append(ei)
++        builds.append(bi)
++    print('builds of the cheap model at the three steps, scanner_extrapolation 0, 1, 2:', builds)
++    assert abs(np.array(e[1]) - e[0]).max() < 2e-9
++    assert abs(np.array(e[2]) - e[0]).max() < 2e-9
++    assert sum(builds[1][1:]) <= sum(builds[0][1:]) + 1
++    assert sum(builds[2][1:]) <= sum(builds[0][1:]) + 1

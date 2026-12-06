@@ -11107,6 +11107,389 @@ Both repairs are in the scripts; neither changes `~/opt/cuda-12.9.1`.
   2026-12-03 installed the 595.112.07 libraries while the 595.99.02 kernel module is loaded (DKMS has 595.112.07
   for the running kernel). CUDA programs ran meanwhile.
 
+## GPU4PySCF, part 43: the saddle-point workflow of the GPU example at wB97M-V/def2-TZVPD, its time and its memory (node1), 2026-12-04/06
+The user: "Could you audit the gpu4pyscf transition state optimization workflow given in the example files? It will
+be the wb97m-v/def-tzvpd one. I am interested in where the time is spent and if it can be speed up as well as memory
+usage and where it can be lowered." `examples/wb97mv_ts_gpu.py` had been run on HCN <-> HNC and H + H2, and its
+Hessian on a 16-atom radical (parts 41 and 42, def2-TZVP). Its phases had not been timed against each other on one
+molecule, its search had not been profiled, and the device memory of its parts had not been recorded.
+- **Workload:** the example as it is, in def2-TZVPD, on a hydrogen transfer between two heavy-atom fragments, CH3O +
+  HOCH3 -> CH3OH + OCH3 (11 atoms, a doublet, UKS; 217 functions, 18 + 17 electrons), from a guess with the H halfway
+  between the two O atoms (`bench/geom/meo_meoh_ts_guess.xyz`): XC grid (99,590), 319,232 points, VV10 grid (50,194),
+  65,536 points (both after `small_rho_cutoff`), `cphf_grids` level 2, the two-level SCF and CPHF, `grid_response`,
+  exact J and K, gas phase; single points in def2-SVP, in SMD water and of the 16-atom radical of part 41. The GTX
+  1650 Super: 3713 MiB, 175 MiB of them held by the desktop; double precision at about 135 GFLOPS in a GEMM.
+- **Tools:** `bench/gpu/ts_audit.py` runs the example's own text (`ts_example.py` replaces the molecule, the basis and
+  the switches) with the parts of `prod_parts.py` timed between device synchronizations and the memory sampled every
+  50 ms: the device memory in use (what the process holds less the free blocks of CuPy's pool; the CUDA context,
+  about 250 MiB, is in it), charged to the phase of the workflow and to the innermost timed part. `--single-point`;
+  `--h0 FILE --stop-after-search` for a search alone; `--on`, `--conv`, `--mfset`, `--hset`; `--ballast MIB` holds that
+  much device memory for the whole run, so that the job sees a smaller card (`--ballast-from hessian`: from the
+  start of the Hessian on, after the SCF of a run without it). `scf_path.py`: the SCFs of a finished
+  search's first steps again, through a scanner, with other settings. `xc_parts.py`: the parts of a build of the XC
+  potential. `hess_gr_parts.py`: the helpers of the XC Hessian terms with and without the grid response (`--old`,
+  `--ao-pairs`: the same terms by the code before, on the same orbitals). `gr_weights.py`: the second derivatives of
+  the weights at any geometry, without an SCF. `syrkx_bench.py`: symmetric products against GEMMs.
+  `scf_conv_pair.py`: the SCF at several thresholds on the whole card and under a ballast, where the two end and by
+  which orbital rotation their densities differ (`--k-ranges`: the cheap model's first energy against the ranges of
+  grid points of its K).
+- **Data:** `bench/results/node1/p45_ts_audit.txt` (the reports), `p45_ts_audit.jsonl` (every run's parts and peaks).
+- **Commits:** gpu4pyscf `perf` 158da4fa (the UKS density from the orbitals), c8724c71 (the Hessian's grid-response
+  terms), 606f4a91 (`two_level_confirm`), c5439b19 (`launch_with_pool_released`), 87fff2ee (two unused
+  assignments), merged into `exp/prim-screen` 25ffd869 and tagged `perf-2026-12-06` (19 files, Python only: the
+  libraries of perf-2026-11-25c serve), which `scripts/pins.txt` and the README's table name now. Committed on
+  2026-12-06 at the user's word ("Could you commit this updated work and update the gpu4pyscf-env.sh and any
+  necessary pinning?") and pushed the same day at their word ("Please push it"). No script is named
+  `gpu4pyscf-env.sh`: `scripts/gpu-env.sh` names no version (it puts the tree that `gpu_setup.sh` checked out at
+  the pin first on PYTHONPATH), so the pin is what moved, and `gpu_bench.sh` runs the unit tests of this part's
+  files too (the two grid-response files, `gto/tests/test_int1e_grids*.py`).
+
+### Where the time went (tag perf-2026-11-25c)
+2060 s and 34 steps to E = -230.7510405795 Eh, with the frequencies -2107.0, 48.1, 119.9, ... cm^-1:
+
+| phase | s | share | |
+|---|---|---|---|
+| start SCF | 27.8 | 1.3% | 2 Fock builds of the model, 22 of the cheap model |
+| start Hessian | 483.7 | 23.5% | |
+| search, 34 steps | 1038.0 | 50.4% | 35 SCFs 847.7 s (24.2 s each), 35 gradients 188.9 s (5.4 s each) |
+| final SCF | 17.6 | 0.9% | |
+| final Hessian | 492.5 | 23.9% | |
+
+**A step of the search (29.6 s).** The SCF, 24.2 s: the XC potential on the model's grid 7.2 s (2 builds of 3.6 s),
+on the cheap model's grid 6.5 s (15 builds of 0.43 s), J 3.0 s (15 builds), the exact K 3.0 s (2 builds, both ranges
+in each), the VV10 kernel 2.0 s, the seminumerical K 0.9 s, the rest 1.5 s. The gradient, 5.4 s: J and K 4.2 s (two
+passes over the derivative integrals: J + hyb K of the full range, then the long-range K), XC 1.0 s, VV10 0.1 s. The
+SCFs of this radical are slow ones: from the density of the step before, the cheap model's SCF gains a factor of
+about 1.4 per cycle along one soft rotation (what an SCF leaves at its end is the beta hole turning into the other
+2p lone pair of an O atom: "Memory" below), and an SCF of the search takes
+15 builds of the cheap model on average (19 in the first steps) where those of HCN <-> HNC take 8.
+
+**The search itself** is a slide down a flat valley: the energy falls at every step but one, by 7.2e-3 Eh in all;
+steps 5 to 21 are as long as geomeTRIC lets a step of a saddle-point search be (`tmax`, 0.03 A), and the last ten
+steps, after the gradient criteria were first met at step 24, still lower the energy by 8.2e-5 Eh (1e-5 Eh a step:
+criteria of the Q-Chem kind, the gradient with the energy or the displacement, would not have ended it earlier).
+
+**A Hessian (486 s; the single point at the guess).**
+
+| part | s | share | |
+|---|---|---|---|
+| XC terms with the grid response | 166.7 | 34% | the second derivative 91.1 s, the Fock derivative 75.6 s; without the grid response 36.2 + 29.6 s |
+| CPHF | 152.7 | 31% | 7 responses of the cheap model 115.1 s (J and K 65.5 s in 14 passes, the XC kernel 43.3 s, VV10 5.4 s), 1 of the model 37.5 s (VV10 16.6 s, J and K 11.3 s, XC 7.7 s) |
+| J and K derivative integrals | 104.2 | 21% | second derivatives 64.6 s (2 passes), first derivatives 39.5 s (4 passes: 2 spins, 2 ranges) |
+| VV10 terms | 62.2 | 13% | the second derivative 36.6 s, the Fock derivative 25.6 s; their all-pairs kernels 45.1 s |
+
+What the profiles showed in these numbers:
+1. **The UKS density on the grid came from the density matrices** (`dft.uks.get_veff` handed `nr_uks` plain arrays,
+   where RKS hands `nr_rks` the density with its orbitals): for a meta-GGA four products of nao x nao x ngrids per
+   spin, as many as the potential's matrix elements take, where the occupied orbitals need four of nocc x nao x
+   ngrids. 1.63 s of a 3.29 s build on the model's grid (`xc_parts.py`).
+2. **`get_drho_dA_sparse`, the derivatives of the density with respect to the atoms, took 51 s of each of the two XC
+   terms with grid response**: four products that the contraction engine evaluated element by element into
+   [3,2,nao,ngrids] and [3,2,3,nao,ngrids] arrays, which were then scatter-added to the atoms (`hess_gr_parts.py`).
+   With it the grid response cost 2.5 times the terms without it.
+3. **`contract_d2rho_dAdB_sparse` formed matrices of AO pairs**, [2,3,3,nao,nao], for the terms in which each of
+   the two AOs of the density is differentiated once: 45 GEMMs of nao x nao x ngrids per spin and block of grid
+   points (22 s), whose elements were summed with the density over the atoms afterwards.
+4. **Two of the VV10 all-pairs kernels ran twice with the same arguments**, in the second derivative and in the
+   Fock derivative (the weight-derivative sums and the grid-point sums of the grid response, 10.1 + 2.65 s each
+   time). Part 40 had shared the f_t kernel between the two functions, not these.
+5. **Memory.** The Hessian peaked at 2966 MiB in use, 84% of what the card had free, in the VV10 second derivative:
+   the second derivatives of the weights, [natm,natm,3,3,ngrids], for as many grid points as half of the free device
+   memory takes, and then their copy without the points of no density. On any card that peak is most of the card.
+   The XC second derivative peaked at 1258 MiB and the Fock derivative at 960 MiB, in the density derivatives of
+   point 2. The SCF (405 MiB) and the gradient (311 MiB) are small: about 250 MiB of each is the CUDA context.
+6. **The loops of the grid-response terms took whole steps of 4096 grid points whatever was free**: on the card with
+   1238 MiB free (`--ballast 2300`) the Hessian ran out of memory in `get_drho_dA_sparse` after 71 s, with 738 MiB in
+   the third derivatives of the AOs. The kernel responses of the CPHF take their trial densities in batches of "256
+   MB of intermediates", again whatever is free.
+
+### What was done
+All exact: the defaults give the numbers of before to the SCF's convergence. One option that is not exact, off by
+default (8); one change for jobs that have little device memory left (10).
+1. **The UKS density from the occupied orbitals** (`dft.uks._dm_with_uks_orbitals`): `get_veff` hands `nr_uks` the
+   density with the orbitals it carries (those of a determinant; ROKS through `rohf._to_uhf_dm`), and
+   `numint._eval_rho2` takes a spin without electrons. Electrons, energy and potential the same to 4e-15, 4e-15 and
+   4e-16; a build on the model's grid 3.29 -> 1.93 s, on the cheap model's 0.405 -> 0.231 s. What is left of a build
+   are the potential's matrix elements (the tau term 1.19 s, the others 0.39 s).
+2. **`get_drho_dA_sparse` on the kernels of the Fock derivative** (`_drho_dA_atom_sums`: `_dR_rho1_terms`, and
+   `_atom_sums`, which sums the AOs of each atom in one kernel, now with the AOs in any order): 51.4 -> 2.06 s in each
+   of the two terms; on the same orbitals the second derivative differs by 6e-14 (of 0.32) and the Fock derivative
+   by 1e-15 (of 2.7).
+3. **The second derivatives of the density from the occupied orbitals** (`_d2rho_pair_terms`, in both
+   `contract_d2rho_dAdB_sparse` and in the VV10 term; `occ_coeff_masked`): with psi_A^c[g,o] = sum over the AOs i of
+   atom A of mu_i^c(g) C[i,o], the terms of point 3 are five GEMMs of 3 natm x 3 natm x (ngrids nocc), after nine of
+   nocc x nao x ngrids for psi: fewer operations by nao^2 / (natm^2 nocc) for the AOs and atoms of a block, 22 times
+   here, 3 to 4 for a 57-atom doublet with 115 occupied orbitals. The XC second derivative 41.8 -> 25.5 s, the same
+   to 8e-13 (of 0.32) on the same orbitals. psi is larger than the matrices of AO pairs were (natm ngrids nocc
+   against nao^2), so the occupied orbitals come in batches of `D2RHO_PAIR_BYTES` (256 MB, or a quarter of the free
+   device memory where that is less).
+4. **The weights' second derivatives contracted in sub-blocks** (`contract_d2weight_dAdB`, `D2WEIGHT_BYTES` 256 MB
+   at a time; the derivatives with respect to the atom of a grid point from the translational invariance of each
+   sub-block's sum): for a step of a 57-atom molecule 185 MiB where the arrays took 845 MiB, the same sums to 3e-13.
+   The kernel itself is unchanged (see "Not done").
+5. **Steps cut to what fits** (`_grid_response_blocks`, `GRID_RESPONSE_MEM_FRACTION` .5): a step of the loops of the
+   grid-response terms (XC and VV10) whose arrays over the grid points would take more than half of the free device
+   memory is cut into pieces of fewer points, 128 at least. The terms are sums over grid points and the points of a
+   step belong to one atom, so a piece is treated as a step is.
+6. **The two VV10 kernels of point 4 evaluated once** (`_keep_nlc_grid_terms`, `_kept_nlc_grid_terms`, through
+   `hessobj._nlc_shared` as f_t is): the Fock derivative takes the two sums that the second derivative has made, if
+   the orbitals and the mask of the points are the same. The VV10 Fock derivative 22.9 -> 10.1 s.
+7. **The response batches bounded by the free memory** (`_response_batch_words`: 256 MB, or a quarter of what is
+   free where that is less; a query of the free memory takes 5 microseconds), in `_fxc_mo_add_block` and
+   `nr_rks_fnlc_mo`.
+8. **`SCF.two_level_confirm`** (True; an approximation of the energy, for the steps of an optimization): with False
+   a two-level SCF ends at the density that the micro cycles after its first reference converge to, with the energy
+   predicted for it, without the Fock build of the model that confirms both: one build of the model per SCF instead
+   of two. The orbitals are those the second build would have tested, the gradient computed from them is the
+   model's. Where the energy moved by more than 1e-4 Eh since the reference (`two_level.UNCONFIRMED_DE`), and with a
+   level shift, the second build is kept.
+9. **`examples/wb97mv_ts_gpu.py`**: the switch `SEARCH_SCF_CONFIRM` (True; False sets `two_level_confirm = False` on
+   the scanner of the search alone, and the gradient printed at the end is then computed again at the saddle point);
+   the measurements of this part at its switches and in its text.
+10. **A kernel launched again after the pool's unused blocks went back to the device**
+   (`lib.cupy_helper.launch_with_pool_released`, at the twelve kernel calls of the point-charge integrals,
+   `gto/int3c1e.py`, `int3c1e_ip.py`, `int3c1e_ipip.py`). A kernel takes device memory of its own when it is
+   launched (its stack, for every thread the device can run at once), from the device and not from CuPy's pool.
+   With 1238 MiB free the SMD Hessian lost its last term to that after six minutes: the second derivatives of the
+   solvent's integrals failed with "out of memory" while the pool kept 475 MiB in blocks it no longer used and the
+   device had 180 MiB free. Each of these calls is one launch, which has written nothing when it fails, so it is
+   repeated once after `free_all_blocks()`. With it that Hessian runs (`meo_smd_sp6_b2300`): 368.2 s for 366.8 s on
+   the whole card, the same to 5.9e-8 Eh/Bohr^2 and 0.0002 cm^-1.
+
+### Measured
+**The workflow, exact, the example's settings** (`meo_gas` -> `meo_gas3`):
+
+| phase | before | after | |
+|---|---|---|---|
+| start SCF | 27.8 s | 21.5 s | |
+| start Hessian | 483.7 s | 350.6 s | |
+| search, 34 steps | 1038.0 s | 833.5 s | 35 SCFs 847.7 -> 643.3 s, 35 gradients 188.9 -> 188.8 s |
+| final SCF | 17.6 s | 13.4 s | |
+| final Hessian | 492.5 s | 352.0 s | |
+| all | 2060 s | 1571 s | -24% |
+
+The same 34 steps; E = -230.7510405795 -> -230.7510405794 Eh, G = -230.6952494035 -> -230.6952494006 Eh, the 27
+frequencies the same as printed (0.1 cm^-1).
+
+**A Hessian by part** (the single points at the guess, `meo_gas_sp` -> `meo_gas_sp5`: seconds, and the peak of the
+device memory in use while the part ran, MiB). The two Hessians differ by 9e-9 Eh/Bohr^2 at most (largest element
+0.555), each from its own SCF.
+
+| part | before | after | peak before | peak after |
+|---|---|---|---|---|
+| XC second derivative | 91.1 | 25.0 | 1258 | 1111 |
+| XC Fock derivative | 75.6 | 26.1 | 960 | 598 |
+| VV10 second derivative | 36.6 | 32.8 | 2966 | 923 |
+| VV10 Fock derivative | 25.6 | 10.1 | 616 | 633 |
+| J and K, second-derivative integrals (2 passes) | 64.6 | 64.1 | 274 | 272 |
+| J and K, first-derivative integrals (4 passes) | 39.5 | 39.5 | 357 | 354 |
+| CPHF | 152.7 | 152.2 | 762 | 766 |
+| Hessian | 486.3 | 350.4 | 2966 | 1111 |
+
+What a Hessian is made of now: the CPHF 43% (the cheap model's J and K 65.3 s, its XC kernel 43.1 s, the model's own
+response 37.3 s), the J and K derivative integrals 30%, the XC terms 15%, the VV10 terms 12% (32.1 s of their 42.9 s
+in the all-pairs kernels). With the grid response the XC second derivative is now faster than without it (36.2 s:
+that path, `_get_vxc_deriv2`, still forms the products of AO pairs).
+
+**A step of the search** (`meo_gas` -> `meo_gas3`, seconds per step over the 35 SCFs and gradients):
+
+| | before | after |
+|---|---|---|
+| XC on the model's grid (2 builds) | 7.18 | 4.16 |
+| XC on the cheap model's grid (15 builds) | 6.52 | 3.70 |
+| J (15 builds) | 3.04 | 3.04 |
+| exact K, both ranges (2 builds) | 3.01 | 3.01 |
+| VV10, kernel and matrix elements | 2.49 | 2.49 |
+| seminumerical K | 0.98 | 0.94 |
+| the rest of the SCF (diagonalizations, bookkeeping) | 0.99 | 0.99 |
+| SCF | 24.2 | 18.4 |
+| gradient: J and K (2 passes) | 4.19 | 4.19 |
+| gradient: XC, VV10 | 1.21 | 1.20 |
+| step | 29.6 | 23.8 |
+
+Of a step now: the gradient's J and K 18%, the XC on the model's grid 17%, on the cheap model's 16%, the cheap
+model's J 13%, the model's exact K 13%, VV10 11%.
+
+**Memory** (the peak of the device memory in use; about 250 MiB of every number is the CUDA context, with the
+stacks of the kernels): SCF 375 to 410 MiB, gradient 310 MiB and search 420 MiB, before and after; Hessian 2966 ->
+1111 MiB (the table above). On smaller cards (`--ballast`; the single point):
+
+| free on the device at the start | before | after |
+|---|---|---|
+| 3538 MiB (the card) | Hessian 486 s, peak 2966 MiB | 350 s, peak 1111 MiB |
+| 1238 MiB | out of memory in the XC second derivative (`get_drho_dA_sparse`), 71 s into the Hessian | Hessian 384.9 s where 382.0 s then (the tree after items 1, 2, 4, 5), peak 897 MiB, the same Hessian to 2.3e-9 Eh/Bohr^2 |
+| 738 MiB | out of memory in the XC second derivative (the third derivatives of the AOs) | the edge: of four runs three ran through (Hessian 360.6 to 362.7 s, peak 658 to 668 MiB) and one failed 341 s into the Hessian (below) |
+| 638 MiB | | the J and K kernel of the gradient fails at its launch |
+
+The steps of the grid-response terms follow what is free: with 738 MiB free the XC second derivative takes 24.4 s
+for 25.0 s (peak 549 MiB for 1111 MiB) and the Fock derivative 29.1 s for 26.1 s (422 MiB for 598 MiB). 490 MB are
+left for arrays there after the CUDA context. The runs that failed did so in the model's own VV10 response of the
+CPHF: an array of 62 MiB, a quarter of what `get_avail_mem` reported as `_response_batch_words` asks, was not found
+while the pool held 464 MiB for about 320 MiB of arrays. CuPy's pool keeps the remainders of the blocks it splits,
+and `get_avail_mem` counts them as available.
+
+The SCF of a run with less memory is another SCF, and its Hessian differs for that reason alone
+(`scf_conv_pair.py`; `meo_gas_sp7_c14`, `meo_gas_sp7_c14_b2800`):
+- **Another path.** The seminumerical K of the cheap model is evaluated in single precision and summed over ranges
+  of grid points sized to a fifth of the free memory (`sgx.SGX._batches`): the products over the points of a range
+  are single-precision GEMMs, the ranges are added in double precision. The 14,860 points of this molecule are one
+  range on the whole card and with 1238 MiB free, two with 938 MiB free and less. With the ranges forced, the cheap
+  model's first energy moves by -1.2e-6 to -2.3e-6 Eh for 2 to 8 ranges, and with the code's own two ranges by 4e-9
+  to -1.2e-6 Eh as the place of their border moves; with double-precision kernels it is the same to the 12 digits
+  printed for any ranges, 3.1e-6 Eh below the single-precision one. One range gives the first energy of the runs on
+  the whole card to the last digit.
+- **Both SCFs end within the threshold, at different densities.** The threshold is PySCF's default, conv_tol 1e-9:
+  an orbital gradient below 3.2e-5 and an estimate of the energy left below 1e-9 Eh (2 |g|^2/gap, which with the
+  beta gap of 0.269 Eh asks |g| < 1.2e-5; or the difference from the energy predicted for the reference density).
+  The run on the whole card ends at E = -230.743806030325 (|g| 6.5e-6) and the one with 738 MiB free at
+  -230.743806030094 (|g| 8.5e-6): 1.5e-10 and 3.8e-10 Eh above the converged -230.743806030472. The density of the
+  first is 1.4e-4 from the converged one (the norm of the difference in the overlap metric), nearly all of it one
+  rotation of the beta orbitals by 1.0e-4 (99% of the beta block is one pair of orbitals; the alpha block is 6e-6):
+  the beta hole, which is the O 2p orbital that points to the transferred H, on both O atoms, takes in the occupied
+  2p lone pair of an O atom perpendicular to it (perpendicular to the O-C bond as well). No atom's Mulliken
+  population, charge or spin, changes by more than 2.2e-5. These are the two 2p orbitals that are degenerate in the
+  free methoxy radical, and the rotation is soft: the energy rises by 1.5e-10 Eh for it, a curvature of 0.014 Eh
+  where the beta orbital energies are at least 0.269 Eh apart. It is what the SCFs of this radical converge last,
+  and along it an energy within 1e-10 Eh leaves the density known to 1e-4.
+- **The Hessian is first order in what the SCF leaves.** Against the Hessian of an SCF taken to an orbital gradient
+  of 7e-8 (conv_tol 1e-14: 40.1 s for 21.5 s, 3 evaluations of the model for 2; it stops at the limit of 50 cycles
+  and is reported as not converged), the Hessian of the default SCF on the whole card differs by 1.6e-5 Eh/Bohr^2
+  (0.08 cm^-1 at the 2780i mode of the guess, 0.03 cm^-1 at the 255i one, 0.013 cm^-1 at most at the real ones) and
+  that of the default SCF with 738 MiB free by 3.3e-5 Eh/Bohr^2 (0.17, 0.06 and 0.03 cm^-1), both most in the
+  element of the transferred H along the O-O line (-0.2804), with opposite signs there: 4.9e-5 Eh/Bohr^2 and 0.25
+  cm^-1 between the two. Two runs on the same path agree to 1.9e-7 Eh/Bohr^2 and 0.002 cm^-1.
+- **Not the memory of the Hessian.** From the SCF of the run without ballast (`--ballast-from hessian`) the Hessian
+  with 738 MiB free is that of the whole card to 2.8e-9 Eh/Bohr^2 and 2e-5 cm^-1, and with 838 MiB free to 1.7e-8
+  Eh/Bohr^2 (354.1 s, peak 783 MiB).
+- **A tighter SCF brings the two together.** The SCF on the whole card and with 2800 MiB held (`scf_conv_pair.py`;
+  the second path is not that of the run above, the ranges of its K fall elsewhere):
+
+  | conv_tol | SCF, s | evaluations of the model | density from the converged one | between the two |
+  |---|---|---|---|---|
+  | 1e-9 (the default) | 21.6, 21.9 | 2, 2 | 1.4e-4, 1.1e-4 | 2.3e-4 |
+  | 1e-10 | 27.5, 22.5 | 3, 2 | 4.5e-5, 5.7e-5 | 1.3e-5 |
+  | 1e-11 | 29.5, 29.3 | 3, 3 | 4.2e-5, 3.4e-5 | 7.4e-5 |
+  | 1e-12 | 31.6, 31.3 | 3, 3 | 3.1e-5, 1.9e-5 | 5.0e-5 |
+  | 1e-13 | 38.7, 32.8 | 3, 3 | 2.3e-6, 5.9e-6 | 7.9e-6 |
+  | 1e-14 (the limit of 50 cycles, not converged) | 40.7, 40.1 | 3, 3 | the reference, 8.2e-6 | 8.2e-6 |
+
+  Down to 1e-12 the place where an SCF stops along the soft rotations is an accident of its path (the two default
+  SCFs of this table end 2.3e-4 apart, the first with the lone pair of one O atom in the hole and the second with
+  that of the other); at 1e-13 and 1e-14 the two end 8e-6 apart. With the SCF at conv_tol 1e-14 the Hessians of the
+  whole card and of 738 MiB free agree to 5.3e-7 Eh/Bohr^2 and 0.004 cm^-1. The example keeps the default threshold:
+  0.03 cm^-1 at the real modes is nothing in a free energy. `mf.conv_tol = 1e-13` before a Hessian (11 to 17 s more
+  here; it converges within the limit of cycles, and its two densities are as close as those of 1e-14) is for
+  comparing Hessians between machines; the Hessians at 1e-13 were not computed.
+
+**The options**, each against the defaults:
+
+| option | measured |
+|---|---|
+| `SEARCH_SCF_CONFIRM = False` (`two_level_confirm = False` in the search; `meo_gas3_unconf`) | the same 34 steps to E = -230.7510405794 Eh, the same frequencies as printed, G 1.2e-9 Eh apart. The search 707 s for 834 s (-15%): an SCF 13.9 s for 18.4 s (one exact K and one XC potential on the model's grid less), a gradient 6.3 s for 5.4 s (it evaluates the VV10 kernel that the second build left for it); 5.4 s for the gradient at the saddle point. The workflow 1451 s for 1571 s (-8%). HCN <-> HNC as shipped (def2-TZVP): 101 s for 108 s, the same E and G as printed. |
+| `hobj.cphf_two_level_parts = ('nlc', 'k')` (the example's optional line: the K of the cheap CPHF model seminumerical, single precision; `meo_gas_sp5_cheapk`) | the Hessian 315.7 s for 350.4 s (-10%), the same to 2.5e-8 Eh/Bohr^2: the CPHF 116.9 s for 152.2 s, with the same 7 responses of the cheap model and 1 of the model (the cheap model's J and K 29.3 s for 65.3 s: J alone in 7 passes 18.5 s, the seminumerical K 10.8 s). For the 16-atom radical below: -19%. |
+| geomeTRIC's `tmax` 0.1 A (0.03 A for a saddle-point search by default) | 31 steps for 34, the search 767 s for 834 s; the trust radius reaches 0.08 A, two steps of quality 0.35 and 0.25 follow, and it is cut back to 0.02 A; the end point 4.5e-7 Eh above the default's. 0.3 A: the same 31 steps. |
+| `START_HESSIAN_BASIS = 'def2-svp'` | the start SCF and Hessian 116 s for 402 s (def2-SVP: 6.9 + 108.8 s, peak 543 MiB), but 50 steps for 34 (1166 s for 834 s): from step 35 on, with the gradient at 3e-5 Eh/Bohr and the energy within 6e-6 Eh of the end, 15 steps of 1 to 3e-3 A for the displacement criteria. No gain at this size (1290 s for 1236 s before the SCF at the saddle point). |
+| SMD water (3004 surface points; `meo_smd_sp5`, `meo_smd_sp6_b2300`) | the single point: SCF 23.8 s for 21.5 s (662 MiB), gradient 5.8 s for 5.2 s (386 MiB), Hessian 366.8 s for 350.4 s. Its peak, 2203 MiB, is the solver of the solvent's response (`analytical_hess_solver`, 1.2 s: the dense path, which it takes when that fits in 80% of the free memory); the rest of the Hessian stays below 1190 MiB. With 1238 MiB free the solver takes its other path: Hessian 368.2 s, peak 1127 MiB, the same Hessian to 5.9e-8 Eh/Bohr^2 (item 10). |
+
+**Not adopted:**
+- **An extrapolated start density for the SCFs of the search** (`SCF.scanner_extrapolation`: the last density plus
+  the changes between the last n, with the coefficients that fit the new step by the steps before; kept as
+  `bench/gpu/scanner_extrapolation.diff`). The 7 SCFs after the first two of this search (`scf_path.py`): 143.9 s
+  and 48 + 82 builds of the cheap model without it; 149.9 s (41 + 97), 153.7 s (57 + 87), 150.3 s (56 + 82) with n =
+  1, 2, 3. The SCF of this radical converges at its slow rate from any start. HCN <-> HNC, 9 SCFs: 22.0 s (29 + 42
+  builds) against 21.4 s (24 + 37): the two Fock builds of the model are most of an SCF there. (On three equal steps
+  of a 6-atom molecule, def2-SVP, the builds went from 10, 11, 11 to 10, 6, 6.)
+- **A larger DIIS space** (16 for 8): 140.7 s for 143.9 s on the same 7 SCFs (124 builds for 130).
+- **Symmetric rank-k products for the potential's matrix elements** (`syrkx_bench.py`; sum_g a[i,g] w[g] a[j,g], n
+  functions, 4096 points): `cublasDsyrkx` runs at 0.35, 0.63, 0.63, 0.72 times the GEMM's rate for n = 150, 217, 300,
+  400 and at 1.52, 1.58, 1.78 times for n = 600, 800, 1200; one triangle from GEMMs of blocks at 1.0 to 1.2 times up
+  to n = 400 and 1.3 to 1.45 times above. Nothing to gain for the blocks of this molecule; a candidate for blocks of
+  600 functions and more.
+- **A looser SCF in the search**: the SCFs end with an orbital gradient of 1.5e-6 to 9.3e-6 (conv_tol 1e-9, the
+  default, through the SCF's estimate of the energy left), below the 1e-5 that ORCA's TightSCF, its setting for
+  optimizations, asks.
+
+**A larger radical** (methoxyphenoxyl, 16 atoms, 402 functions, 33 + 32 electrons; XC grid 447,232 points, VV10 grid
+92,672; the single point with the Python files of the tag and with those of now, `mph_gas_sp_before` ->
+`mph_gas_sp5`: seconds and peaks in MiB). The same SCF energy to 1e-12 Eh, the same Hessian to 3.3e-9 Eh/Bohr^2 (of
+0.665) and 1e-5 cm^-1.
+
+| | before | after | peak before | peak after |
+|---|---|---|---|---|
+| SCF | 117.9 | 94.3 | 548 | 584 |
+| gradient | 29.4 | 29.4 | 411 | 412 |
+| XC second derivative | 274.3 | 78.2 | 2045 | 1773 |
+| XC Fock derivative | 239.2 | 119.2 | 1508 | 800 |
+| VV10 second derivative | 96.4 | 86.3 | 3385 | 1557 |
+| VV10 Fock derivative | 75.8 | 39.4 | 1306 | 959 |
+| J and K, second-derivative integrals (2 passes) | 524.1 | 527.0 | 285 | 286 |
+| J and K, first-derivative integrals (4 passes) | 340.8 | 341.4 | 756 | 754 |
+| CPHF | 1275.6 | 1276.7 | 1255 | 1236 |
+| Hessian | 2827.1 | 2469.0 | 3385 | 1773 |
+
+The old peak was 96% of what the card had free. The Hessian is 13% shorter where that of the 11-atom radical is 28%
+shorter: J and K, which this part left as they were, are 75% of it (1841 s: the cheap CPHF model's 821 s in 14
+passes, the second-derivative integrals 527 s, the first-derivative integrals 341 s, the model's own response 152
+s) against 51% for the 11-atom radical. From 217 to 402 functions the J and K of a Hessian grew 10.2 times, its XC
+terms 3.9 times and its VV10 terms 2.9 times. With `hobj.cphf_two_level_parts = ('nlc', 'k')` (`mph_gas_sp6_cheapk`)
+this Hessian takes 2000.1 s for 2469.0 s (-19%; the same to 1.8e-8 Eh/Bohr^2 and 1e-4 cm^-1, peak 1776 MiB): the
+CPHF 811.5 s for 1276.7 s, the cheap model's J in 7 passes 271.2 s and its seminumerical K 84.4 s where its J and K
+took 820.6 s in 14 passes.
+
+
+### Unit tests (node1)
+New: `test_uks_density_from_orbitals` (dft/tests/test_uks.py: electrons, energy and potential from the orbitals of a
+density against its matrices, for UKS, for a spin without electrons and for ROKS; LDA, GGA, meta-GGA);
+`test_grid_response_blocks`, `test_hessian_grid_response_blocks_in_pieces` (RKS and UKS: the XC terms over pieces of
+the grid steps against whole steps), `test_d2rho_from_occupied_orbitals`, `test_uks_d2rho_from_occupied_orbitals` (the
+pair terms from the orbitals against the matrices of AO pairs, with batches of one orbital and of a few);
+`test_vv10_terms_blocks_in_pieces`, `test_becke_weight_second_derivative_contracted` (test_vv10_hessian.py: the
+contraction in sub-blocks of 16 points and of all, for a grid in PySCF's order and one sorted by atoms); the XC
+kernel response with one trial density at a time (test_uks_hessian.py); `test_two_level_unconfirmed`
+(scf/tests/test_two_level.py: the density, its energy and its gradient against the confirmed SCF; a level shift keeps
+the confirmation); `test_launch_with_pool_released` (lib/tests/test_cupy_helper.py).
+
+Run, all passing: hessian/tests test_rks_hessian_grid_response 20, test_uks_hessian_grid_response 18,
+test_vv10_hessian 18, test_rks_hessian 12, test_uks_hessian 13, test_cphf_solvers 50, test_level_shift_hessian +
+test_uhf_hessian + test_rhf_hessian + test_large_exponent 24 (1 skipped); scf/tests test_two_level 63,
+test_second_order_energy + test_soscf + test_scf_j_engine + test_addons + test_jk_one_pass 79; dft/tests test_uks 11,
+test_rks 17 (1 skipped), test_numint + test_ucdft + test_dftu 42; grad/tests test_uks_grad 12, test_rks_grad 15,
+test_geomopt + test_scf_reuse + geomopt test_geometric_solver 14, test_grad_ukspu + test_ucdft_grad +
+test_grid_response + test_vv10_grid + test_level_shift_grad 39; df (test_df_uks, test_df_uks_grad, test_df_rks_grad,
+test_df_geomopt, test_df_ucdft) 39, the df Hessians (test_df_uks_hessian, test_df_rks_hessian, test_df_hessian) 30;
+sgx test_sgx 28; tdscf test_tduks + test_sftddft + test_tdrks_vv10 + grad test_tduks_grad 41; properties
+test_polarizability 7 (1 skipped). After item 10: lib test_cupy_helper 19, gto test_int1e_grids + _ip + _ipip 51,
+solvent test_pcm + test_pcm_grad + test_pcm_hessian + test_smd + test_smd_grad + test_smd_hessian 116. The example as
+shipped (HCN <-> HNC): E = -93.3611233591 Eh, G = -93.3712385194 Eh, 107 s. The fork's linters (ruff 0.15 with its
+`.ruff.toml`, as its CI runs it, and flake8 with `.flake8`) pass on the package; for that, three unused assignments
+of earlier parts went as well (`sgx/kernels.py`, `solvent/tests/test_pcm_hessian.py`, `lib/tests/test_cupy_helper.py`)
+and a line of `hessian/rks.py` was wrapped. The tests of what item 10 and these last edits touch (lib, gto, solvent,
+sgx, test_vv10_hessian and the two grid-response files) ran on the final files; the others ran on the files before
+them and, before the tag, once more on the final ones (2026-12-06: the same counts, 778 passed in all, 3 skipped).
+The 560 Python files of node1's tree are those of tag perf-2026-12-06 by md5.
+
+### Not done
+- **The first-derivative integrals of UKS in two passes instead of four** (`_get_jk_ip1` runs J + K and the
+  long-range K once per spin; 39.5 s, 11% of the Hessian): the kernel (`RYS_build_jk_ip1`) contracts one density per
+  pass and its unrolled code is generated for that.
+- **The J of the cheap model** (106 s of the 834 s search, 0.2 s a build, exact and in double precision, where its K
+  is seminumerical and in single precision): RI-J or single precision there would leave the SCF's result unchanged,
+  as the model's own builds correct the cheap one.
+- **The SCF's convergence for this radical** (15 builds of the cheap model per SCF where HCN takes 8): a
+  second-order step along the soft rotation.
+- **The VV10 all-pairs kernels** run in double precision: 13% of a Hessian (46.7 s, the CPHF's included) and 8% of
+  the search (69.6 s) on this card, whose single precision is 32 times faster.
+- **`contract_d2weight_dAdB` for large molecules**: the kernel does natm^3 work for every grid point; for the
+  57-atom molecule of the CPU audit 1.86 s for a step of 4096 points, 890 s for its XC grid of 1.96 million points on
+  this card (`gr_weights.py`), before and after this part.
+- **`_d2rho_pair_terms`** takes 7.4 s of the XC second derivative where its GEMMs are 1.3 s of work: the rest are
+  passes over the arrays (scaling by the weights, the selection of the components) and 4180 small products.
+- **The pool's fragments** (above): with less than about 800 MiB free an array of a response batch may not be found
+  among the remainders of the blocks that CuPy's pool has split. Batches of an eighth of the free memory, or a second
+  try with half the batch, would move that edge.
+- **The kernels of J and K at their launch**: they fail as the point-charge integrals did (the gradient's with 0.64
+  GB free), but one call runs several launches that add to its result, so item 10 is not for them as it is.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.
