@@ -573,6 +573,9 @@ gpu4pyscf/gpu4pyscf: fmnh_hnco.xyz, 57 atoms, 1961984 grid points in 479 blocks,
   get_d2weight_dAdB + contraction: 114.80 s for 60 blocks (1913.3 ms each, 916.5 s for the whole grid), peak in use 845 MiB
   contract_d2weight_dAdB: 111.42 s for 60 blocks (1857.0 ms each, 889.5 s for the whole grid), peak in use 185 MiB
   largest difference 3.411e-13 (largest element 3.312e+02)
+  [note of 2026-12-06, part 44: the two peaks are 73 MiB low, 918 and 258 MiB with every allocation counted (section 3
+  of p46_parity_gaps.txt). The tool sampled the device memory against that at its start, when CuPy's pool held free
+  blocks of the grid's build.]
 
 
 == 8. After items 1, 2, 4, 5: the single point [meo_gas_sp2], with 1238 MiB free [meo_gas_sp2_b2300] and with 738 MiB [meo_gas_sp2_b2800]

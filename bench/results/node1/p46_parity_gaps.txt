@@ -1,0 +1,1740 @@
+GPU4PySCF part 44 (node1, GTX 1650 Super, 2026-12-06): what the CPU pathway of the transition-state workflow had and
+the GPU one lacked (NOTES.md, "GPU4PySCF, part 44"): the J of the cheap model of the two-level SCF fitted (a line of
+examples/wb97mv_ts_gpu.py), progress lines, the Fock-derivative integrals of the two spins in one pass, the second
+derivatives of the grid weights from the atoms that share a grid point.
+The molecules, the settings and the reports of bench/gpu/ts_audit.py are those of p45_ts_audit.txt (part 43): the
+radical CH3O + HOCH3 (meo_meoh_guess.xyz, 11 atoms, 217 functions in def2-TZVPD), methoxyphenoxyl (meophenoxyl.xyz,
+16 atoms, 402 functions), and for the weights also the 57 atoms of bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz.
+The records of the runs (label, phases, parts, calls) are in p46_parity_gaps.jsonl, the times of the classes of
+shell quartets of section 4 in p46_jk_class_times_meo.json and p46_jk_class_times_mph.json. "the tag": gpu4pyscf
+perf-2026-12-06; "the new tree": this part's files on top of it, committed afterwards and tagged perf-2026-12-06b
+(exp/prim-screen fce89af5: the files of these runs, by md5).
+
+== 1. The J of the cheap model fitted (mf.two_level_auxbasis = 'aug_etb', through --mfset), on the tag: the whole
+    workflow [meo_gas3_etb], and with SEARCH_SCF_CONFIRM = False as well [meo_gas3_etb_unconf]. Against meo_gas3 and
+    meo_gas3_unconf (sections 18 and 19 of p45_ts_audit.txt)
+  meo_gas3_etb: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 1500.1 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  final hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 317952, 'nlcgrids': 65280, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf           18.5   1.2%       405     586    1830
+  start hessian      348.5  23.2%      1116    2366    2008
+  search             769.0  51.3%       437    1032    1989
+  final scf           12.9   0.9%       442    1032    1989
+  final hessian      351.2  23.4%      1141    2320    2059
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls      18.5 s: 18.5
+  search         SCF       35 calls     578.6 s: 12.5 18.4 17.8 18.2 18.2 17.9 18.0 18.0 18.1 16.9 16.1 16.5 16.9 16.5 16.1 16.5 16.1 16.1 16.5 16.1 17.0 16.1 16.1 15.7 16.1 16.1 15.7 16.2 16.2 16.1 16.6 16.2 16.1 16.2 14.6
+  search         gradient  35 calls     189.1 s: 5.3 5.3 5.3 5.3 5.3 5.3 5.3 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.5 5.5 5.4 5.5 5.5 5.5 5.5
+  final scf      SCF        1 calls      12.9 s: 12.9
+  E = -230.7510405682 Eh
+  harmonic frequencies (cm^-1): -2106.9 48.2 119.9 126.7 181.8 233.6 590.6 1019.3 1056.8 1082.6 1104.6 1161.2 1171.4 1184.4 1335.9 1421.6 1431.0 1441.3 1444.2 1491.1 1495.0 2997.5 3004.7 3062.2 3064.9 3092.9 3092.9
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group C2 (symmetry number 2), the imaginary mode left out: G = -230.6952490295 Eh
+  --- search: 769.0 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34560]                   162     38.91     38.91       328    1002    1989
+      numint._vv10nlc                        636     69.58     69.58       279     916    1989
+      numint.nr_nlc_vxc[8448]                531     17.62      9.44       297     916    1989
+      sgx.build                               35      1.47      1.47       292    1002    1989
+      sgx.contract                          1062     24.19     24.19       372    1002    1989
+      sgx.get_k                              531     32.59      6.93       410    1002    1989
+      scf.get_veff                           601    442.14     47.45       371    1032    1989
+      scf.get_hcore                           70      1.93      1.93       306    1002    1989
+      scf.get_ovlp                           105      0.95      0.95       307    1002    1989
+      scf.get_fock                          1062      1.34      1.34       330    1002    1989
+      scf.eig                                496      9.32      9.32       333    1002    1989
+      scf.get_j                               70     15.42     15.42       360    1032    1989
+      scf.get_k                               70    105.27    105.27       380    1032    1989
+      numint.nr_uks[319232]                   14     28.25     28.25       437     924    1989
+      numint.nr_nlc_vxc[65536]                54     53.59      6.18       290     916    1989
+      grad.get_ovlp                           35      0.48      0.48       212     916    1989
+      grad.get_exc                            35     34.87     34.87       323     924    1989
+      grad.get_nlc_exc                        35      4.43      4.42       322     916    1989
+      grad.jk_energy_per_atom                 70    146.68    146.68       284     952    1989
+      grad.grad_nuc                           35      0.00      0.00         0       0       0
+      numint.nr_uks[319488]                    4      8.16      8.16       437    1032    1989
+      numint.nr_uks[34304]                   369     90.49     90.49       327    1002    1989
+      numint.nr_uks[318976]                   12     25.12     25.12       437     924    1989
+      numint.nr_uks[318720]                   12     25.20     25.20       437     924    1989
+      numint.nr_uks[318464]                   14     29.36     29.36       437     924    1989
+      numint.nr_nlc_vxc[65280]                16     15.82      1.84       291     916    1989
+      numint.nr_uks[318208]                    8     16.90     16.90       424     924    1989
+      numint.nr_uks[317952]                    6     12.67     12.67       437     924    1989
+      (not in any timed part)                                   6.16       330    1002    1989
+
+  meo_gas3_etb_unconf: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': False}  natm=11 nao=217  wall 1374.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  final hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 317952, 'nlcgrids': 65280, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf           18.9   1.4%       366     586    1830
+  start hessian      351.1  25.5%      1116    2366    2008
+  search             635.2  46.2%       434    1032    1989
+  final scf           18.4   1.3%       450    1032    1989
+  final hessian      351.1  25.5%      1141    2320    2059
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls      18.9 s: 18.9
+  search         SCF       35 calls     414.4 s: 8.0 13.8 13.2 13.6 13.6 13.3 13.4 13.3 13.4 12.2 11.4 11.8 12.2 11.8 11.3 11.8 11.4 11.4 11.8 11.4 12.2 11.4 11.4 11.0 11.4 11.4 11.0 11.4 11.5 11.4 11.9 11.5 11.4 11.5 9.8
+  search         gradient  35 calls     219.6 s: 6.1 6.2 6.2 6.2 6.2 6.2 6.2 6.2 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3
+  final scf      SCF        1 calls      12.9 s: 12.9
+  final scf      gradient   1 calls       5.5 s: 5.5
+  E = -230.7510405682 Eh
+  harmonic frequencies (cm^-1): -2106.9 48.2 119.9 126.7 181.8 233.6 590.6 1019.3 1056.8 1082.6 1104.6 1161.2 1171.4 1184.4 1335.9 1421.6 1431.0 1441.3 1444.2 1491.1 1495.0 2997.5 3004.7 3062.2 3064.9 3092.9 3092.9
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group C2 (symmetry number 2), the imaginary mode left out: G = -230.6952490285 Eh
+  --- search: 635.2 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34560]                   162     38.91     38.91       330    1002    1989
+      numint._vv10nlc                        601     69.57     69.57       336    1002    1989
+      numint.nr_nlc_vxc[8448]                531     17.61      9.43       280     916    1989
+      sgx.build                               35      1.47      1.47       317    1002    1989
+      sgx.contract                          1062     24.12     24.12       372    1002    1989
+      sgx.get_k                              531     32.51      6.92       410    1002    1989
+      scf.get_veff                           566    336.34     47.37       371    1032    1989
+      scf.get_hcore                           70      1.91      1.91       306    1002    1989
+      scf.get_ovlp                           105      0.94      0.94       307    1002    1989
+      scf.get_fock                          1027      1.34      1.34       330    1002    1989
+      scf.eig                                496      9.32      9.32       333    1002    1989
+      scf.get_j                               35      8.25      8.25       337    1032    1989
+      scf.get_k                               35     54.18     54.18       360    1032    1989
+      numint.nr_uks[319232]                    7     14.43     14.43       434     924    1989
+      numint.nr_nlc_vxc[65536]                27     27.14      3.43       270     916    1989
+      grad.get_ovlp                           35      0.47      0.47       295    1002    1989
+      grad.get_exc                            35     34.86     34.86       406    1010    1989
+      grad.get_nlc_exc                        35     35.11      4.42       408    1002    1989
+      grad.jk_energy_per_atom                 70    146.58    146.58       334    1002    1989
+      grad.grad_nuc                           35      0.00      0.00         0       0       0
+      numint.nr_uks[319488]                    2      4.17      4.17       316     924    1989
+      numint.nr_uks[34304]                   369     90.49     90.49       330    1002    1989
+      numint.nr_uks[318976]                    6     12.81     12.81       425     924    1989
+      numint.nr_uks[318720]                    6     12.85     12.85       425     924    1989
+      numint.nr_uks[318464]                    7     14.96     14.96       425     924    1989
+      numint.nr_nlc_vxc[65280]                 8      8.01      1.02       268     916    1989
+      numint.nr_uks[318208]                    4      8.62      8.62       424     924    1989
+      numint.nr_uks[317952]                    3      6.46      6.46       306     924    1989
+      (not in any timed part)                                   5.89       332    1032    1989
+
+  the steps of the search of meo_gas3_etb (displacement rms/max in Angstrom, trust radius, gradient rms/max, energy (change), quality):
+    Step 0 : G 1.032e-02/2.000e-02 E -230.7438060304
+    Step 1 : 9.881e-03/1.840e-02 T 1.000e-02 (=) G 7.218e-03/1.452e-02 E -230.7452123722 (-1.406e-03) Q 0.992
+    Step 2 : 1.454e-02/1.930e-02 T 1.414e-02 (+) G 3.612e-03/6.303e-03 E -230.7463027160 (-1.090e-03) Q 0.986
+    Step 3 : 1.874e-02/4.383e-02 T 2.000e-02 (+) G 2.352e-03/5.294e-03 E -230.7469709413 (-6.682e-04) Q 0.936
+    Step 4 : 2.771e-02/7.129e-02 T 2.828e-02 (+) G 2.815e-03/6.775e-03 E -230.7479383160 (-9.674e-04) Q 0.928
+    Step 5 : 3.118e-02/7.925e-02 T 3.000e-02 (+) G 3.150e-03/6.913e-03 E -230.7489803727 (-1.042e-03) Q 0.826
+    Step 6 : 3.004e-02/7.267e-02 T 3.000e-02 (=) G 2.351e-03/5.299e-03 E -230.7495924697 (-6.121e-04) Q 0.833
+    Step 7 : 2.922e-02/5.217e-02 T 3.000e-02 (=) G 8.298e-04/1.820e-03 E -230.7497913970 (-1.989e-04) Q 0.887
+    Step 8 : 3.091e-02/5.270e-02 T 3.000e-02 (=) G 5.210e-04/1.010e-03 E -230.7499222438 (-1.308e-04) Q 0.967
+    Step 9 : 3.045e-02/5.513e-02 T 3.000e-02 (=) G 7.677e-04/1.619e-03 E -230.7500361309 (-1.139e-04) Q 0.997
+    Step 10 : 3.030e-02/5.060e-02 T 3.000e-02 (=) G 6.605e-04/1.487e-03 E -230.7501437657 (-1.076e-04) Q 0.887
+    Step 11 : 3.020e-02/5.530e-02 T 3.000e-02 (=) G 5.871e-04/1.180e-03 E -230.7502478006 (-1.040e-04) Q 0.766
+    Step 12 : 3.002e-02/4.368e-02 T 3.000e-02 (=) G 1.331e-03/3.264e-03 E -230.7503214174 (-7.362e-05) Q 0.501
+    Step 13 : 3.007e-02/5.605e-02 T 3.000e-02 (=) G 8.738e-04/1.722e-03 E -230.7504198844 (-9.847e-05) Q 0.501
+    Step 14 : 3.244e-02/5.206e-02 T 3.000e-02 (=) G 8.886e-04/2.024e-03 E -230.7505117382 (-9.185e-05) Q 0.568
+    Step 15 : 3.008e-02/5.312e-02 T 3.000e-02 (=) G 3.825e-04/6.574e-04 E -230.7506043122 (-9.257e-05) Q 0.760
+    Step 16 : 2.949e-02/4.932e-02 T 3.000e-02 (=) G 6.070e-04/1.533e-03 E -230.7506718244 (-6.751e-05) Q 0.833
+    Step 17 : 2.991e-02/4.747e-02 T 3.000e-02 (=) G 3.413e-04/6.020e-04 E -230.7507395016 (-6.768e-05) Q 0.853
+    Step 18 : 2.908e-02/4.976e-02 T 3.000e-02 (=) G 5.180e-04/1.226e-03 E -230.7507883143 (-4.881e-05) Q 0.783
+    Step 19 : 2.912e-02/4.857e-02 T 3.000e-02 (=) G 3.858e-04/8.652e-04 E -230.7508387160 (-5.040e-05) Q 0.717
+    Step 20 : 3.018e-02/5.160e-02 T 3.000e-02 (=) G 6.724e-04/1.447e-03 E -230.7508740564 (-3.534e-05) Q 0.569
+    Step 21 : 3.122e-02/5.718e-02 T 3.000e-02 (=) G 6.342e-04/1.512e-03 E -230.7509112277 (-3.717e-05) Q 0.480
+    Step 22 : 1.457e-02/2.435e-02 T 1.500e-02 (-) G 4.378e-04/9.148e-04 E -230.7509306952 (-1.947e-05) Q 0.550
+    Step 23 : 1.509e-02/2.609e-02 T 1.500e-02 (=) G 2.567e-04/6.505e-04 E -230.7509453912 (-1.470e-05) Q 0.564
+    Step 24 : 1.492e-02/2.347e-02 T 1.500e-02 (=) G 1.696e-04/3.753e-04 E -230.7509583721 (-1.298e-05) Q 0.738
+    Step 25 : 1.503e-02/2.510e-02 T 1.500e-02 (=) G 1.164e-04/2.036e-04 E -230.7509697470 (-1.137e-05) Q 0.875
+    Step 26 : 2.142e-02/3.396e-02 T 2.121e-02 (+) G 2.039e-04/5.305e-04 E -230.7509836315 (-1.388e-05) Q 0.905
+    Step 27 : 3.230e-02/5.133e-02 T 3.000e-02 (+) G 3.115e-04/6.919e-04 E -230.7510022182 (-1.859e-05) Q 0.962
+    Step 28 : 2.819e-02/4.379e-02 T 3.000e-02 (=) G 1.860e-04/3.787e-04 E -230.7510164445 (-1.423e-05) Q 0.950
+    Step 29 : 2.773e-02/4.281e-02 T 3.000e-02 (=) G 2.698e-04/5.779e-04 E -230.7510274716 (-1.103e-05) Q 0.835
+    Step 30 : 2.438e-02/3.854e-02 T 3.000e-02 (=) G 2.458e-04/5.221e-04 E -230.7510345585 (-7.087e-06) Q 0.556
+    Step 31 : 2.335e-02/3.438e-02 T 3.000e-02 (=) G 5.266e-04/1.189e-03 E -230.7510339824 (+5.760e-07) Q -0.040
+    Step 32 : 1.166e-02/1.815e-02 T 1.167e-02 (-) G 4.080e-04/8.355e-04 E -230.7510347323 (-7.499e-07) Q 0.043
+    Step 33 : 2.976e-03/6.180e-03 T 5.830e-03 (-) G 1.349e-04/3.308e-04 E -230.7510401792 (-5.447e-06) Q 0.767
+    Step 34 : 9.451e-04/1.354e-03 T 8.244e-03 (+) G 3.341e-05/6.677e-05 E -230.7510405681 (-3.889e-07) Q 0.993
+  meo_gas3_etb against meo_gas3: 34 and 34 steps; the saddle points within 8.4e-04 Bohr (largest Cartesian difference;
+      the interatomic distances within 1.2e-03 Bohr), the start Hessians (the same geometry) within 3.3e-07 Eh/Bohr^2,
+      the final Hessians within 9.9e-05, the frequencies within 0.146 cm^-1 (the imaginary one 2106.92i and 2106.95i);
+      E -230.7510405682 and -230.7510405794 Eh (1.1e-08), G -230.6952490295 and -230.6952494006 Eh (3.7e-07)
+  meo_gas3_etb_unconf against meo_gas3_unconf: 34 and 34 steps; the saddle points within 8.4e-04 Bohr (largest
+      Cartesian difference; the interatomic distances within 1.2e-03 Bohr), the start Hessians (the same geometry)
+      within 3.3e-07 Eh/Bohr^2, the final Hessians within 1.0e-04, the frequencies within 0.147 cm^-1 (the imaginary
+      one 2106.92i and 2106.95i); E -230.7510405682 and -230.7510405794 Eh (1.1e-08), G -230.6952490285 and
+      -230.6952494018 Eh (3.7e-07)
+  meo_gas3_etb_unconf against meo_gas3_etb: 34 and 34 steps; the saddle points within 2.5e-06 Bohr (largest Cartesian
+      difference; the interatomic distances within 2.9e-06 Bohr), the start Hessians (the same geometry) within
+      5.6e-09 Eh/Bohr^2, the final Hessians within 2.4e-07, the frequencies within 0.000 cm^-1 (the imaginary one
+      2106.92i and 2106.92i); E -230.7510405682 and -230.7510405682 Eh (0.0e+00), G -230.6952490285 and
+      -230.6952490295 Eh (1.0e-09)
+
+== 2. The Fock-derivative integrals of the two spins in one pass: the single point with the SCF at conv_tol 1e-14
+    (--mfset conv_tol=1e-14, as section 26 of p45_ts_audit.txt), on the tag [meo_gas_sp7_c14] and on the new tree as
+    it was on the way [meo_gas_sp8_c14: with the progress lines and the weights of section 3; the example's text is
+    the tag's in both]
+  meo_gas_sp7_c14: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 395.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 40.1  10.1%       405     574    1824
+  gradient             5.2   1.3%       309     658    1824
+  hessian            350.1  88.5%      1111    2198    2002
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      40.1 s: 40.1
+  gradient       gradient   1 calls       5.2 s: 5.2
+  --- hessian: 350.1 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.05     64.05       272     658    1840
+      hess.hcore_energy                        1      0.10      0.10       239     658    1836
+      hess.get_exc_deriv2                      1     24.93     24.93      1111    2198    1847
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.49      5.49       435    1540    1969
+      vv10.EUW_with_weight1                    1     10.04     10.04       391    1540    1848
+      vv10.EUW_grid_response_offdiagonal       1      2.63      2.63       437    1540    1882
+      vv10.f_t                                 2     23.99     23.99       579    1540    1969
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.18      3.18       424    1540    1918
+      hess.get_enlc_deriv2                     1     32.81      2.63       825    1982    1899
+      hess.partial_hess_elec                   1    121.90      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     26.27     26.27       607    1540    1937
+      hess.get_vnlc_deriv1                     1     10.14      8.25       632    1540    2002
+      grad.get_hcore                           2      0.24      0.24       284    1540    1967
+      hess.grad_hcore                          2      0.47      0.23       282    1540    1967
+      hess.get_jk_ip1                          4     39.55     39.55       354    1540    1968
+      hess.make_h1                             1     76.44      0.01       304    1540    1968
+      hess.nr_uks_fxc_mo (cheap)               7     43.01     43.01       686     882    1969
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03         0       0       0
+      hess.get_nlc_response_ground_state (cheap)     7      0.06      0.03       415     642    1968
+      vv10.f_t (cheap)                         7      1.32      1.32       466     720    1969
+      hess.nr_rks_fnlc_mo (cheap)              7      5.35      4.04       691     868    1969
+      hess.nr_uks_fnlc_mo (cheap)              7      5.35      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.13     65.13       510     776    1969
+      hess.veff_resp_mo (cheap)                7    114.39      0.83       612     672    1969
+      hess.cheap_start_and_trials              1    114.49      0.11       307     776    1969
+      hess.nr_uks_fxc_mo                       1      7.61      7.61       687    1000    1969
+      hess.get_nlc_response_ground_state       1      1.77      0.05       430     776    1969
+      hess.nr_rks_fnlc_mo                      1     16.48      4.95       764    1124    1969
+      hess.nr_uks_fnlc_mo                      1     16.49      0.00         0       0       0
+      hess.jk_mo                               2     11.23     11.23       515     908    1969
+      hess.veff_resp_mo                        1     37.20      0.11       349     776    1969
+      hess.solve_mo1                           1    151.73      0.04         0       0       0
+      hess.hess_elec                           1    350.10      0.03         0       0       0
+      (not in any timed part)                                   0.01         0       0       0
+
+  meo_gas_sp8_c14: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 376.9 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 40.1  10.6%       413     574    1417
+  gradient             5.2   1.4%       309     658    1417
+  hessian            331.7  88.0%      1111    2198    1595
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      40.1 s: 40.1
+  gradient       gradient   1 calls       5.2 s: 5.2
+  --- hessian: 331.7 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     63.80     63.80       272     658    1433
+      hess.hcore_energy                        1      0.10      0.10       239     658    1430
+      hess.get_exc_deriv2                      1     23.61     23.61      1111    2198    1441
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.48      5.48       434    1540    1563
+      vv10.EUW_with_weight1                    1      9.96      9.96       391    1540    1443
+      vv10.EUW_grid_response_offdiagonal       1      2.61      2.61       437    1540    1477
+      vv10.f_t                                 2     24.00     24.00       578    1540    1563
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.18      3.18       424    1540    1512
+      hess.get_enlc_deriv2                     1     32.29      2.31       923    1982    1512
+      hess.partial_hess_elec                   1    119.81      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     26.13     26.13       634    1540    1531
+      hess.get_vnlc_deriv1                     1     10.08      8.20       633    1540    1595
+      grad.get_hcore                           2      0.24      0.24       285    1540    1561
+      hess.grad_hcore                          2      0.47      0.23       282    1540    1561
+      hess.get_jk_ip1                          2     22.92     22.92       355    1540    1561
+      hess.make_h1                             1     59.60      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               7     43.11     43.11       685     878    1563
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03       415     638    1562
+      hess.get_nlc_response_ground_state (cheap)     7      0.07      0.03         0       0       0
+      vv10.f_t (cheap)                         7      1.32      1.32       465     716    1563
+      hess.nr_rks_fnlc_mo (cheap)              7      5.37      4.05       689     864    1563
+      hess.nr_uks_fnlc_mo (cheap)              7      5.37      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.28     65.28       509     772    1563
+      hess.veff_resp_mo (cheap)                7    114.66      0.83       532     668    1562
+      hess.cheap_start_and_trials              1    114.76      0.11       323     668    1562
+      hess.nr_uks_fxc_mo                       1      7.66      7.66       686     996    1563
+      hess.get_nlc_response_ground_state       1      1.79      0.05       421     772    1563
+      hess.nr_rks_fnlc_mo                      1     16.61      4.99       763    1120    1563
+      hess.nr_uks_fnlc_mo                      1     16.61      0.00         0       0       0
+      hess.jk_mo                               2     11.24     11.24       514     904    1563
+      hess.veff_resp_mo                        1     37.41      0.11       618     772    1563
+      hess.solve_mo1                           1    152.20      0.03       278    1540    1561
+      hess.hess_elec                           1    331.64      0.03       287     904    1565
+      (not in any timed part)                                   0.01         0       0       0
+
+  meo_gas_sp8_c14 against meo_gas_sp7_c14: the Hessians within 2.65e-09 Eh/Bohr^2 (rms 2.79e-10; the largest element
+      0.555), the frequencies within 0.0000 cm^-1
+  meo_gas_sp8_prog against meo_gas_sp8_c14: the Hessians within 3.06e-09 Eh/Bohr^2 (rms 3.72e-10; the largest element
+      0.555), the frequencies within 0.0000 cm^-1
+
+== 3. The second derivatives of the weights: time and arrays [bench/gpu/gr_weights.py: every 4th block of the
+    radical's XC grid, every 32nd of the 57-atom molecule's; "its arrays": the most bytes of CuPy's pool in use at a
+    time, counted at every allocation and release, on CuPy's own allocator (gpu4pyscf's takes an array above 100 MB
+    from the device, past the pool and its hooks); for the 57 atoms also with --max-bytes 64 MiB and 1 GiB, the bound
+    of the arrays of the last two routines (256 MiB by default)], and accuracy [bench/gpu/weights_dump.py on node1,
+    bench/gpu/weights_reference.py on the laptop: extended precision]
+  gpu4pyscf/gpu4pyscf: scratch/p45/meo_meoh_guess.xyz, 11 atoms, 389120 grid points in 95 blocks, 24 of them taken; [natm,natm,3,3,4096] is 34 MiB
+    get_d2weight_dAdB + contraction: 0.53 s for 24 blocks (22.0 ms each, 2.1 s for the whole grid), its arrays 35 MiB at most
+    contract_d2weight_dAdB_by_array: 0.45 s for 24 blocks (18.8 ms each, 1.8 s for the whole grid), its arrays 35 MiB at most
+    contract_d2weight_dAdB: 0.14 s for 24 blocks (5.7 ms each, 0.5 s for the whole grid), its arrays 18 MiB at most
+    contract_d2weight_dAdB_by_array - get_d2weight_dAdB + contraction: largest difference 9.237e-14 (largest element 1.609e+02)
+    contract_d2weight_dAdB - get_d2weight_dAdB + contraction: largest difference 6.439e-11 (largest element 1.609e+02)
+  gpu4pyscf/gpu4pyscf: bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz, 57 atoms, 1961984 grid points in 479 blocks, 15 of them taken; [natm,natm,3,3,4096] is 914 MiB
+    get_d2weight_dAdB + contraction: 28.62 s for 15 blocks (1908.0 ms each, 913.9 s for the whole grid), its arrays 918 MiB at most
+    contract_d2weight_dAdB_by_array: 27.56 s for 15 blocks (1837.1 ms each, 880.0 s for the whole grid), its arrays 258 MiB at most
+    contract_d2weight_dAdB: 0.88 s for 15 blocks (58.5 ms each, 28.0 s for the whole grid), its arrays 122 MiB at most
+    contract_d2weight_dAdB_by_array - get_d2weight_dAdB + contraction: largest difference 7.816e-14 (largest element 9.851e+01)
+    contract_d2weight_dAdB - get_d2weight_dAdB + contraction: largest difference 6.821e-13 (largest element 9.851e+01)
+  --max-bytes 67108864:
+  gpu4pyscf/gpu4pyscf: bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz, 57 atoms, 1961984 grid points in 479 blocks, 15 of them taken; [natm,natm,3,3,4096] is 914 MiB
+    get_d2weight_dAdB + contraction: 28.65 s for 15 blocks (1909.9 ms each, 914.8 s for the whole grid), its arrays 918 MiB at most
+    contract_d2weight_dAdB_by_array: 27.84 s for 15 blocks (1855.7 ms each, 888.9 s for the whole grid), its arrays 65 MiB at most
+    contract_d2weight_dAdB: 0.86 s for 15 blocks (57.1 ms each, 27.4 s for the whole grid), its arrays 47 MiB at most
+    contract_d2weight_dAdB_by_array - get_d2weight_dAdB + contraction: largest difference 8.527e-14 (largest element 9.851e+01)
+    contract_d2weight_dAdB - get_d2weight_dAdB + contraction: largest difference 7.105e-13 (largest element 9.851e+01)
+  --max-bytes 1073741824:
+  gpu4pyscf/gpu4pyscf: bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz, 57 atoms, 1961984 grid points in 479 blocks, 15 of them taken; [natm,natm,3,3,4096] is 914 MiB
+    get_d2weight_dAdB + contraction: 28.63 s for 15 blocks (1908.5 ms each, 914.2 s for the whole grid), its arrays 918 MiB at most
+    contract_d2weight_dAdB_by_array: 27.35 s for 15 blocks (1823.1 ms each, 873.3 s for the whole grid), its arrays 918 MiB at most
+    contract_d2weight_dAdB: 0.88 s for 15 blocks (58.9 ms each, 28.2 s for the whole grid), its arrays 122 MiB at most
+    contract_d2weight_dAdB_by_array - get_d2weight_dAdB + contraction: largest difference 6.573e-14 (largest element 9.851e+01)
+    contract_d2weight_dAdB - get_d2weight_dAdB + contraction: largest difference 6.821e-13 (largest element 9.851e+01)
+
+  weights_dump.py, the unit test's grid (new: weight_deriv2; old: the kernel over the triples of atoms):
+    adj 9984 points; new - old: 2.197e-11 of 1.740e+03; chunks of 16 points - one chunk: 3.411e-12
+    noadj 9984 points; new - old: 2.882e-11 of 2.711e+03; chunks of 16 points - one chunk: 1.137e-11
+    adj_str 9984 points; new - old: 1.998e-08 of 1.757e+03; chunks of 16 points - one chunk: 3.411e-12
+    noadj_str 9984 points; new - old: 4.648e-11 of 2.817e+03; chunks of 16 points - one chunk: 4.775e-12
+  weights_reference.py on that dump:
+    longdouble: 63 bits of mantissa
+    adj       becke     radii table True  largest element 1.740e+03. Against extended precision as a product: extended from g 4.4e-16; double from g 4.8e-12, as a product 4.4e-12; GPU: weight_deriv2 4.9e-12, kernel over the triples 2.3e-11
+    noadj     becke     radii table False largest element 2.711e+03. Against extended precision as a product: extended from g 8.9e-16; double from g 2.5e-12, as a product 2.4e-12; GPU: weight_deriv2 1.5e-12, kernel over the triples 2.9e-11
+    adj_str   stratmann radii table True  largest element 1.757e+03. Against extended precision as a product: extended from g 5.3e-16; double from g 3.5e-09, as a product 4.7e-12; GPU: weight_deriv2 5.8e-12, kernel over the triples 2.0e-08
+    noadj_str stratmann radii table False largest element 2.817e+03. Against extended precision as a product: extended from g 5.6e-16; double from g 3.9e-12, as a product 3.9e-12; GPU: weight_deriv2 1.2e-12, kernel over the triples 4.7e-11
+  weights_dump.py with the radical (the block of its XC grid where the two differ most), and weights_reference.py on that block (its first line; the four names hold the same block):
+    389120 points; whole grid: new - old 3.115e-10 of 3.987e+02
+    the block 331776:335872 differs most: 3.122e-10 of 8.330e+01
+    longdouble: 63 bits of mantissa
+    adj       becke     radii table True  largest element 8.330e+01. Against extended precision as a product: extended from g 3.0e-16; double from g 4.0e-13, as a product 3.9e-13; GPU: weight_deriv2 4.5e-13, kernel over the triples 3.1e-10
+  on the way, weight_deriv2 with s = (1 - g)/2 formed from g and the cell functions of GDFTbecke_eval_PB: weights_reference.py on the dump of that kernel (its column "weight_deriv2")
+    longdouble: 63 bits of mantissa
+    adj       becke     radii table True  largest element 1.740e+03. Against extended precision as a product: extended from g 4.4e-16; double from g 4.8e-12, as a product 4.4e-12; GPU: weight_deriv2 5.9e-12, kernel over the triples 2.3e-11
+    noadj     becke     radii table False largest element 2.711e+03. Against extended precision as a product: extended from g 8.9e-16; double from g 2.5e-12, as a product 2.4e-12; GPU: weight_deriv2 3.2e-12, kernel over the triples 2.9e-11
+    adj_str   stratmann radii table True  largest element 1.757e+03. Against extended precision as a product: extended from g 5.3e-16; double from g 3.5e-09, as a product 4.7e-12; GPU: weight_deriv2 1.3e-08, kernel over the triples 2.0e-08
+    noadj_str stratmann radii table False largest element 2.817e+03. Against extended precision as a product: extended from g 5.6e-16; double from g 3.9e-12, as a product 3.9e-12; GPU: weight_deriv2 8.1e-11, kernel over the triples 4.7e-11
+
+== 4. The cost of a class of shell quartets in the progress lines of the drivers of the derivative integrals of J and
+    K [bench/gpu/jk_class_times.py on node1: the time of every class, the device synchronized after each;
+    bench/gpu/jk_cost_fit.py: forms of the cost, and the one adopted (hessian/rhf.py, _quartets_cost)]
+
+  second derivatives
+    11 atoms, two-electron second derivatives, J and K           750 classes    33.1 s, 1.59 ms for the smallest; the drivers' cost: within 0.091 of the time, 50% shown at half of the time
+    11 atoms, two-electron second derivatives, K (long range)    750 classes    32.0 s, 1.57 ms for the smallest; the drivers' cost: within 0.087 of the time, 50% shown at half of the time
+    16 atoms, two-electron second derivatives, J and K           750 classes   269.4 s, 2.03 ms for the smallest; the drivers' cost: within 0.079 of the time, 48% shown at half of the time
+    the best forms, and the best linear in N:
+     within 0.080  N^0.50 prims^0.25 nf^0.75 nroots^1 + 545   each file: 0.072 0.068 0.080
+     within 0.080  N^0.50 prims^1.00 nf^1.25 nroots^0 + 6.06e+03   each file: 0.057 0.052 0.080
+     within 0.083  N^0.50 prims^0.50 nf^1.00 nroots^0 + 599   each file: 0.069 0.065 0.083
+     within 0.084  N^0.75 prims^1.00 nf^1.25 nroots^1 + 2.1e+05   each file: 0.063 0.059 0.084
+     within 0.088  N^0.75 prims^0.75 nf^1.00 nroots^2 + 1.77e+05   each file: 0.061 0.062 0.088
+     within 0.091  N^1.00 prims^1.00 nf^1.25 nroots^2 + 9.68e+06   each file: 0.091 0.087 0.079
+     within 0.092  N^0.75 prims^1.00 nf^1.00 nroots^2 + 2.16e+05   each file: 0.092 0.087 0.090
+     within 0.093  N^0.50 prims^0.75 nf^1.00 nroots^1 + 4.32e+03   each file: 0.058 0.060 0.093
+     within 0.091  N^1.00 prims^1.00 nf^1.25 nroots^2 + 9.68e+06   each file: 0.091 0.087 0.079
+     within 0.111  N^1.00 prims^0.50 nf^1.25 nroots^1 + 1.61e+06   each file: 0.111 0.107 0.106
+     within 0.111  N^1.00 prims^0.75 nf^1.50 nroots^0 + 1.59e+06   each file: 0.099 0.095 0.111
+     within 0.119  N^1.00 prims^0.00 nf^1.00 nroots^2 + 1.79e+06   each file: 0.119 0.116 0.118
+
+  Fock-matrix derivatives
+    11 atoms, J and K Fock matrix derivatives                   2304 classes    12.9 s, 0.74 ms for the smallest; the drivers' cost: within 0.034 of the time, 51% shown at half of the time
+    11 atoms, K Fock matrix derivatives (long range)            2304 classes    12.2 s, 0.73 ms for the smallest; the drivers' cost: within 0.048 of the time, 49% shown at half of the time
+    16 atoms, J and K Fock matrix derivatives                   2304 classes   110.7 s, 0.87 ms for the smallest; the drivers' cost: within 0.059 of the time, 54% shown at half of the time
+    the best forms, and the best linear in N:
+     within 0.048  N^1.00 prims^0.75 nf^0.75 nroots^2 + 9.75e+05   each file: 0.033 0.048 0.031
+     within 0.049  N^0.75 prims^0.50 nf^0.75 nroots^1 + 1.69e+04   each file: 0.022 0.037 0.049
+     within 0.051  N^1.00 prims^0.50 nf^0.75 nroots^1 + 2.14e+05   each file: 0.034 0.046 0.051
+     within 0.052  N^0.75 prims^0.75 nf^0.75 nroots^2 + 9.6e+04   each file: 0.032 0.045 0.052
+     within 0.057  N^0.75 prims^0.50 nf^1.00 nroots^0 + 1.67e+04   each file: 0.042 0.057 0.021
+     within 0.059  N^1.00 prims^1.00 nf^1.00 nroots^1 + 1.15e+06   each file: 0.034 0.048 0.059
+     within 0.060  N^1.00 prims^0.75 nf^1.00 nroots^0 + 2.23e+05   each file: 0.035 0.033 0.060
+     within 0.062  N^0.75 prims^1.00 nf^1.25 nroots^0 + 1.38e+05   each file: 0.048 0.060 0.062
+     within 0.048  N^1.00 prims^0.75 nf^0.75 nroots^2 + 9.75e+05   each file: 0.033 0.048 0.031
+     within 0.051  N^1.00 prims^0.50 nf^0.75 nroots^1 + 2.14e+05   each file: 0.034 0.046 0.051
+     within 0.059  N^1.00 prims^1.00 nf^1.00 nroots^1 + 1.15e+06   each file: 0.034 0.048 0.059
+     within 0.060  N^1.00 prims^0.75 nf^1.00 nroots^0 + 2.23e+05   each file: 0.035 0.033 0.060
+
+  the cost before the fit (pairs of shell pairs x Cartesian components x (primitive quartets x roots + 2)): within
+      0.236, 0.231, 0.219 (second derivatives) and 0.085, 0.099, 0.035 (Fock-matrix derivatives) of the time; 65%
+      shown at half of the time of the second derivatives
+
+== 5. Progress lines. The Hessian of the radical with a line at every 5% from the start (PROGRESS_AFTER = 0,
+    PROGRESS_STEP = 5 in a PYSCF_CONFIG_FILE) [meo_gas_sp9_prog]: all its lines; the lines of the two-electron second
+    derivatives with the cost before the fit [meo_gas_sp8_prog]; and all lines at the defaults (30 s, 10%) of the
+    Hessians of the radical [meo_gas_sp9_c14], of the 16-atom radical [mph_gas_sp9] and of the radical in SMD water
+    [meo_smd_sp9]; the solvent's lines, for which none of its steps is long enough there, from a run of HCN with a
+    line from the start [hcn_smd_prog]
+  meo_gas_sp9_prog:
+    two-electron second derivatives, J and K: 0% of the integrals after 0 s
+    two-electron second derivatives, J and K: 5% of the integrals after 3 s
+    two-electron second derivatives, J and K: 10% of the integrals after 4 s
+    two-electron second derivatives, J and K: 15% of the integrals after 6 s
+    two-electron second derivatives, J and K: 20% of the integrals after 6 s
+    two-electron second derivatives, J and K: 25% of the integrals after 8 s
+    two-electron second derivatives, J and K: 31% of the integrals after 8 s
+    two-electron second derivatives, J and K: 35% of the integrals after 9 s
+    two-electron second derivatives, J and K: 40% of the integrals after 10 s
+    two-electron second derivatives, J and K: 45% of the integrals after 13 s
+    two-electron second derivatives, J and K: 50% of the integrals after 16 s
+    two-electron second derivatives, J and K: 55% of the integrals after 18 s
+    two-electron second derivatives, J and K: 60% of the integrals after 20 s
+    two-electron second derivatives, J and K: 65% of the integrals after 22 s
+    two-electron second derivatives, J and K: 70% of the integrals after 24 s
+    two-electron second derivatives, J and K: 75% of the integrals after 26 s
+    two-electron second derivatives, J and K: 81% of the integrals after 27 s
+    two-electron second derivatives, J and K: 85% of the integrals after 28 s
+    two-electron second derivatives, J and K: 90% of the integrals after 29 s
+    two-electron second derivatives, J and K: 95% of the integrals after 31 s
+    two-electron second derivatives, J and K: done in 32 s
+    two-electron second derivatives, K (long range): 0% of the integrals after 0 s
+    two-electron second derivatives, K (long range): 5% of the integrals after 3 s
+    two-electron second derivatives, K (long range): 10% of the integrals after 4 s
+    two-electron second derivatives, K (long range): 15% of the integrals after 6 s
+    two-electron second derivatives, K (long range): 20% of the integrals after 6 s
+    two-electron second derivatives, K (long range): 25% of the integrals after 7 s
+    two-electron second derivatives, K (long range): 31% of the integrals after 8 s
+    two-electron second derivatives, K (long range): 35% of the integrals after 9 s
+    two-electron second derivatives, K (long range): 40% of the integrals after 10 s
+    two-electron second derivatives, K (long range): 45% of the integrals after 13 s
+    two-electron second derivatives, K (long range): 50% of the integrals after 16 s
+    two-electron second derivatives, K (long range): 55% of the integrals after 18 s
+    two-electron second derivatives, K (long range): 60% of the integrals after 20 s
+    two-electron second derivatives, K (long range): 65% of the integrals after 22 s
+    two-electron second derivatives, K (long range): 70% of the integrals after 23 s
+    two-electron second derivatives, K (long range): 75% of the integrals after 25 s
+    two-electron second derivatives, K (long range): 81% of the integrals after 26 s
+    two-electron second derivatives, K (long range): 85% of the integrals after 27 s
+    two-electron second derivatives, K (long range): 90% of the integrals after 28 s
+    two-electron second derivatives, K (long range): 95% of the integrals after 30 s
+    two-electron second derivatives, K (long range): done in 31 s
+    XC second derivatives, the weights of the grid: 1% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 5% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 10% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 15% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 20% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 25% of the grid after 0 s
+    XC second derivatives, the weights of the grid: 30% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 35% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 40% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 45% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 50% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 55% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 60% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 65% of the grid after 1 s
+    XC second derivatives, the weights of the grid: 70% of the grid after 2 s
+    XC second derivatives, the weights of the grid: 75% of the grid after 2 s
+    XC second derivatives, the weights of the grid: 80% of the grid after 2 s
+    XC second derivatives, the weights of the grid: 85% of the grid after 2 s
+    XC second derivatives, the weights of the grid: 90% of the grid after 2 s
+    XC second derivatives, the weights of the grid: 95% of the grid after 2 s
+    XC second derivatives, the weights of the grid: done in 2 s
+    XC second derivatives (with grid response): 1% of the grid after 0 s
+    XC second derivatives (with grid response): 5% of the grid after 1 s
+    XC second derivatives (with grid response): 10% of the grid after 2 s
+    XC second derivatives (with grid response): 15% of the grid after 3 s
+    XC second derivatives (with grid response): 20% of the grid after 4 s
+    XC second derivatives (with grid response): 25% of the grid after 5 s
+    XC second derivatives (with grid response): 30% of the grid after 6 s
+    XC second derivatives (with grid response): 35% of the grid after 7 s
+    XC second derivatives (with grid response): 40% of the grid after 8 s
+    XC second derivatives (with grid response): 45% of the grid after 9 s
+    XC second derivatives (with grid response): 50% of the grid after 10 s
+    XC second derivatives (with grid response): 55% of the grid after 11 s
+    XC second derivatives (with grid response): 60% of the grid after 12 s
+    XC second derivatives (with grid response): 65% of the grid after 13 s
+    XC second derivatives (with grid response): 70% of the grid after 15 s
+    XC second derivatives (with grid response): 75% of the grid after 16 s
+    XC second derivatives (with grid response): 80% of the grid after 17 s
+    XC second derivatives (with grid response): 85% of the grid after 17 s
+    XC second derivatives (with grid response): 90% of the grid after 19 s
+    XC second derivatives (with grid response): 95% of the grid after 20 s
+    XC second derivatives (with grid response): done in 21 s
+    VV10 second derivatives, the density: 4% of the grid after 0 s
+    VV10 second derivatives, the density: 9% of the grid after 0 s
+    VV10 second derivatives, the density: 13% of the grid after 0 s
+    VV10 second derivatives, the density: 18% of the grid after 0 s
+    VV10 second derivatives, the density: 22% of the grid after 0 s
+    VV10 second derivatives, the density: 27% of the grid after 0 s
+    VV10 second derivatives, the density: 31% of the grid after 0 s
+    VV10 second derivatives, the density: 36% of the grid after 0 s
+    VV10 second derivatives, the density: 40% of the grid after 0 s
+    VV10 second derivatives, the density: 45% of the grid after 0 s
+    VV10 second derivatives, the density: 50% of the grid after 0 s
+    VV10 second derivatives, the density: 59% of the grid after 0 s
+    VV10 second derivatives, the density: 63% of the grid after 0 s
+    VV10 second derivatives, the density: 68% of the grid after 0 s
+    VV10 second derivatives, the density: 72% of the grid after 0 s
+    VV10 second derivatives, the density: 77% of the grid after 0 s
+    VV10 second derivatives, the density: 81% of the grid after 0 s
+    VV10 second derivatives, the density: 86% of the grid after 0 s
+    VV10 second derivatives, the density: 90% of the grid after 0 s
+    VV10 second derivatives, the density: 95% of the grid after 0 s
+    VV10 second derivatives, the density: done in 0 s
+    VV10 second derivatives, pairs of grid points (kernels): done in 1 s
+    VV10 second derivatives, pairs of grid points (weights): done in 10 s
+    VV10 second derivatives, density derivatives: 4% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 9% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 13% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 18% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 22% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 27% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 31% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 36% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 40% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 45% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 50% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 59% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 63% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 68% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 72% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 77% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 81% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 86% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 90% of the grid after 0 s
+    VV10 second derivatives, density derivatives: 95% of the grid after 0 s
+    VV10 second derivatives, density derivatives: done in 0 s
+    VV10 second derivatives, pairs of grid points (motion of the points): done in 2 s
+    VV10 second derivatives, grid response: 4% of the grid after 0 s
+    VV10 second derivatives, grid response: 9% of the grid after 0 s
+    VV10 second derivatives, grid response: 13% of the grid after 0 s
+    VV10 second derivatives, grid response: 18% of the grid after 0 s
+    VV10 second derivatives, grid response: 22% of the grid after 0 s
+    VV10 second derivatives, grid response: 27% of the grid after 0 s
+    VV10 second derivatives, grid response: 31% of the grid after 0 s
+    VV10 second derivatives, grid response: 36% of the grid after 0 s
+    VV10 second derivatives, grid response: 40% of the grid after 0 s
+    VV10 second derivatives, grid response: 45% of the grid after 0 s
+    VV10 second derivatives, grid response: 50% of the grid after 0 s
+    VV10 second derivatives, grid response: 59% of the grid after 0 s
+    VV10 second derivatives, grid response: 63% of the grid after 1 s
+    VV10 second derivatives, grid response: 68% of the grid after 1 s
+    VV10 second derivatives, grid response: 72% of the grid after 1 s
+    VV10 second derivatives, grid response: 77% of the grid after 1 s
+    VV10 second derivatives, grid response: 81% of the grid after 1 s
+    VV10 second derivatives, grid response: 86% of the grid after 1 s
+    VV10 second derivatives, grid response: 90% of the grid after 1 s
+    VV10 second derivatives, grid response: 95% of the grid after 1 s
+    VV10 second derivatives, grid response: done in 1 s
+    VV10 second derivatives, pairs of grid points (density derivatives): done in 12 s
+    VV10 second derivatives, pairs of grid points (motion of both points): done in 3 s
+    XC Fock matrix derivatives (with grid response): 1% of the grid after 0 s
+    XC Fock matrix derivatives (with grid response): 5% of the grid after 1 s
+    XC Fock matrix derivatives (with grid response): 10% of the grid after 3 s
+    XC Fock matrix derivatives (with grid response): 15% of the grid after 4 s
+    XC Fock matrix derivatives (with grid response): 20% of the grid after 5 s
+    XC Fock matrix derivatives (with grid response): 25% of the grid after 7 s
+    XC Fock matrix derivatives (with grid response): 30% of the grid after 8 s
+    XC Fock matrix derivatives (with grid response): 35% of the grid after 9 s
+    XC Fock matrix derivatives (with grid response): 40% of the grid after 10 s
+    XC Fock matrix derivatives (with grid response): 45% of the grid after 12 s
+    XC Fock matrix derivatives (with grid response): 50% of the grid after 13 s
+    XC Fock matrix derivatives (with grid response): 55% of the grid after 14 s
+    XC Fock matrix derivatives (with grid response): 60% of the grid after 16 s
+    XC Fock matrix derivatives (with grid response): 65% of the grid after 17 s
+    XC Fock matrix derivatives (with grid response): 70% of the grid after 19 s
+    XC Fock matrix derivatives (with grid response): 75% of the grid after 20 s
+    XC Fock matrix derivatives (with grid response): 80% of the grid after 21 s
+    XC Fock matrix derivatives (with grid response): 85% of the grid after 22 s
+    XC Fock matrix derivatives (with grid response): 90% of the grid after 23 s
+    XC Fock matrix derivatives (with grid response): 95% of the grid after 25 s
+    XC Fock matrix derivatives (with grid response): done in 26 s
+    VV10 Fock matrix derivatives, the density: 4% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 9% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 13% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 18% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 22% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 27% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 31% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 36% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 40% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 45% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 50% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 59% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 63% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 68% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 72% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 77% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 81% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 86% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 90% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: 95% of the grid after 0 s
+    VV10 Fock matrix derivatives, the density: done in 0 s
+    VV10 Fock matrix derivatives, pairs of grid points (kernels): done in 1 s
+    VV10 Fock matrix derivatives, density derivatives: 4% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 9% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 13% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 18% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 22% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 27% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 31% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 36% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 40% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 45% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 50% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 59% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 63% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 68% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 72% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 77% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 81% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 86% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 90% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: 95% of the grid after 0 s
+    VV10 Fock matrix derivatives, density derivatives: done in 0 s
+    VV10 Fock matrix derivatives, potentials: 4% of the grid after 0 s
+    VV10 Fock matrix derivatives, potentials: 9% of the grid after 0 s
+    VV10 Fock matrix derivatives, potentials: 13% of the grid after 0 s
+    VV10 Fock matrix derivatives, potentials: 18% of the grid after 0 s
+    VV10 Fock matrix derivatives, potentials: 22% of the grid after 1 s
+    VV10 Fock matrix derivatives, potentials: 27% of the grid after 1 s
+    VV10 Fock matrix derivatives, potentials: 31% of the grid after 1 s
+    VV10 Fock matrix derivatives, potentials: 36% of the grid after 1 s
+    VV10 Fock matrix derivatives, potentials: 40% of the grid after 1 s
+    VV10 Fock matrix derivatives, potentials: 45% of the grid after 2 s
+    VV10 Fock matrix derivatives, potentials: 50% of the grid after 2 s
+    VV10 Fock matrix derivatives, potentials: 59% of the grid after 2 s
+    VV10 Fock matrix derivatives, potentials: 63% of the grid after 2 s
+    VV10 Fock matrix derivatives, potentials: 68% of the grid after 3 s
+    VV10 Fock matrix derivatives, potentials: 72% of the grid after 3 s
+    VV10 Fock matrix derivatives, potentials: 77% of the grid after 3 s
+    VV10 Fock matrix derivatives, potentials: 81% of the grid after 3 s
+    VV10 Fock matrix derivatives, potentials: 86% of the grid after 3 s
+    VV10 Fock matrix derivatives, potentials: 90% of the grid after 4 s
+    VV10 Fock matrix derivatives, potentials: 95% of the grid after 4 s
+    VV10 Fock matrix derivatives, potentials: done in 4 s
+    VV10 Fock matrix derivatives, grid response: 4% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 9% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 13% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 18% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 22% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 27% of the grid after 0 s
+    VV10 Fock matrix derivatives, grid response: 31% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 36% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 40% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 45% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 50% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 59% of the grid after 1 s
+    VV10 Fock matrix derivatives, grid response: 63% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 68% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 72% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 77% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 81% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 86% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 90% of the grid after 2 s
+    VV10 Fock matrix derivatives, grid response: 95% of the grid after 3 s
+    VV10 Fock matrix derivatives, grid response: done in 3 s
+    J and K Fock matrix derivatives: 0% of the integrals after 0 s
+    J and K Fock matrix derivatives: 5% of the integrals after 0 s
+    J and K Fock matrix derivatives: 10% of the integrals after 1 s
+    J and K Fock matrix derivatives: 15% of the integrals after 1 s
+    J and K Fock matrix derivatives: 20% of the integrals after 2 s
+    J and K Fock matrix derivatives: 25% of the integrals after 3 s
+    J and K Fock matrix derivatives: 30% of the integrals after 3 s
+    J and K Fock matrix derivatives: 35% of the integrals after 4 s
+    J and K Fock matrix derivatives: 40% of the integrals after 4 s
+    J and K Fock matrix derivatives: 45% of the integrals after 5 s
+    J and K Fock matrix derivatives: 50% of the integrals after 5 s
+    J and K Fock matrix derivatives: 55% of the integrals after 6 s
+    J and K Fock matrix derivatives: 60% of the integrals after 6 s
+    J and K Fock matrix derivatives: 65% of the integrals after 7 s
+    J and K Fock matrix derivatives: 70% of the integrals after 7 s
+    J and K Fock matrix derivatives: 75% of the integrals after 8 s
+    J and K Fock matrix derivatives: 80% of the integrals after 9 s
+    J and K Fock matrix derivatives: 85% of the integrals after 9 s
+    J and K Fock matrix derivatives: 90% of the integrals after 10 s
+    J and K Fock matrix derivatives: 95% of the integrals after 11 s
+    J and K Fock matrix derivatives: done in 11 s
+    K Fock matrix derivatives (long range): 0% of the integrals after 0 s
+    K Fock matrix derivatives (long range): 5% of the integrals after 0 s
+    K Fock matrix derivatives (long range): 10% of the integrals after 1 s
+    K Fock matrix derivatives (long range): 15% of the integrals after 1 s
+    K Fock matrix derivatives (long range): 20% of the integrals after 2 s
+    K Fock matrix derivatives (long range): 25% of the integrals after 2 s
+    K Fock matrix derivatives (long range): 30% of the integrals after 3 s
+    K Fock matrix derivatives (long range): 35% of the integrals after 3 s
+    K Fock matrix derivatives (long range): 40% of the integrals after 4 s
+    K Fock matrix derivatives (long range): 45% of the integrals after 4 s
+    K Fock matrix derivatives (long range): 50% of the integrals after 5 s
+    K Fock matrix derivatives (long range): 55% of the integrals after 6 s
+    K Fock matrix derivatives (long range): 60% of the integrals after 6 s
+    K Fock matrix derivatives (long range): 65% of the integrals after 7 s
+    K Fock matrix derivatives (long range): 70% of the integrals after 7 s
+    K Fock matrix derivatives (long range): 75% of the integrals after 8 s
+    K Fock matrix derivatives (long range): 80% of the integrals after 8 s
+    K Fock matrix derivatives (long range): 85% of the integrals after 9 s
+    K Fock matrix derivatives (long range): 90% of the integrals after 9 s
+    K Fock matrix derivatives (long range): 95% of the integrals after 10 s
+    K Fock matrix derivatives (long range): done in 11 s
+  meo_gas_sp8_prog (the cost before the fit):
+    two-electron second derivatives, J and K: 0% of the integrals after 0 s
+    two-electron second derivatives, J and K: 5% of the integrals after 2 s
+    two-electron second derivatives, J and K: 10% of the integrals after 3 s
+    two-electron second derivatives, J and K: 15% of the integrals after 4 s
+    two-electron second derivatives, J and K: 20% of the integrals after 5 s
+    two-electron second derivatives, J and K: 25% of the integrals after 5 s
+    two-electron second derivatives, J and K: 30% of the integrals after 6 s
+    two-electron second derivatives, J and K: 35% of the integrals after 7 s
+    two-electron second derivatives, J and K: 40% of the integrals after 8 s
+    two-electron second derivatives, J and K: 46% of the integrals after 8 s
+    two-electron second derivatives, J and K: 50% of the integrals after 9 s
+    two-electron second derivatives, J and K: 55% of the integrals after 10 s
+    two-electron second derivatives, J and K: 60% of the integrals after 13 s
+    two-electron second derivatives, J and K: 65% of the integrals after 16 s
+    two-electron second derivatives, J and K: 70% of the integrals after 19 s
+    two-electron second derivatives, J and K: 75% of the integrals after 21 s
+    two-electron second derivatives, J and K: 80% of the integrals after 23 s
+    two-electron second derivatives, J and K: 85% of the integrals after 25 s
+    two-electron second derivatives, J and K: 90% of the integrals after 27 s
+    two-electron second derivatives, J and K: 95% of the integrals after 29 s
+    two-electron second derivatives, J and K: done in 33 s
+    two-electron second derivatives, K (long range): 0% of the integrals after 0 s
+    two-electron second derivatives, K (long range): 5% of the integrals after 2 s
+    two-electron second derivatives, K (long range): 10% of the integrals after 3 s
+    two-electron second derivatives, K (long range): 15% of the integrals after 4 s
+    two-electron second derivatives, K (long range): 20% of the integrals after 5 s
+    two-electron second derivatives, K (long range): 25% of the integrals after 5 s
+    two-electron second derivatives, K (long range): 30% of the integrals after 6 s
+    two-electron second derivatives, K (long range): 35% of the integrals after 7 s
+    two-electron second derivatives, K (long range): 40% of the integrals after 8 s
+    two-electron second derivatives, K (long range): 45% of the integrals after 8 s
+    two-electron second derivatives, K (long range): 50% of the integrals after 9 s
+    two-electron second derivatives, K (long range): 55% of the integrals after 10 s
+    two-electron second derivatives, K (long range): 60% of the integrals after 13 s
+    two-electron second derivatives, K (long range): 65% of the integrals after 16 s
+    two-electron second derivatives, K (long range): 70% of the integrals after 18 s
+    two-electron second derivatives, K (long range): 75% of the integrals after 21 s
+    two-electron second derivatives, K (long range): 80% of the integrals after 23 s
+    two-electron second derivatives, K (long range): 85% of the integrals after 25 s
+    two-electron second derivatives, K (long range): 90% of the integrals after 27 s
+    two-electron second derivatives, K (long range): 95% of the integrals after 28 s
+    two-electron second derivatives, K (long range): done in 31 s
+  meo_gas_sp9_c14 (defaults):
+    two-electron second derivatives, J and K: 92% of the integrals after 30 s
+    two-electron second derivatives, J and K: done in 32 s
+    two-electron second derivatives, K (long range): 94% of the integrals after 30 s
+    two-electron second derivatives, K (long range): done in 31 s
+  mph_gas_sp9 (defaults):
+    two-electron second derivatives, J and K: 9% of the integrals after 32 s
+    two-electron second derivatives, J and K: 10% of the integrals after 32 s
+    two-electron second derivatives, J and K: 20% of the integrals after 51 s
+    two-electron second derivatives, J and K: 31% of the integrals after 67 s
+    two-electron second derivatives, J and K: 40% of the integrals after 99 s
+    two-electron second derivatives, J and K: 50% of the integrals after 141 s
+    two-electron second derivatives, J and K: 60% of the integrals after 177 s
+    two-electron second derivatives, J and K: 70% of the integrals after 207 s
+    two-electron second derivatives, J and K: 80% of the integrals after 236 s
+    two-electron second derivatives, J and K: 90% of the integrals after 247 s
+    two-electron second derivatives, J and K: done in 270 s
+    two-electron second derivatives, K (long range): 9% of the integrals after 30 s
+    two-electron second derivatives, K (long range): 10% of the integrals after 31 s
+    two-electron second derivatives, K (long range): 20% of the integrals after 49 s
+    two-electron second derivatives, K (long range): 31% of the integrals after 65 s
+    two-electron second derivatives, K (long range): 40% of the integrals after 94 s
+    two-electron second derivatives, K (long range): 50% of the integrals after 134 s
+    two-electron second derivatives, K (long range): 60% of the integrals after 168 s
+    two-electron second derivatives, K (long range): 70% of the integrals after 197 s
+    two-electron second derivatives, K (long range): 80% of the integrals after 224 s
+    two-electron second derivatives, K (long range): 90% of the integrals after 236 s
+    two-electron second derivatives, K (long range): done in 257 s
+    XC second derivatives (with grid response): 45% of the grid after 30 s
+    XC second derivatives (with grid response): 50% of the grid after 34 s
+    XC second derivatives (with grid response): 60% of the grid after 39 s
+    XC second derivatives (with grid response): 70% of the grid after 45 s
+    XC second derivatives (with grid response): 80% of the grid after 51 s
+    XC second derivatives (with grid response): 90% of the grid after 57 s
+    XC second derivatives (with grid response): done in 63 s
+    VV10 second derivatives, pairs of grid points (density derivatives): done in 36 s
+    XC Fock matrix derivatives (with grid response): 24% of the grid after 31 s
+    XC Fock matrix derivatives (with grid response): 30% of the grid after 39 s
+    XC Fock matrix derivatives (with grid response): 40% of the grid after 51 s
+    XC Fock matrix derivatives (with grid response): 50% of the grid after 64 s
+    XC Fock matrix derivatives (with grid response): 60% of the grid after 74 s
+    XC Fock matrix derivatives (with grid response): 70% of the grid after 85 s
+    XC Fock matrix derivatives (with grid response): 80% of the grid after 96 s
+    XC Fock matrix derivatives (with grid response): 90% of the grid after 108 s
+    XC Fock matrix derivatives (with grid response): done in 119 s
+    J and K Fock matrix derivatives: 31% of the integrals after 30 s
+    J and K Fock matrix derivatives: 40% of the integrals after 37 s
+    J and K Fock matrix derivatives: 50% of the integrals after 50 s
+    J and K Fock matrix derivatives: 60% of the integrals after 61 s
+    J and K Fock matrix derivatives: 70% of the integrals after 72 s
+    J and K Fock matrix derivatives: 80% of the integrals after 85 s
+    J and K Fock matrix derivatives: 90% of the integrals after 97 s
+    J and K Fock matrix derivatives: done in 109 s
+    K Fock matrix derivatives (long range): 34% of the integrals after 30 s
+    K Fock matrix derivatives (long range): 40% of the integrals after 34 s
+    K Fock matrix derivatives (long range): 50% of the integrals after 46 s
+    K Fock matrix derivatives (long range): 60% of the integrals after 55 s
+    K Fock matrix derivatives (long range): 70% of the integrals after 65 s
+    K Fock matrix derivatives (long range): 80% of the integrals after 76 s
+    K Fock matrix derivatives (long range): 90% of the integrals after 86 s
+    K Fock matrix derivatives (long range): done in 97 s
+  meo_smd_sp9 (defaults):
+    two-electron second derivatives, J and K: 92% of the integrals after 30 s
+    two-electron second derivatives, J and K: done in 32 s
+    two-electron second derivatives, K (long range): 95% of the integrals after 30 s
+    two-electron second derivatives, K (long range): done in 31 s
+
+  the example's HCN in SMD water (def2-TZVP, a single point) with a line at every 5% from the start [hcn_smd_prog]: the lines of the solvent's steps, then the run:
+    the solvent's Fock matrix derivatives: done in 0 s
+    the solvent's second derivatives: done in 2 s
+    CDS second derivatives by finite differences: 33% of the atoms after 0 s
+    CDS second derivatives by finite differences: 66% of the atoms after 0 s
+    CDS second derivatives by finite differences: done in 0 s
+  hcn_smd_prog: HCN def2-tzvp spin=0 charge=0 smd=True {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=3 nao=68  wall 36.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 68, 'natm': 3, 'nelec': [7, 7], 'ngrids': 86016, 'nlcgrids': 17920, 'nsurf': 987}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                  2.4   6.6%       656     660    1444
+  gradient             1.4   3.9%       256     288    1444
+  hessian             32.8  89.4%       746    1048    1453
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls       2.4 s: 2.4
+  gradient       gradient   1 calls       1.4 s: 1.4
+
+== 6. The new tree: the single point with the SCF at conv_tol 1e-14 [meo_gas_sp9_c14: the example as it is now, the
+    cheap model's J fitted], with 2800 MiB of the device held [meo_gas_sp9_c14_b2800, --ballast 2800: 738 MiB free;
+    before it the phases of the same on the tag, meo_gas_sp7_c14_b2800, section 26 of p45_ts_audit.txt] and with a
+    progress line at every 5% [meo_gas_sp9_prog]
+  meo_gas_sp9_c14: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 372.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 34.4   9.2%       423     614    1424
+  gradient             5.2   1.4%       312     698    1424
+  hessian            332.7  89.3%      1114    2238    1602
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      34.4 s: 34.4
+  gradient       gradient   1 calls       5.2 s: 5.2
+  --- scf: 34.4 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      scf.get_init_guess                       1      0.02      0.02         0       0       0
+      numint.nr_uks[34560]                    51     11.73     11.73       316     584    1424
+      numint._vv10nlc                         54      3.40      3.40       265     498    1424
+      numint.nr_nlc_vxc[8448]                 51      1.63      0.85       266     498    1424
+      sgx.build                                1      0.05      0.05       272     430    1420
+      sgx.contract                           102      2.29      2.29       358     584    1424
+      sgx.get_k                               51      2.99      0.65       371     584    1424
+      scf.get_veff                            54     28.15      3.04       351     584    1424
+      scf.get_hcore                            2      0.05      0.05       286     458    1423
+      scf.get_ovlp                             3      0.03      0.03         0       0       0
+      scf.get_fock                           103      0.15      0.15       316     584    1424
+      scf.eig                                 50      0.92      0.92       319     584    1424
+      scf.get_j                                3      0.62      0.62       346     614    1424
+      scf.get_k                                3      4.32      4.32       366     614    1424
+      numint.nr_uks[319232]                    3      5.83      5.83       423     506    1424
+      numint.nr_nlc_vxc[65536]                 3      2.94      0.32       259     498    1424
+      (not in any timed part)                                   0.18       315     584    1424
+  --- hessian: 332.7 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.27     64.27       275     698    1440
+      hess.hcore_energy                        1      0.10      0.10       242     698    1437
+      hess.get_exc_deriv2                      1     23.76     23.76      1114    2238    1448
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.51      5.51       435    1580    1570
+      vv10.EUW_with_weight1                    1     10.04     10.04       394    1580    1450
+      vv10.EUW_grid_response_offdiagonal       1      2.63      2.63       440    1580    1484
+      vv10.f_t                                 2     24.08     24.08       579    1580    1570
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.18      3.18       427    1580    1519
+      hess.get_enlc_deriv2                     1     32.51      2.32       973    2022    1500
+      hess.partial_hess_elec                   1    120.65      0.00       238     698    1424
+      hess.get_vxc_deriv1                      1     26.14     26.14       564    1580    1538
+      hess.get_vnlc_deriv1                     1     10.14      8.25       639    1580    1602
+      grad.get_hcore                           2      0.24      0.24       286    1580    1568
+      hess.grad_hcore                          2      0.46      0.22       285    1580    1568
+      hess.get_jk_ip1                          2     22.98     22.98       358    1580    1568
+      hess.make_h1                             1     59.74      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               7     43.11     43.11       686     882    1570
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03       416     642    1569
+      hess.get_nlc_response_ground_state (cheap)     7      0.06      0.03       388     642    1569
+      vv10.f_t (cheap)                         7      1.32      1.32       466     720    1570
+      hess.nr_rks_fnlc_mo (cheap)              7      5.38      4.05       691     868    1570
+      hess.nr_uks_fnlc_mo (cheap)              7      5.38      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.35     65.35       510     776    1570
+      hess.veff_resp_mo (cheap)                7    114.73      0.83       524     672    1569
+      hess.cheap_start_and_trials              1    114.84      0.11       309     776    1570
+      hess.nr_uks_fxc_mo                       1      7.66      7.66       695    1000    1570
+      hess.get_nlc_response_ground_state       1      1.79      0.05       423     776    1570
+      hess.nr_rks_fnlc_mo                      1     16.60      4.98       764    1124    1570
+      hess.nr_uks_fnlc_mo                      1     16.60      0.00         0       0       0
+      hess.jk_mo                               2     11.27     11.27       515     908    1570
+      hess.veff_resp_mo                        1     37.43      0.11       518     776    1570
+      hess.solve_mo1                           1    152.30      0.03       281    1580    1568
+      hess.hess_elec                           1    332.71      0.03       291     908    1572
+      (not in any timed part)                                   0.01         0       0       0
+
+  meo_gas_sp7_c14_b2800: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 407.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start and 2800 MiB by the ballast
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 40.6   9.9%       411     572    1825
+  gradient             5.3   1.3%       310     656    1825
+  hessian            361.9  88.8%       666     734    2080
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      40.6 s: 40.6
+  gradient       gradient   1 calls       5.3 s: 5.3
+
+  meo_gas_sp9_c14_b2800: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 383.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start and 2800 MiB by the ballast
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 34.3   8.9%       423     584    1425
+  gradient             5.3   1.4%       312     668    1425
+  hessian            344.2  89.7%       675     732    1680
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      34.3 s: 34.3
+  gradient       gradient   1 calls       5.3 s: 5.3
+  --- hessian: 344.2 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.77     64.77       275     668    1442
+      hess.hcore_energy                        1      0.10      0.10       242     668    1438
+      hess.get_exc_deriv2                      1     23.24     23.24       522     732    1485
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.49      5.49       427     656    1649
+      vv10.EUW_with_weight1                    1     10.04     10.04       374     706    1487
+      vv10.EUW_grid_response_offdiagonal       1      2.63      2.63       384     706    1522
+      vv10.f_t                                 3     26.99     26.99       539     720    1649
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.18      3.18       334     552    1564
+      hess.get_enlc_deriv2                     1     32.58      2.39       521     706    1539
+      hess.partial_hess_elec                   1    120.70      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     29.02     29.02       421     620    1615
+      hess.get_vnlc_deriv1                     1     10.58      8.70       535     656    1680
+      grad.get_hcore                           2      0.23      0.23       267     656    1646
+      hess.grad_hcore                          2      0.46      0.22       264     656    1646
+      hess.get_jk_ip1                          2     22.97     22.97       337     656    1647
+      hess.make_h1                             1     63.04      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               7     47.30     47.30       675     706    1649
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03       410     600    1648
+      hess.get_nlc_response_ground_state (cheap)     7      0.06      0.03       382     600    1648
+      vv10.f_t (cheap)                         7      1.32      1.32       460     656    1648
+      hess.nr_rks_fnlc_mo (cheap)              7      5.45      4.12       498     656    1648
+      hess.nr_uks_fnlc_mo (cheap)              7      5.45      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.42     65.42       504     656    1648
+      hess.veff_resp_mo (cheap)                7    119.06      0.82       522     656    1648
+      hess.cheap_start_and_trials              1    119.16      0.11       299     656    1648
+      hess.nr_uks_fxc_mo                       1      8.16      8.16       530     664    1649
+      hess.get_nlc_response_ground_state       1      1.79      0.05       415     656    1649
+      hess.nr_rks_fnlc_mo                      1     19.90      5.37       551     720    1649
+      hess.nr_uks_fnlc_mo                      1     19.90      0.00         0       0       0
+      hess.jk_mo                               2     11.27     11.27       508     720    1649
+      hess.veff_resp_mo                        1     41.23      0.11       342     656    1648
+      hess.solve_mo1                           1    160.42      0.03         0       0       0
+      hess.hess_elec                           1    344.19      0.03       300     720    1651
+      (not in any timed part)                                   0.00         0       0       0
+
+  meo_gas_sp9_prog: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 374.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 34.7   9.3%       423     614    1423
+  gradient             5.3   1.4%       312     698    1423
+  hessian            334.4  89.3%      1114    2238    1601
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      34.7 s: 34.7
+  gradient       gradient   1 calls       5.3 s: 5.3
+  --- hessian: 334.4 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.86     64.86       275     698    1439
+      hess.hcore_energy                        1      0.10      0.10       239     698    1423
+      hess.get_exc_deriv2                      1     23.89     23.89      1114    2238    1446
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.52      5.52       436    1580    1569
+      vv10.EUW_with_weight1                    1     10.12     10.12       394    1580    1449
+      vv10.EUW_grid_response_offdiagonal       1      2.65      2.65       440    1580    1483
+      vv10.f_t                                 2     24.18     24.18       580    1580    1569
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.20      3.20       427    1580    1518
+      hess.get_enlc_deriv2                     1     32.76      2.34       828    2022    1498
+      hess.partial_hess_elec                   1    121.61      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     26.31     26.31       606    1580    1536
+      hess.get_vnlc_deriv1                     1     10.17      8.28       662    1580    1601
+      grad.get_hcore                           2      0.24      0.24       288    1580    1567
+      hess.grad_hcore                          2      0.47      0.23       285    1580    1567
+      hess.get_jk_ip1                          2     23.19     23.19       358    1580    1567
+      hess.make_h1                             1     60.14      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               7     43.23     43.23       687     880    1569
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03         0       0       0
+      hess.get_nlc_response_ground_state (cheap)     7      0.07      0.03       389     640    1568
+      vv10.f_t (cheap)                         7      1.32      1.32       467     718    1569
+      hess.nr_rks_fnlc_mo (cheap)              7      5.39      4.06       691     866    1569
+      hess.nr_uks_fnlc_mo (cheap)              7      5.39      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.49     65.49       511     774    1569
+      hess.veff_resp_mo (cheap)                7    115.00      0.83       534     670    1568
+      hess.cheap_start_and_trials              1    115.11      0.11       316     670    1568
+      hess.nr_uks_fxc_mo                       1      7.66      7.66       688     998    1569
+      hess.get_nlc_response_ground_state       1      1.79      0.05       424     774    1569
+      hess.nr_rks_fnlc_mo                      1     16.62      5.00       765    1122    1569
+      hess.nr_uks_fnlc_mo                      1     16.62      0.00         0       0       0
+      hess.jk_mo                               2     11.29     11.29       516     906    1569
+      hess.veff_resp_mo                        1     37.47      0.11       349     774    1569
+      hess.solve_mo1                           1    152.61      0.03         0       0       0
+      hess.hess_elec                           1    334.39      0.03       289     906    1571
+      (not in any timed part)                                   0.00         0       0       0
+
+  meo_gas_sp9_c14 against meo_gas_sp8_c14: the Hessians within 4.67e-08 Eh/Bohr^2 (rms 5.68e-09; the largest element
+      0.555), the frequencies within 0.0001 cm^-1
+  meo_gas_sp9_c14 against meo_gas_sp7_c14: the Hessians within 4.48e-08 Eh/Bohr^2 (rms 5.52e-09; the largest element
+      0.555), the frequencies within 0.0001 cm^-1
+  meo_gas_sp9_c14_b2800 against meo_gas_sp9_c14: the Hessians within 9.55e-07 Eh/Bohr^2 (rms 1.21e-07; the largest
+      element 0.555), the frequencies within 0.0010 cm^-1
+  meo_gas_sp9_c14_b2800 against meo_gas_sp7_c14_b2800: the Hessians within 1.26e-06 Eh/Bohr^2 (rms 1.57e-07; the
+      largest element 0.555), the frequencies within 0.0027 cm^-1
+  meo_gas_sp9_prog against meo_gas_sp9_c14: the Hessians within 1.59e-09 Eh/Bohr^2 (rms 1.93e-10; the largest element
+      0.555), the frequencies within 0.0000 cm^-1
+
+== 7. The new tree: the whole workflow with the example as it is now [meo_gas5: the final files], and on the files
+    before the last two edits (the bound of the rows in weight_deriv2.py, the place of the device wait in
+    Progress.add) [meo_gas4], there with SEARCH_SCF_CONFIRM = False as well [meo_gas4_unconf]
+  meo_gas5: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 1465.9 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  final hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 317952, 'nlcgrids': 65280, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf           18.7   1.3%       366     586    1425
+  start hessian      332.3  22.7%      1116    2364    1602
+  search             769.0  52.5%       437    1034    1583
+  final scf           12.9   0.9%       474    1034    1584
+  final hessian      332.9  22.7%      1141    2322    1654
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls      18.7 s: 18.7
+  search         SCF       35 calls     578.7 s: 12.5 18.4 17.8 18.2 18.2 17.9 18.0 18.0 18.1 16.9 16.1 16.5 16.9 16.5 16.1 16.5 16.1 16.1 16.5 16.1 17.0 16.1 16.1 15.7 16.1 16.1 15.7 16.2 16.2 16.1 16.6 16.2 16.1 16.2 14.6
+  search         gradient  35 calls     189.0 s: 5.3 5.3 5.3 5.3 5.3 5.3 5.3 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.5 5.5 5.4 5.5 5.4 5.5 5.5
+  final scf      SCF        1 calls      12.9 s: 12.9
+  E = -230.7510405683 Eh
+  harmonic frequencies (cm^-1): -2106.9 48.2 119.9 126.7 181.8 233.6 590.6 1019.3 1056.8 1082.6 1104.6 1161.2 1171.4 1184.4 1335.9 1421.6 1431.0 1441.3 1444.2 1491.1 1495.0 2997.5 3004.7 3062.2 3064.9 3092.9 3092.9
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group C2 (symmetry number 2), the imaginary mode left out: G = -230.6952490317 Eh
+  --- start scf: 18.7 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      scf.get_init_guess                       1      0.02      0.02         0       0       0
+      numint.nr_uks[34560]                    22      5.08      5.08       270     478    1424
+      numint._vv10nlc                         24      2.08      2.08       266     496    1424
+      numint.nr_nlc_vxc[8448]                 22      0.72      0.38       257     470    1424
+      sgx.build                                1      0.05      0.05       272     430    1420
+      sgx.contract                            44      0.98      0.98       357     556    1424
+      sgx.get_k                               22      1.32      0.29       343     556    1424
+      scf.get_veff                            24     14.69      1.69       355     556    1424
+      scf.get_hcore                            2      0.05      0.05       274     458    1420
+      scf.get_ovlp                             3      0.03      0.03         0       0       0
+      scf.get_fock                            44      0.06      0.06       289     458    1423
+      scf.eig                                 21      0.39      0.39       318     556    1424
+      scf.get_j                                2      0.43      0.43       344     584    1424
+      scf.get_k                                2      2.97      2.97       366     586    1424
+      numint.nr_uks[319232]                    2      3.92      3.92       305     504    1425
+      numint.nr_nlc_vxc[65536]                 2      1.97      0.22       259     496    1424
+      (not in any timed part)                                   0.09       293     470    1424
+  --- start hessian: 332.3 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.35     64.35       237     496    1441
+      hess.hcore_energy                        1      0.10      0.10       205     496    1437
+      hess.get_exc_deriv2                      1     23.74     23.74      1116    2364    1448
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.49      5.49       437    1706    1570
+      vv10.EUW_with_weight1                    1     10.04     10.04       395    1706    1450
+      vv10.EUW_grid_response_offdiagonal       1      2.63      2.63       441    1706    1484
+      vv10.f_t                                 2     23.98     23.98       581    1706    1570
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.18      3.18       428    1706    1519
+      hess.get_enlc_deriv2                     1     32.51      2.33       776    2148    1500
+      hess.partial_hess_elec                   1    120.70      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     26.27     26.27       571    1706    1538
+      hess.get_vnlc_deriv1                     1     10.14      8.25       637    1706    1602
+      grad.get_hcore                           2      0.24      0.24       288    1706    1568
+      hess.grad_hcore                          2      0.46      0.23       288    1706    1568
+      hess.get_jk_ip1                          2     22.97     22.97       359    1706    1568
+      hess.make_h1                             1     59.86      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               7     42.97     42.97       689     884    1570
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03       419     644    1569
+      hess.get_nlc_response_ground_state (cheap)     7      0.06      0.03       390     644    1569
+      vv10.f_t (cheap)                         7      1.32      1.32       468     722    1570
+      hess.nr_rks_fnlc_mo (cheap)              7      5.35      4.04       693     870    1570
+      hess.nr_uks_fnlc_mo (cheap)              7      5.35      0.00         0       0       0
+      hess.jk_mo (cheap)                      14     65.15     65.15       512     778    1570
+      hess.veff_resp_mo (cheap)                7    114.36      0.83       614     778    1570
+      hess.cheap_start_and_trials              1    114.46      0.10       313     778    1570
+      hess.nr_uks_fxc_mo                       1      7.61      7.61       690    1002    1570
+      hess.get_nlc_response_ground_state       1      1.77      0.05       432     778    1570
+      hess.nr_rks_fnlc_mo                      1     16.48      4.95       766    1126    1570
+      hess.nr_uks_fnlc_mo                      1     16.48      0.00         0       0       0
+      hess.jk_mo                               2     11.23     11.23       517     910    1570
+      hess.veff_resp_mo                        1     37.21      0.11       520     778    1570
+      hess.solve_mo1                           1    151.70      0.03       282    1706    1568
+      hess.hess_elec                           1    332.28      0.03         0       0       0
+      (not in any timed part)                                   0.00         0       0       0
+  --- search: 769.0 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34560]                   162     38.92     38.92       329    1004    1583
+      numint._vv10nlc                        636     69.58     69.58       279     918    1583
+      numint.nr_nlc_vxc[8448]                531     17.61      9.44       279     918    1583
+      sgx.build                               35      1.48      1.48       341    1004    1583
+      sgx.contract                          1062     24.20     24.20       372    1004    1583
+      sgx.get_k                              531     32.63      6.96       410    1004    1583
+      scf.get_veff                           601    442.22     47.44       375    1034    1583
+      scf.get_hcore                           70      1.92      1.92       307    1004    1583
+      scf.get_ovlp                           105      0.95      0.95       306    1004    1583
+      scf.get_fock                          1062      1.34      1.34       330    1004    1583
+      scf.eig                                496      9.33      9.33       333    1004    1583
+      scf.get_j                               70     15.42     15.42       361    1034    1583
+      scf.get_k                               70    105.29    105.29       380    1034    1583
+      numint.nr_uks[319232]                   14     28.27     28.27       437     926    1583
+      numint.nr_nlc_vxc[65536]                54     53.59      6.17       283     918    1583
+      grad.get_ovlp                           35      0.47      0.47       212     918    1583
+      grad.get_exc                            35     34.88     34.88       323     926    1583
+      grad.get_nlc_exc                        35      4.42      4.41       322     918    1583
+      grad.jk_energy_per_atom                 70    146.61    146.61       284     954    1583
+      grad.grad_nuc                           35      0.00      0.00         0       0       0
+      numint.nr_uks[319488]                    4      8.17      8.17       437     926    1583
+      numint.nr_uks[34304]                   369     90.51     90.51       328    1004    1583
+      numint.nr_uks[318976]                   12     25.12     25.12       426     926    1583
+      numint.nr_uks[318720]                   12     25.20     25.20       437     926    1583
+      numint.nr_uks[318464]                   14     29.33     29.33       436     926    1583
+      numint.nr_nlc_vxc[65280]                16     15.82      1.84       279     918    1583
+      numint.nr_uks[318208]                    8     16.90     16.90       436     926    1583
+      numint.nr_uks[317952]                    6     12.69     12.69       424     926    1583
+      (not in any timed part)                                   6.17       359    1034    1583
+  --- final scf: 12.9 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34304]                     6      1.49      1.49       284     926    1583
+      numint._vv10nlc                          8      1.84      1.84       292     918    1583
+      numint.nr_nlc_vxc[8448]                  6      0.21      0.12       251     918    1583
+      sgx.build                                1      0.04      0.04         0       0       0
+      sgx.contract                            12      0.28      0.28       385    1004    1583
+      sgx.get_k                                6      0.41      0.08       344    1004    1583
+      scf.get_veff                             8      9.25      0.95       383    1034    1583
+      scf.get_hcore                            2      0.05      0.05         0       0       0
+      scf.get_ovlp                             3      0.03      0.03         0       0       0
+      scf.get_fock                            12      0.01      0.01         0       0       0
+      scf.eig                                  5      0.09      0.09         0       0       0
+      scf.get_j                                2      0.44      0.44       371    1032    1583
+      scf.get_k                                2      3.01      3.01       393    1034    1583
+      numint.nr_uks[317952]                    2      4.22      4.22       474     926    1584
+      numint.nr_nlc_vxc[65280]                 2      1.98      0.23       292     918    1583
+      (not in any timed part)                                   0.04       315    1004    1583
+  --- final hessian: 332.9 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     67.48     67.48       269     918    1583
+      hess.hcore_energy                        1      0.10      0.10       236     918    1583
+      hess.get_exc_deriv2                      1     25.49     25.49      1141    2322    1584
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.48      5.48       461    1616    1654
+      vv10.EUW_with_weight1                    1      9.91      9.91       415    1616    1584
+      vv10.EUW_grid_response_offdiagonal       1      2.65      2.65       461    1616    1609
+      vv10.f_t                                 2     23.99     23.99       605    1616    1654
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.19      3.19       448    1616    1643
+      hess.get_enlc_deriv2                     1     32.57      2.41       882    2060    1626
+      hess.partial_hess_elec                   1    125.65      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     28.27     28.27       632    1616    1652
+      hess.get_vnlc_deriv1                     1     10.35      8.46       651    1616    1653
+      grad.get_hcore                           2      0.24      0.24       308    1616    1653
+      hess.grad_hcore                          2      0.46      0.22       306    1616    1653
+      hess.get_jk_ip1                          2     23.56     23.56       379    1616    1653
+      hess.make_h1                             1     62.65      0.01         0       0       0
+      hess.nr_uks_fxc_mo (cheap)               6     40.87     40.87       712     936    1654
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03         0       0       0
+      hess.get_nlc_response_ground_state (cheap)     6      0.06      0.03       415     670    1653
+      vv10.f_t (cheap)                         6      1.21      1.21       490     800    1654
+      hess.nr_rks_fnlc_mo (cheap)              6      4.92      3.71       718     924    1654
+      hess.nr_uks_fnlc_mo (cheap)              6      4.92      0.00         0       0       0
+      hess.jk_mo (cheap)                      12     60.12     60.12       534     800    1654
+      hess.veff_resp_mo (cheap)                6    106.72      0.75       546     700    1653
+      hess.cheap_start_and_trials              1    106.80      0.08       328     700    1653
+      hess.nr_uks_fxc_mo                       1      7.93      7.93       717    1028    1654
+      hess.get_nlc_response_ground_state       1      1.76      0.05       449     800    1654
+      hess.nr_rks_fnlc_mo                      1     16.54      5.06       794    1150    1654
+      hess.nr_uks_fnlc_mo                      1     16.54      0.00       442     800    1654
+      hess.jk_mo                               2     11.45     11.45       542     932    1654
+      hess.veff_resp_mo                        1     37.80      0.12       376     800    1654
+      hess.solve_mo1                           1    144.62      0.03         0       0       0
+      hess.hess_elec                           1    332.94      0.03         0       0       0
+      (not in any timed part)                                   0.00         0       0       0
+
+  meo_gas4: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 1466.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  final hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 317952, 'nlcgrids': 65280, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf           18.7   1.3%       405     614    1423
+  start hessian      332.7  22.7%      1115    2366    1600
+  search             768.9  52.4%       443    1032    1582
+  final scf           12.9   0.9%       392    1032    1582
+  final hessian      333.5  22.7%      1139    2320    1653
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls      18.7 s: 18.7
+  search         SCF       35 calls     578.6 s: 12.6 18.4 17.8 18.2 18.2 17.9 18.0 18.0 18.1 16.9 16.1 16.5 16.9 16.5 16.1 16.5 16.1 16.1 16.5 16.1 16.9 16.1 16.1 15.7 16.1 16.2 15.7 16.2 16.2 16.1 16.6 16.2 16.1 16.2 14.6
+  search         gradient  35 calls     188.9 s: 5.3 5.3 5.3 5.3 5.3 5.3 5.3 5.3 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.4 5.5 5.4 5.4 5.5 5.5 5.4 5.4
+  final scf      SCF        1 calls      12.9 s: 12.9
+  E = -230.7510405682 Eh
+  harmonic frequencies (cm^-1): -2106.9 48.2 119.9 126.7 181.8 233.6 590.6 1019.3 1056.8 1082.6 1104.6 1161.2 1171.4 1184.4 1335.9 1421.6 1431.0 1441.3 1444.2 1491.1 1495.0 2997.5 3004.7 3062.2 3064.9 3092.9 3092.9
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group C2 (symmetry number 2), the imaginary mode left out: G = -230.6952490300 Eh
+  --- search: 768.9 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34560]                   162     38.95     38.95       327    1002    1582
+      numint._vv10nlc                        636     69.61     69.61       277     916    1582
+      numint.nr_nlc_vxc[8448]                531     17.61      9.42       289     916    1582
+      sgx.build                               35      1.46      1.46       290    1002    1582
+      sgx.contract                          1062     24.19     24.19       370    1002    1582
+      sgx.get_k                              531     32.57      6.92       408    1002    1582
+      scf.get_veff                           601    442.19     47.41       374    1032    1582
+      scf.get_hcore                           70      1.90      1.90       305    1002    1582
+      scf.get_ovlp                           105      0.94      0.94       297    1002    1582
+      scf.get_fock                          1062      1.34      1.34       328    1002    1582
+      scf.eig                                496      9.33      9.33       331    1002    1582
+      scf.get_j                               70     15.41     15.41       359    1032    1582
+      scf.get_k                               70    105.34    105.34       379    1032    1582
+      numint.nr_uks[319232]                   14     28.28     28.28       443    1032    1582
+      numint.nr_nlc_vxc[65536]                54     53.61      6.17       289     916    1582
+      grad.get_ovlp                           35      0.47      0.47       213     916    1582
+      grad.get_exc                            35     34.88     34.88       321     924    1582
+      grad.get_nlc_exc                        35      4.42      4.42       320     916    1582
+      grad.jk_energy_per_atom                 70    146.60    146.60       283     952    1582
+      grad.grad_nuc                           35      0.00      0.00         0       0       0
+      numint.nr_uks[319488]                    4      8.17      8.17       436     924    1582
+      numint.nr_uks[34304]                   369     90.49     90.49       327    1002    1582
+      numint.nr_uks[318976]                   12     25.13     25.13       423     924    1582
+      numint.nr_uks[318720]                   12     25.21     25.21       424     924    1582
+      numint.nr_uks[318464]                   14     29.34     29.34       435     924    1582
+      numint.nr_nlc_vxc[65280]                16     15.82      1.84       289     916    1582
+      numint.nr_uks[318208]                    8     16.91     16.91       435     924    1582
+      numint.nr_uks[317952]                    6     12.68     12.68       435     924    1582
+      (not in any timed part)                                   6.09       330    1032    1582
+
+  meo_gas4_unconf: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': False}  natm=11 nao=217  wall 1338.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 0}
+  final hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 317952, 'nlcgrids': 65280, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf           18.9   1.4%       366     614    1423
+  start hessian      332.6  24.8%      1115    2366    1600
+  search             635.7  47.5%       423    1030    1582
+  final scf           18.4   1.4%       446    1030    1582
+  final hessian      332.8  24.9%      1138    2318    1651
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls      18.9 s: 18.9
+  search         SCF       35 calls     414.9 s: 8.0 13.8 13.2 13.6 13.6 13.3 13.4 13.3 13.5 12.2 11.4 11.8 12.2 11.8 11.4 11.8 11.4 11.4 11.8 11.4 12.3 11.4 11.4 11.0 11.4 11.4 11.0 11.5 11.5 11.4 11.9 11.5 11.4 11.5 9.8
+  search         gradient  35 calls     219.6 s: 6.1 6.2 6.2 6.2 6.2 6.2 6.2 6.2 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3 6.3
+  final scf      SCF        1 calls      12.9 s: 12.9
+  final scf      gradient   1 calls       5.5 s: 5.5
+  E = -230.7510405682 Eh
+  harmonic frequencies (cm^-1): -2106.9 48.2 119.9 126.7 181.8 233.6 590.6 1019.3 1056.8 1082.6 1104.6 1161.2 1171.4 1184.4 1335.9 1421.6 1431.0 1441.3 1444.2 1491.1 1495.0 2997.5 3004.7 3062.2 3064.9 3092.9 3092.9
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group C2 (symmetry number 2), the imaginary mode left out: G = -230.6952490293 Eh
+  --- search: 635.7 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      numint.nr_uks[34560]                   162     38.93     38.93       326    1000    1581
+      numint._vv10nlc                        601     69.58     69.58       326    1000    1581
+      numint.nr_nlc_vxc[8448]                531     17.64      9.45       276     914    1581
+      sgx.build                               35      1.51      1.51       313    1000    1581
+      sgx.contract                          1062     24.22     24.22       368    1000    1581
+      sgx.get_k                              531     32.67      6.94       406    1000    1581
+      scf.get_veff                           566    336.69     47.43       366    1030    1581
+      scf.get_hcore                           70      1.96      1.96       303    1000    1581
+      scf.get_ovlp                           105      0.95      0.95       295    1000    1581
+      scf.get_fock                          1027      1.34      1.34       327    1000    1581
+      scf.eig                                496      9.33      9.33       329    1000    1581
+      scf.get_j                               35      8.26      8.26       334    1030    1581
+      scf.get_k                               35     54.22     54.22       356    1030    1581
+      numint.nr_uks[319232]                    7     14.43     14.43       423     922    1581
+      numint.nr_nlc_vxc[65536]                27     27.14      3.43       273     914    1581
+      grad.get_ovlp                           35      0.47      0.47       292    1000    1581
+      grad.get_exc                            35     34.90     34.90       403    1008    1582
+      grad.get_nlc_exc                        35     35.12      4.42       404    1000    1581
+      grad.jk_energy_per_atom                 70    146.55    146.55       331    1000    1581
+      grad.grad_nuc                           35      0.00      0.00         0       0       0
+      numint.nr_uks[319488]                    2      4.17      4.17       323     922    1581
+      numint.nr_uks[34304]                   369     90.53     90.53       320    1000    1582
+      numint.nr_uks[318976]                    6     12.82     12.82       423     922    1581
+      numint.nr_uks[318720]                    6     12.86     12.86       421     922    1581
+      numint.nr_uks[318464]                    7     14.97     14.97       421     922    1582
+      numint.nr_nlc_vxc[65280]                 8      8.01      1.02       275     914    1581
+      numint.nr_uks[318208]                    4      8.62      8.62       421     922    1582
+      numint.nr_uks[317952]                    3      6.46      6.46       421     922    1582
+      (not in any timed part)                                   5.96       326    1000    1581
+
+  the steps of the search of meo_gas5:
+    Step 0 : G 1.032e-02/2.000e-02 E -230.7438060304
+    Step 1 : 9.881e-03/1.840e-02 T 1.000e-02 (=) G 7.218e-03/1.452e-02 E -230.7452123722 (-1.406e-03) Q 0.992
+    Step 2 : 1.454e-02/1.930e-02 T 1.414e-02 (+) G 3.612e-03/6.303e-03 E -230.7463027162 (-1.090e-03) Q 0.986
+    Step 3 : 1.874e-02/4.383e-02 T 2.000e-02 (+) G 2.352e-03/5.294e-03 E -230.7469709414 (-6.682e-04) Q 0.936
+    Step 4 : 2.771e-02/7.129e-02 T 2.828e-02 (+) G 2.815e-03/6.775e-03 E -230.7479383161 (-9.674e-04) Q 0.928
+    Step 5 : 3.118e-02/7.925e-02 T 3.000e-02 (+) G 3.150e-03/6.913e-03 E -230.7489803725 (-1.042e-03) Q 0.826
+    Step 6 : 3.004e-02/7.267e-02 T 3.000e-02 (=) G 2.351e-03/5.299e-03 E -230.7495924696 (-6.121e-04) Q 0.833
+    Step 7 : 2.922e-02/5.217e-02 T 3.000e-02 (=) G 8.298e-04/1.820e-03 E -230.7497913970 (-1.989e-04) Q 0.887
+    Step 8 : 3.091e-02/5.270e-02 T 3.000e-02 (=) G 5.210e-04/1.010e-03 E -230.7499222438 (-1.308e-04) Q 0.967
+    Step 9 : 3.045e-02/5.513e-02 T 3.000e-02 (=) G 7.677e-04/1.619e-03 E -230.7500361310 (-1.139e-04) Q 0.997
+    Step 10 : 3.030e-02/5.060e-02 T 3.000e-02 (=) G 6.605e-04/1.487e-03 E -230.7501437665 (-1.076e-04) Q 0.887
+    Step 11 : 3.020e-02/5.530e-02 T 3.000e-02 (=) G 5.871e-04/1.180e-03 E -230.7502478012 (-1.040e-04) Q 0.766
+    Step 12 : 3.002e-02/4.368e-02 T 3.000e-02 (=) G 1.331e-03/3.264e-03 E -230.7503214192 (-7.362e-05) Q 0.501
+    Step 13 : 3.007e-02/5.605e-02 T 3.000e-02 (=) G 8.738e-04/1.722e-03 E -230.7504198829 (-9.846e-05) Q 0.501
+    Step 14 : 3.245e-02/5.206e-02 T 3.000e-02 (=) G 8.886e-04/2.024e-03 E -230.7505117367 (-9.185e-05) Q 0.568
+    Step 15 : 3.008e-02/5.312e-02 T 3.000e-02 (=) G 3.825e-04/6.574e-04 E -230.7506043116 (-9.257e-05) Q 0.760
+    Step 16 : 2.949e-02/4.932e-02 T 3.000e-02 (=) G 6.070e-04/1.533e-03 E -230.7506718242 (-6.751e-05) Q 0.833
+    Step 17 : 2.991e-02/4.747e-02 T 3.000e-02 (=) G 3.413e-04/6.020e-04 E -230.7507395014 (-6.768e-05) Q 0.853
+    Step 18 : 2.908e-02/4.976e-02 T 3.000e-02 (=) G 5.180e-04/1.226e-03 E -230.7507883139 (-4.881e-05) Q 0.783
+    Step 19 : 2.912e-02/4.857e-02 T 3.000e-02 (=) G 3.859e-04/8.652e-04 E -230.7508387155 (-5.040e-05) Q 0.717
+    Step 20 : 3.018e-02/5.160e-02 T 3.000e-02 (=) G 6.724e-04/1.447e-03 E -230.7508740560 (-3.534e-05) Q 0.569
+    Step 21 : 3.122e-02/5.718e-02 T 3.000e-02 (=) G 6.342e-04/1.512e-03 E -230.7509112275 (-3.717e-05) Q 0.480
+    Step 22 : 1.457e-02/2.435e-02 T 1.500e-02 (-) G 4.378e-04/9.148e-04 E -230.7509306952 (-1.947e-05) Q 0.550
+    Step 23 : 1.509e-02/2.609e-02 T 1.500e-02 (=) G 2.567e-04/6.505e-04 E -230.7509453911 (-1.470e-05) Q 0.564
+    Step 24 : 1.492e-02/2.347e-02 T 1.500e-02 (=) G 1.696e-04/3.752e-04 E -230.7509583720 (-1.298e-05) Q 0.738
+    Step 25 : 1.503e-02/2.510e-02 T 1.500e-02 (=) G 1.164e-04/2.036e-04 E -230.7509697469 (-1.137e-05) Q 0.875
+    Step 26 : 2.142e-02/3.396e-02 T 2.121e-02 (+) G 2.039e-04/5.305e-04 E -230.7509836314 (-1.388e-05) Q 0.905
+    Step 27 : 3.230e-02/5.133e-02 T 3.000e-02 (+) G 3.115e-04/6.918e-04 E -230.7510022178 (-1.859e-05) Q 0.962
+    Step 28 : 2.819e-02/4.379e-02 T 3.000e-02 (=) G 1.860e-04/3.787e-04 E -230.7510164440 (-1.423e-05) Q 0.950
+    Step 29 : 2.773e-02/4.281e-02 T 3.000e-02 (=) G 2.698e-04/5.779e-04 E -230.7510274711 (-1.103e-05) Q 0.835
+    Step 30 : 2.438e-02/3.854e-02 T 3.000e-02 (=) G 2.458e-04/5.221e-04 E -230.7510345582 (-7.087e-06) Q 0.556
+    Step 31 : 2.335e-02/3.438e-02 T 3.000e-02 (=) G 5.266e-04/1.189e-03 E -230.7510339825 (+5.757e-07) Q -0.040
+    Step 32 : 1.166e-02/1.815e-02 T 1.167e-02 (-) G 4.080e-04/8.355e-04 E -230.7510347324 (-7.499e-07) Q 0.043
+    Step 33 : 2.976e-03/6.180e-03 T 5.830e-03 (-) G 1.349e-04/3.308e-04 E -230.7510401792 (-5.447e-06) Q 0.767
+    Step 34 : 9.451e-04/1.354e-03 T 8.244e-03 (+) G 3.341e-05/6.677e-05 E -230.7510405682 (-3.889e-07) Q 0.993
+  meo_gas5 against meo_gas4: 34 and 34 steps; the saddle points within 2.6e-06 Bohr (largest Cartesian difference; the
+      interatomic distances within 4.8e-06 Bohr), the start Hessians (the same geometry) within 6.8e-09 Eh/Bohr^2, the
+      final Hessians within 3.1e-07, the frequencies within 0.000 cm^-1 (the imaginary one 2106.92i and 2106.92i); E
+      -230.7510405683 and -230.7510405682 Eh (1.0e-10), G -230.6952490317 and -230.6952490300 Eh (1.7e-09)
+  meo_gas5 against meo_gas3: 34 and 34 steps; the saddle points within 8.3e-04 Bohr (largest Cartesian difference; the
+      interatomic distances within 1.2e-03 Bohr), the start Hessians (the same geometry) within 3.3e-07 Eh/Bohr^2, the
+      final Hessians within 9.9e-05, the frequencies within 0.145 cm^-1 (the imaginary one 2106.92i and 2106.95i); E
+      -230.7510405683 and -230.7510405794 Eh (1.1e-08), G -230.6952490317 and -230.6952494006 Eh (3.7e-07)
+  meo_gas4 against meo_gas3_etb: 34 and 34 steps; the saddle points within 1.6e-06 Bohr (largest Cartesian difference;
+      the interatomic distances within 2.3e-06 Bohr), the start Hessians (the same geometry) within 1.0e-08 Eh/Bohr^2,
+      the final Hessians within 2.2e-07, the frequencies within 0.000 cm^-1 (the imaginary one 2106.92i and 2106.92i);
+      E -230.7510405682 and -230.7510405682 Eh (0.0e+00), G -230.6952490300 and -230.6952490295 Eh (5.0e-10)
+  meo_gas4 against meo_gas3: 34 and 34 steps; the saddle points within 8.3e-04 Bohr (largest Cartesian difference; the
+      interatomic distances within 1.2e-03 Bohr), the start Hessians (the same geometry) within 3.2e-07 Eh/Bohr^2, the
+      final Hessians within 9.9e-05, the frequencies within 0.146 cm^-1 (the imaginary one 2106.92i and 2106.95i); E
+      -230.7510405682 and -230.7510405794 Eh (1.1e-08), G -230.6952490300 and -230.6952494006 Eh (3.7e-07)
+  meo_gas4_unconf against meo_gas3_etb_unconf: 34 and 34 steps; the saddle points within 1.9e-06 Bohr (largest
+      Cartesian difference; the interatomic distances within 3.7e-06 Bohr), the start Hessians (the same geometry)
+      within 7.3e-09 Eh/Bohr^2, the final Hessians within 1.9e-07, the frequencies within 0.000 cm^-1 (the imaginary
+      one 2106.92i and 2106.92i); E -230.7510405682 and -230.7510405682 Eh (0.0e+00), G -230.6952490293 and
+      -230.6952490285 Eh (8.0e-10)
+  meo_gas4_unconf against meo_gas4: 34 and 34 steps; the saddle points within 1.4e-06 Bohr (largest Cartesian
+      difference; the interatomic distances within 2.3e-06 Bohr), the start Hessians (the same geometry) within
+      1.0e-08 Eh/Bohr^2, the final Hessians within 1.4e-07, the frequencies within 0.000 cm^-1 (the imaginary one
+      2106.92i and 2106.92i); E -230.7510405682 and -230.7510405682 Eh (0.0e+00), G -230.6952490293 and
+      -230.6952490300 Eh (7.0e-10)
+  meo_gas5 against meo_gas3_etb: 34 and 34 steps; the saddle points within 3.6e-06 Bohr (largest Cartesian difference;
+      the interatomic distances within 7.1e-06 Bohr), the start Hessians (the same geometry) within 4.1e-09 Eh/Bohr^2,
+      the final Hessians within 5.3e-07, the frequencies within 0.001 cm^-1 (the imaginary one 2106.92i and 2106.92i);
+      E -230.7510405683 and -230.7510405682 Eh (1.0e-10), G -230.6952490317 and -230.6952490295 Eh (2.2e-09)
+
+== 8. The new tree: the example as shipped (HCN <-> HNC, def2-TZVP; /usr/bin/time -v)
+  output file: wb97mv_ts_gpu.out
+  saddle-point search converged: True
+  E = -93.3611233594 Eh
+  largest gradient component 1.36e-05 Eh/Bohr
+  harmonic frequencies (cm^-1): -1114.6 2110.4 2664.8
+  1 imaginary mode(s)
+  atoms moving most in the lowest mode: H2 0.92, C0 0.08, N1 0.07
+  free energy at 298.15 K, 1 atm, point group Cs (symmetry number 1), the imaginary mode left out: G = -93.3712385188 Eh
+    G - E = -0.010115 Eh: ZPE 0.010879, thermal enthalpy 0.003777, -T S -0.024771 (quasi-RRHO entropy, freq0 100 cm^-1)
+    with the harmonic entropy of every mode: G = -93.3712385196 Eh
+  Elapsed (wall clock) time (h:mm:ss or m:ss): 1:47.62
+  Maximum resident set size (kbytes): 1447856
+  Exit status: 0
+
+== 9. The 16-atom radical, the single point: on the tag [mph_gas_sp5, section 22 of p45_ts_audit.txt; its phases] and
+    on the new tree [mph_gas_sp9]
+  mph_gas_sp5: scratch/p45/meophenoxyl.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=16 nao=402  wall 2592.7 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 402, 'natm': 16, 'nelec': [33, 32], 'ngrids': 447232, 'nlcgrids': 92672, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 94.3   3.6%       584     824    1853
+  gradient            29.4   1.1%       412     834    1833
+  hessian           2469.0  95.2%      1773    2742    2143
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      94.3 s: 94.3
+  gradient       gradient   1 calls      29.4 s: 29.4
+
+  mph_gas_sp9: scratch/p45/meophenoxyl.xyz def2-tzvpd spin=1 charge=0 smd=False {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=16 nao=402  wall 2431.2 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 402, 'natm': 16, 'nelec': [33, 32], 'ngrids': 447232, 'nlcgrids': 92672, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 75.5   3.1%       590     880    1452
+  gradient            29.4   1.2%       416     890    1432
+  hessian           2326.3  95.7%      1777    2760    1742
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      75.5 s: 75.5
+  gradient       gradient   1 calls      29.4 s: 29.4
+  --- scf: 75.5 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      scf.get_init_guess                       1      0.02      0.02         0       0       0
+      numint.nr_uks[56320]                    21     21.32     21.32       417     772    1432
+      numint._vv10nlc                         23      4.30      4.30       380     764    1432
+      numint.nr_nlc_vxc[13312]                21      1.98      1.20       371     764    1432
+      sgx.build                                1      0.14      0.14       310     774    1452
+      sgx.contract                            42      5.84      5.84       522     850    1432
+      sgx.get_k                               21      6.81      0.83       484     850    1432
+      scf.get_veff                            23     54.41      6.00       440     880    1432
+      scf.get_hcore                            2      0.07      0.07       314     850    1430
+      scf.get_ovlp                             3      0.03      0.03         0       0       0
+      scf.get_fock                            42      0.23      0.23         0       0       0
+      scf.eig                                 20      0.92      0.92       413     850    1432
+      scf.get_j                                2      2.86      2.86       435     880    1432
+      scf.get_k                                2     16.75     16.75       457     880    1432
+      numint.nr_uks[447232]                    2     14.09     14.09       590     772    1432
+      numint.nr_nlc_vxc[92672]                 2      4.21      0.69       372     764    1432
+      (not in any timed part)                                   0.24       403     850    1432
+  --- hessian: 2326.3 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2    527.35    527.35       290     800    1491
+      hess.hcore_energy                        1      0.18      0.18       264     800    1491
+      hess.get_exc_deriv2                      1     73.08     73.08      1777    2760    1497
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3     11.08     11.08       720    1788    1717
+      vv10.EUW_with_weight1                    1     24.44     24.44       501    1388    1501
+      vv10.EUW_grid_response_offdiagonal       1      5.51      5.51       584    1488    1571
+      vv10.f_t                                 2     70.56     70.56      1065    1912    1717
+      vv10.D_B_in_double_grid_response_offdiagonal     1      6.65      6.65       541    2018    1642
+      hess.get_enlc_deriv2                     1     84.92      7.58      1561    2720    1643
+      hess.partial_hess_elec                   1    685.54      0.00         0       0       0
+      hess.get_vxc_deriv1                      1    119.24    119.24       870    2258    1676
+      hess.get_vnlc_deriv1                     1     39.36     35.56       962    2244    1742
+      grad.get_hcore                           2      0.26      0.26       316    1788    1673
+      hess.grad_hcore                          2      0.56      0.29       384    1788    1673
+      hess.get_jk_ip1                          2    207.77    207.77       599    2062    1673
+      hess.make_h1                             1    366.96      0.03       422    1908    1673
+      hess.nr_uks_fxc_mo (cheap)               7    190.48    190.48      1068    1556    1715
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.08      0.08       690    1268    1678
+      hess.get_nlc_response_ground_state (cheap)     7      0.14      0.06       688    1268    1678
+      vv10.f_t (cheap)                         7      4.61      4.61       886    1404    1714
+      hess.nr_rks_fnlc_mo (cheap)              7     20.37     15.75      1133    1616    1714
+      hess.nr_uks_fnlc_mo (cheap)              7     20.37      0.01       744    1336    1705
+      hess.jk_mo (cheap)                      14    818.10    818.10      1238    1806    1714
+      hess.veff_resp_mo (cheap)                7   1032.31      3.22       880    1510    1714
+      hess.cheap_start_and_trials              1   1032.84      0.53       569    1398    1715
+      hess.nr_uks_fxc_mo                       1     34.09     34.09       996    1844    1717
+      hess.get_nlc_response_ground_state       1      3.62      0.14       704    1624    1717
+      hess.nr_rks_fnlc_mo                      1     50.67     17.06      1204    1938    1718
+      hess.nr_uks_fnlc_mo                      1     50.67      0.00         0       0       0
+      hess.jk_mo                               2    151.97    151.97      1235    2086    1718
+      hess.veff_resp_mo                        1    240.79      0.45       576    1518    1717
+      hess.solve_mo1                           1   1273.72      0.08       512    1518    1717
+      hess.hess_elec                           1   2326.29      0.07       339    1398    1733
+      (not in any timed part)                                   0.00         0       0       0
+  mph_gas_sp9 against mph_gas_sp5: the Hessians within 1.75e-08 Eh/Bohr^2 (rms 1.89e-09; the largest element 0.665),
+      the frequencies within 0.0000 cm^-1
+
+== 10. The radical in SMD water, the single point: on the tag [meo_smd_sp5, section 21 of p45_ts_audit.txt; its
+    phases] and on the new tree [meo_smd_sp9]
+  meo_smd_sp5: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=True {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 396.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 3004}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 23.8   6.0%       662     704    1895
+  gradient             5.8   1.5%       386     622    1896
+  hessian            366.8  92.5%      2203    3004    2073
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      23.8 s: 23.8
+  gradient       gradient   1 calls       5.8 s: 5.8
+
+  meo_smd_sp9: scratch/p45/meo_meoh_guess.xyz def2-tzvpd spin=1 charge=0 smd=True {'RIJCOSX': False, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=11 nao=217  wall 375.8 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  hessian: {'nao': 217, 'natm': 11, 'nelec': [18, 17], 'ngrids': 319232, 'nlcgrids': 65536, 'nsurf': 3004}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  scf                 21.1   5.6%       661     704    1458
+  gradient             5.8   1.5%       386     622    1460
+  hessian            348.9  92.8%      2205    3008    1636
+  thermo               0.0   0.0%         0       0       0
+  scf            SCF        1 calls      21.1 s: 21.1
+  gradient       gradient   1 calls       5.8 s: 5.8
+  --- scf: 21.1 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      scf.get_init_guess                       1      0.02      0.02         0       0       0
+      numint.nr_uks[34560]                    21      4.84      4.84       352     594    1458
+      numint._vv10nlc                         23      2.07      2.07       342     586    1458
+      numint.nr_nlc_vxc[8448]                 21      0.68      0.36       342     586    1458
+      sgx.build                                1      0.05      0.05       273     432    1448
+      sgx.contract                            42      0.95      0.95       434     672    1458
+      sgx.get_k                               21      1.26      0.27       472     672    1458
+      solvent.build                            1      0.62      0.62       417     670    1448
+      solvent._get_v                          21      0.58      0.58       394     672    1458
+      solvent.left_multiply_R                 42      0.84      0.84       393     672    1458
+      solvent.left_solve_K                    42      0.06      0.06       365     672    1457
+      solvent._get_vmat                       21      0.67      0.67       394     672    1458
+      solvent._get_vind                       23      2.77      0.01         0       0       0
+      scf.get_veff                            23     17.09      1.64       661     704    1458
+      scf.get_hcore                            2      0.05      0.05       369     672    1457
+      scf.get_ovlp                             3      0.03      0.03         0       0       0
+      scf.get_fock                            42      0.06      0.06       393     672    1458
+      scf.eig                                 20      0.37      0.37       393     672    1458
+      scf.get_j                                2      0.43      0.43       423     702    1458
+      scf.get_k                                2      2.97      2.97       443     702    1458
+      numint.nr_uks[319232]                    2      3.92      3.92       524     594    1458
+      numint.nr_nlc_vxc[65536]                 2      1.97      0.22       340     586    1458
+      (not in any timed part)                                   0.09       654     672    1458
+  --- hessian: 348.9 s
+      part                                 calls    incl s    excl s   peak MiB while innermost: in use / held / host
+      hess.partial_ejk_ip2                     2     64.22     64.22       349     622    1476
+      hess.hcore_energy                        1      0.10      0.10       316     622    1473
+      hess.get_exc_deriv2                      1     23.71     23.71      1185    2044    1482
+      vv10.omega_derivative                    3      0.00      0.00         0       0       0
+      vv10.UWABCE                              3      5.52      5.52       861    1386    1604
+      vv10.EUW_with_weight1                    1     10.04     10.04       464    1386    1485
+      vv10.EUW_grid_response_offdiagonal       1      2.64      2.64       511    1386    1519
+      vv10.f_t                                 2     24.08     24.08      1004    1386    1604
+      vv10.D_B_in_double_grid_response_offdiagonal     1      3.19      3.19       497    1386    1554
+      hess.get_enlc_deriv2                     1     32.55      2.33       845    1828    1534
+      hess.partial_hess_elec                   1    120.58      0.00         0       0       0
+      hess.get_vxc_deriv1                      1     26.21     26.21       631    1386    1572
+      hess.get_vnlc_deriv1                     1     10.17      8.28       706    1386    1636
+      grad.get_hcore                           2      0.24      0.24       359    1386    1602
+      hess.grad_hcore                          2      0.46      0.22       385    1386    1602
+      hess.get_jk_ip1                          2     22.97     22.97       429    1386    1602
+      hess.make_h1                             1     59.82      0.01         0       0       0
+      solvent.mo_integrals                     2      0.70      0.70      1090    1966    1602
+      solvent.left_solve_K                    26      0.29      0.29       757    1414    1604
+      solvent.get_dqsym_dx                     4      1.04      0.96      1120    1830    1603
+      solvent.analytical_grad_vmat             2      2.80      1.76       696    1414    1603
+      hess.nr_uks_fxc_mo (cheap)               7     43.93     43.93      1112    1370    1604
+      vv10.omega_derivative (cheap)            1      0.00      0.00         0       0       0
+      vv10.UWABCE (cheap)                      1      0.03      0.03         0       0       0
+      hess.get_nlc_response_ground_state (cheap)     7      0.06      0.03       840    1070    1603
+      vv10.f_t (cheap)                         7      1.36      1.36       892    1362    1604
+      hess.nr_rks_fnlc_mo (cheap)              7      5.46      4.11      1116    1362    1604
+      hess.nr_uks_fnlc_mo (cheap)              7      5.46      0.00       835    1100    1603
+      hess.jk_mo (cheap)                      14     66.15     66.15       936    1362    1604
+      hess.veff_resp_mo (cheap)                7    116.44      0.83       956    1100    1604
+      solvent.left_multiply_R                 16      0.10      0.10       760    1100    1604
+      solvent.response_mo (cheap)              7      0.83      0.61       761    1362    1604
+      hess.cheap_start_and_trials              1    117.38      0.10       731    1100    1604
+      hess.nr_uks_fxc_mo                       1      7.66      7.66      1114    1586    1604
+      hess.get_nlc_response_ground_state       1      1.79      0.05       849    1362    1604
+      hess.nr_rks_fnlc_mo                      1     16.63      5.00      1190    1578    1604
+      hess.nr_uks_fnlc_mo                      1     16.63      0.00         0       0       0
+      hess.jk_mo                               2     11.29     11.29       940    1362    1604
+      hess.veff_resp_mo                        1     37.48      0.11       774    1362    1604
+      solvent.response_mo                      1      0.16      0.11       758    1362    1604
+      hess.solve_mo1                           1    155.04      0.03         0       0       0
+      hess.hess_elec                           1    338.97      0.03         0       0       0
+      solvent.analytical_hess_nuc              1      0.04      0.04       520    1362    1604
+      solvent.analytical_hess_qv               1      8.73      8.73       932    1768    1604
+      solvent.analytical_hess_solver           1      1.19      1.14      2205    3008    1604
+      solvent.hess                             1      9.96      0.00         0       0       0
+      solvent.grad_cds                        66      0.01      0.01         0       0       0
+      solvent.hess_cds                         1      0.01      0.00         0       0       0
+      (not in any timed part)                                   0.01         0       0       0
+  meo_smd_sp9 against meo_smd_sp5: the Hessians within 1.40e-07 Eh/Bohr^2 (rms 1.24e-08; the largest element 0.549),
+      the frequencies within 0.0011 cm^-1
+
+== 11. The passes of the Fock-derivative integrals on the new library [bench/gpu/jk_ip1_passes.py: both spin densities
+    in one pass, a pass for each spin, and one density (the pass of a closed shell)]. The passes with one density are
+    those of the tag's Hessians, on kernels that have the second density now: the tag's lines are below each
+    (hess.get_jk_ip1 of meo_gas_sp7_c14 and of mph_gas_sp5: 4 passes, a pass for each spin)
+  output file: wb97mv_ts_gpu.out
+  scratch/p45/meo_meoh_guess.xyz, 11 atoms, 217 functions, wb97m-v; omega 0.30; the library has the second density
+  repeat 0
+    both densities in one pass:  J and K  11.72 s, long-range K  10.98 s, together  22.70 s (2 passes)
+    a pass for each spin:        J and K  20.60 s, long-range K  19.08 s, together  39.68 s (4 passes)
+    one pass against a pass for each spin: J within 3.06e-11 (largest element 5.293), K within 2.51e-12 (0.664), long-range K within 6.11e-12 (0.185)
+    one density (the sum):       J and K  10.34 s, long-range K   9.58 s, together  19.92 s (2 passes)
+  repeat 1
+    both densities in one pass:  J and K  11.76 s, long-range K  10.98 s, together  22.74 s (2 passes)
+    a pass for each spin:        J and K  20.59 s, long-range K  19.08 s, together  39.67 s (4 passes)
+    one pass against a pass for each spin: J within 3.06e-11 (largest element 5.293), K within 2.51e-12 (0.664), long-range K within 6.11e-12 (0.185)
+    one density (the sum):       J and K  10.34 s, long-range K   9.58 s, together  19.92 s (2 passes)
+  repeat 2
+    both densities in one pass:  J and K  11.77 s, long-range K  10.98 s, together  22.75 s (2 passes)
+    a pass for each spin:        J and K  20.59 s, long-range K  19.08 s, together  39.67 s (4 passes)
+    one pass against a pass for each spin: J within 3.06e-11 (largest element 5.293), K within 2.51e-12 (0.664), long-range K within 6.11e-12 (0.185)
+    one density (the sum):       J and K  10.34 s, long-range K   9.58 s, together  19.91 s (2 passes)
+  the tag, meo_gas_sp7_c14 (calls, seconds, own seconds, peaks):
+      hess.get_jk_ip1                          4     39.55     39.55       354    1540    1968
+
+  overwrite output file: wb97mv_ts_gpu.out
+  WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+  The support for low-rank overlap matrix is not fully tested. Please report any bug you encountered to the developers.
+  WARN: HOMO -0.06426370789887 >= LUMO -0.0640656978784198
+  WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+  The support for low-rank overlap matrix is not fully tested. Please report any bug you encountered to the developers.
+  scratch/p45/meophenoxyl.xyz, 16 atoms, 402 functions, wb97m-v; omega 0.30; the library has the second density
+  repeat 0
+    both densities in one pass:  J and K 109.84 s, long-range K  97.90 s, together 207.74 s (2 passes)
+    a pass for each spin:        J and K 181.30 s, long-range K 161.37 s, together 342.67 s (4 passes)
+    one pass against a pass for each spin: J within 7.21e-11 (largest element 8.935), K within 5.92e-12 (0.498), long-range K within 8.53e-12 (0.135)
+    one density (the sum):       J and K  91.50 s, long-range K  81.46 s, together 172.96 s (2 passes)
+  the tag, mph_gas_sp5:
+      hess.get_jk_ip1                          4    341.43    341.43       754    1770    2075
+
+== 12. The example's line mf.two_level_auxbasis = 'aug_etb' with RIJCOSX = True, where the cheap model keeps the
+    fitted J of the model: the example's workflow on HCN <-> HNC in def2-TZVP with the line [hcn_rij_etb] and with the
+    attribute set back to None [hcn_rij_none, --mfset two_level_auxbasis=None]
+  hcn_rij_etb: HCN def2-tzvp spin=0 charge=0 smd=False {'RIJCOSX': True, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=3 nao=68  wall 78.4 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 68, 'natm': 3, 'nelec': [7, 7], 'ngrids': 86272, 'nlcgrids': 17920, 'nsurf': 0}
+  final hessian: {'nao': 68, 'natm': 3, 'nelec': [7, 7], 'ngrids': 86528, 'nlcgrids': 17920, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf            2.2   2.8%       306     322    1407
+  start hessian       30.0  38.3%       377     758    1415
+  search              12.9  16.4%       307     468    1419
+  final scf            3.4   4.3%       324     490    1419
+  final hessian       29.9  38.2%       421     864    1426
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls       2.2 s: 2.2
+  search         SCF        9 calls       9.7 s: 1.0 1.1 1.1 1.1 1.0 1.1 1.1 1.1 1.2
+  search         gradient   9 calls       3.0 s: 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3
+  final scf      SCF        1 calls       2.0 s: 2.0
+  final scf      gradient   1 calls       1.3 s: 1.3
+  E = -93.3611234320 Eh
+  harmonic frequencies (cm^-1): -1113.9 2110.5 2662.2
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group Cs (symmetry number 1), the imaginary mode left out: G = -93.3712446775 Eh
+
+  hcn_rij_none: HCN def2-tzvp spin=0 charge=0 smd=False {'RIJCOSX': True, 'SGX_RESPONSE': False, 'START_HESSIAN_BASIS': None, 'SEARCH_SCF_CONFIRM': True}  natm=3 nao=68  wall 78.6 s
+  device: 3713 MiB, 175 MiB of it held by other processes at the start
+  start hessian: {'nao': 68, 'natm': 3, 'nelec': [7, 7], 'ngrids': 86272, 'nlcgrids': 17920, 'nsurf': 0}
+  final hessian: {'nao': 68, 'natm': 3, 'nelec': [7, 7], 'ngrids': 86528, 'nlcgrids': 17920, 'nsurf': 0}
+  phase            seconds  share   peak MiB: device in use / device held / host resident
+  start scf            2.4   3.0%       305     322    1407
+  start hessian       30.0  38.2%       373     758    1415
+  search              12.8  16.3%       307     468    1419
+  final scf            3.4   4.3%       323     490    1420
+  final hessian       29.9  38.1%       428     922    1426
+  thermo               0.0   0.0%         0       0       0
+  start scf      SCF        1 calls       2.4 s: 2.4
+  search         SCF        9 calls       9.7 s: 1.0 1.1 1.1 1.1 1.0 1.1 1.1 1.1 1.2
+  search         gradient   9 calls       3.0 s: 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3 0.3
+  final scf      SCF        1 calls       2.1 s: 2.1
+  final scf      gradient   1 calls       1.3 s: 1.3
+  E = -93.3611234327 Eh
+  harmonic frequencies (cm^-1): -1113.9 2110.5 2662.2
+  1 imaginary mode(s)
+  free energy at 298.15 K, 1 atm, point group Cs (symmetry number 1), the imaginary mode left out: G = -93.3712446951 Eh
+
+  hcn_rij_etb against hcn_rij_none: 8 and 8 steps; the saddle points within 1.7e-03 Bohr (largest Cartesian
+      difference; the interatomic distances within 2.4e-06 Bohr), the start Hessians (the same geometry) within
+      3.8e-08 Eh/Bohr^2, the final Hessians within 7.3e-04, the frequencies within 0.007 cm^-1 (the imaginary one
+      1113.91i and 1113.91i); E -93.3611234320 and -93.3611234327 Eh (7.0e-10), G -93.3712446775 and -93.3712446951 Eh
+      (1.8e-08)
+
+== 13. Unit tests of the new tree (python -m pytest, files under gpu4pyscf/gpu4pyscf/; the md5 sums of the 562 Python
+    files of node1's tree were the same before and after the runs, and are those of the laptop's tree and of the tag
+    perf-2026-12-06b)
+    lib/tests/test_logger.py
+        4 passed, 63 warnings in 18.90s
+    hessian/tests/test_vv10_hessian.py
+        19 passed, 2685 warnings in 273.47s (0:04:33)
+    hessian/tests/test_level_shift_hessian.py hessian/tests/test_uhf_hessian.py hessian/tests/test_rhf_hessian.py hessian/tests/test_large_exponent.py
+        25 passed, 1 skipped, 44 warnings in 112.80s (0:01:52)
+    hessian/tests/test_uks_hessian_grid_response.py
+        18 passed, 2253 warnings in 37.20s
+    hessian/tests/test_rks_hessian_grid_response.py
+        20 passed, 2241 warnings in 43.81s
+    hessian/tests/test_uks_hessian.py
+        13 passed, 60 warnings in 18.11s
+    hessian/tests/test_rks_hessian.py
+        12 passed, 51 warnings in 24.40s
+    hessian/tests/test_cphf_solvers.py
+        50 passed, 999 warnings in 508.32s (0:08:28)
+    df/hessian/tests/test_df_uks_hessian.py df/hessian/tests/test_df_rks_hessian.py df/tests/test_df_hessian.py
+        30 passed, 405 warnings in 368.42s (0:06:08)
+    solvent/tests/test_pcm.py solvent/tests/test_pcm_grad.py solvent/tests/test_pcm_hessian.py solvent/tests/test_smd.py solvent/tests/test_smd_grad.py solvent/tests/test_smd_hessian.py
+        117 passed, 6985 warnings in 230.53s (0:03:50) (run again after the others, with test_progress_lines added to test_smd_hessian.py; 116 passed before it)
+    sgx/tests/test_sgx.py
+        28 passed, 567 warnings in 38.08s
+    grad/tests/test_geomopt.py grad/tests/test_scf_reuse.py geomopt/tests/test_geometric_solver.py
+        14 passed, 567 warnings in 118.20s (0:01:58)
+    scf/tests/test_two_level.py
+        63 passed, 2718 warnings in 290.73s (0:04:50)
+    scf/tests/test_second_order_energy.py scf/tests/test_soscf.py scf/tests/test_scf_j_engine.py scf/tests/test_addons.py scf/tests/test_jk_one_pass.py
+        79 passed, 166 warnings in 186.36s (0:03:06)
+    dft/tests/test_uks.py
+        11 passed, 63 warnings in 42.14s
+    dft/tests/test_rks.py
+        17 passed, 1 skipped, 66 warnings in 59.70s
+    dft/tests/test_numint.py dft/tests/test_ucdft.py dft/tests/test_dftu.py
+        42 passed, 60 warnings in 23.78s
+    grad/tests/test_uks_grad.py
+        12 passed, 48 warnings in 73.54s (0:01:13)
+    grad/tests/test_rks_grad.py
+        15 passed, 138 warnings in 70.44s (0:01:10)
+    grad/tests/test_grad_ukspu.py grad/tests/test_ucdft_grad.py grad/tests/test_grid_response.py grad/tests/test_vv10_grid.py grad/tests/test_level_shift_grad.py
+        39 passed, 759 warnings in 412.07s (0:06:52)
+    df/tests/test_df_uks.py df/tests/test_df_uks_grad.py df/tests/test_df_rks_grad.py df/tests/test_df_geomopt.py df/tests/test_df_ucdft.py
+        39 passed, 603 warnings in 253.47s (0:04:13)
+    tdscf/tests/test_tduks.py tdscf/tests/test_sftddft.py tdscf/tests/test_tdrks_vv10.py grad/tests/test_tduks_grad.py
+        41 passed, 129 warnings in 279.28s (0:04:39)
+    properties/tests/test_polarizability.py
+        7 passed, 1 skipped, 36 warnings in 77.72s (0:01:17)
+    lib/tests/test_cupy_helper.py
+        19 passed, 1 warning in 1.68s
+    gto/tests/test_int1e_grids.py gto/tests/test_int1e_grids_ip.py gto/tests/test_int1e_grids_ipip.py
+        51 passed in 76.59s (0:01:16)
+    in all: 785 passed, 3 skipped, 0 failed (25 groups)
+
+    the six files of the unit-test list of scripts/gpu_bench.sh that are in none of the groups above, run after them on the same files:
+    scf/tests/test_scf_jk.py
+        11 passed in 17.76s
+    sgx/tests/test_int1e_grids.py
+        12 passed, 390 warnings in 14.67s
+    scf/tests/test_cphf.py
+        5 passed in 0.94s
+    tdscf/tests/test_tdrks.py
+        28 passed, 39 warnings in 13.31s
+    grad/tests/test_tdrks_grad.py
+        7 passed, 33 warnings in 100.24s (0:01:40)
+    solvent/tests/test_pcm_tdscf_grad.py
+        11 passed, 1 skipped, 2571 warnings in 103.48s (0:01:43)
+    these six: 74 passed, 1 skipped, 0 failed; with the groups above 859 passed, 4 skipped, 0 failed
+
+    before the commits were put on the branches of the fork (2026-12-06): the test files of the Hessian on the Python files of the
+    first commit of perf alone [P: the progress lines], of the first two [PD: with the Fock-derivative integrals of both spins from
+    one pass], both on the libraries of the tree, and of the head of perf on the libraries of the v1.9.0 wheel [W: no kernel with a
+    second density there, so a pass for each spin]:
+      PD: tree scratch/p46_states/PD/gpu4pyscf
+      PD: two densities in one pass: True
+      PD: local weight derivatives: not in this state
+      PD: Progress: True
+      DONE PD lib/tests/test_logger.py rc=0 4 passed, 63 warnings in 18.82s
+      DONE PD hessian/tests/test_uhf_hessian.py rc=0 6 passed in 60.27s (0:01:00)
+      DONE PD hessian/tests/test_uks_hessian.py rc=0 13 passed, 60 warnings in 17.55s
+      DONE PD hessian/tests/test_uks_hessian_grid_response.py rc=0 18 passed, 2257 warnings in 37.30s
+      W: tree scratch/p46_states/W/gpu4pyscf
+      W: two densities in one pass: False
+      W: local weight derivatives: True
+      W: Progress: True
+      DONE W lib/tests/test_logger.py rc=0 4 passed, 63 warnings in 29.68s
+      DONE W hessian/tests/test_rks_hessian.py rc=0 12 passed, 51 warnings in 29.68s
+      DONE W hessian/tests/test_uks_hessian.py rc=0 13 passed, 60 warnings in 21.82s
+      DONE W hessian/tests/test_uhf_hessian.py rc=0 6 passed in 71.99s (0:01:11)
+      DONE W hessian/tests/test_rhf_hessian.py rc=0 8 passed in 57.25s
+      DONE W hessian/tests/test_rks_hessian_grid_response.py rc=0 20 passed, 2245 warnings in 64.61s (0:01:04)
+      DONE W hessian/tests/test_uks_hessian_grid_response.py rc=0 18 passed, 2257 warnings in 51.35s
+      DONE W solvent/tests/test_pcm_hessian.py rc=0 23 passed, 5471 warnings in 215.45s (0:03:35)
+      DONE W solvent/tests/test_smd_hessian.py rc=0 17 passed, 221 warnings in 15.18s
+      DONE W hessian/tests/test_vv10_hessian.py rc=0 19 passed, 2689 warnings in 431.24s (0:07:11)
+      P: tree scratch/p46_states/P/gpu4pyscf
+      P: two densities in one pass: not in this state
+      P: local weight derivatives: not in this state
+      P: Progress: True
+      DONE P lib/tests/test_logger.py rc=0 4 passed, 63 warnings in 19.01s
+      DONE P hessian/tests/test_rks_hessian.py rc=0 12 passed, 51 warnings in 24.97s
+      DONE P hessian/tests/test_uks_hessian.py rc=0 13 passed, 60 warnings in 19.89s
+      DONE P hessian/tests/test_uhf_hessian.py rc=0 5 passed in 14.83s
+      DONE P hessian/tests/test_rhf_hessian.py rc=0 8 passed in 41.68s
+      DONE P hessian/tests/test_rks_hessian_grid_response.py rc=0 20 passed, 2245 warnings in 44.04s
+      DONE P hessian/tests/test_uks_hessian_grid_response.py rc=0 18 passed, 2257 warnings in 38.79s
+      DONE P solvent/tests/test_pcm_hessian.py rc=0 23 passed, 5471 warnings in 167.49s (0:02:47)
+      DONE P solvent/tests/test_smd_hessian.py rc=0 17 passed, 221 warnings in 15.00s
+      DONE P hessian/tests/test_vv10_hessian.py rc=0 18 passed, 2581 warnings in 260.12s (0:04:20)
+    passed: P 138, PD 41, W 140
