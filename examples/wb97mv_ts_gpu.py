@@ -43,16 +43,16 @@ On HCN <-> HNC and on H + H2 (spin=1, UKS), in the gas phase and in SMD water, w
 the CPU example's saddle points: the frequencies within 0.1 cm^-1, in the same number of steps or two fewer (NOTES.md,
 "GPU4PySCF, part 41"; a GTX 1650 Super, 4 GB).
 
-Where the time and the device memory go, on that card (NOTES.md, "GPU4PySCF, part 43"): CH3O + HOCH3 -> CH3OH + OCH3,
-an 11-atom doublet, in def2-TZVPD (217 functions) takes 1571 s and 34 steps: the two Hessians 351 s each (the CPHF 43%,
-the derivative integrals of J and K 30%, the XC terms 15%, the VV10 terms 12%), the search 834 s (18 s an SCF, 5 s a
-gradient). The device memory in use peaks in the Hessians, at 1.1 GB with 3.5 GB free and at 0.9 GB with 1.2 GB free
-(their steps over the grid points follow what is free); the SCFs and gradients take 0.4 GB. 0.25 GB of each of these
-is the CUDA context. In SMD water the Hessian's peak is the solver of the solvent's response, which takes its dense
-path when that fits in 80% of the free memory: 2.2 GB with 3.5 GB free, 1.1 GB with 1.2 GB free.
+Where the time and the device memory go, on that card (NOTES.md, "GPU4PySCF, part 43" and "part 44"): CH3O + HOCH3 ->
+CH3OH + OCH3, an 11-atom doublet, in def2-TZVPD (217 functions) takes 1466 s and 34 steps: the two Hessians 333 s each
+(the CPHF 46%, the derivative integrals of J and K 26%, the XC terms 15%, the VV10 terms 13%), the search 769 s (16.5 s
+an SCF, 5.4 s a gradient). The device memory in use peaks in the Hessians, at 1.1 GB with 3.5 GB free and at 0.9 GB
+with 1.2 GB free (their steps over the grid points follow what is free); the SCFs and gradients take 0.4 to 0.5 GB.
+0.25 GB of each of these is the CUDA context. In SMD water the Hessian's peak is the solver of the solvent's response,
+which takes its dense path when that fits in 80% of the free memory: 2.2 GB with 3.5 GB free, 1.1 GB with 1.2 GB free.
 
 Larger molecules: START_HESSIAN_BASIS below. The largest Hessians run on that card are those of a 16-atom radical (in
-def2-TZVPD, 402 functions: 41 min, three quarters of them in J and K, and 1.7 GB) and of caffeine, so what follows is
+def2-TZVPD, 402 functions: 39 min, three quarters of them in J and K, and 1.7 GB) and of caffeine, so what follows is
 from the sizes of the arrays. The CPHF equations are solved for as many atoms at a time as the free device memory
 takes (for an open shell with 1200 basis functions about 1.4 atoms per GB), in several blocks if need be. With a
 solvent, set mol.max_memory (MB) to what the host has: the Hessian keeps the solvent's integrals with the orbital
@@ -79,7 +79,7 @@ mol = gto.M(
     basis='def2-tzvp',
     charge=0,
     spin=0,                         # 2S: 1 for a doublet (unrestricted orbitals then)
-    verbose=4,
+    verbose=4,                      # 4: with progress lines of the Hessian's steps that take over 30 s
     output='wb97mv_ts_gpu.out',
 )
 
@@ -139,6 +139,10 @@ def make_mf(mol, rijcosx=False):
     # The SCF solution from 2 of this model's Fock builds: the iterations run on a cheap model (seminumerical K,
     # coarse grids) corrected at reference densities
     mf.two_level = True
+    # A fitted J in the cheap model as well (an even-tempered fitting basis, no stored tensor), as the CPU tree has
+    # it by default. The reference densities get the model's own J, so the solution is the same. Without effect with
+    # RIJCOSX, whose J is fitted already.
+    mf.two_level_auxbasis = 'aug_etb'
     # Grid of the XC kernel in the Hessian's CPHF response only (0.02 cm^-1)
     mf.cphf_grids = gen_grid.Grids(mol)
     mf.cphf_grids.level = 2

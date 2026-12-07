@@ -67,7 +67,8 @@ if [ $TESTS = 1 ]; then
                  hessian/tests/test_level_shift_hessian.py lib/tests/test_cupy_helper.py \
                  hessian/tests/test_rks_hessian_grid_response.py hessian/tests/test_uks_hessian_grid_response.py \
                  gto/tests/test_int1e_grids.py gto/tests/test_int1e_grids_ip.py gto/tests/test_int1e_grids_ipip.py \
-                 solvent/tests/test_pcm_hessian.py solvent/tests/test_smd_hessian.py tdscf/tests/test_tdrks.py; do
+                 solvent/tests/test_pcm_hessian.py solvent/tests/test_smd_hessian.py tdscf/tests/test_tdrks.py \
+                 hessian/tests/test_uhf_hessian.py lib/tests/test_logger.py; do
             [ -f "$WS/gpu4pyscf/gpu4pyscf/$f" ] || { echo "$f: not in this tree (an older pin)"; continue; }
             PYTHONPATH="$WS/gpu4pyscf" timeout 3600 python -m pytest -q -p no:cacheprovider \
                 "$WS/gpu4pyscf/gpu4pyscf/$f" 2>&1 | tail -n 1 | sed "s|^|$f: |"
