@@ -5,10 +5,11 @@ part of the TD grid response, and for VV10 functionals the ground-state energy p
 the ground-state code's grid response. Water in 6-31G and its cation (UKS), grids (75,302), no pruning, the SCF at
 conv_tol 1e-13.
 
-With VV10 on the CPU it also gives the term that PySCF's ground-state VV10 grid response
-(grad.rks.get_nlc_vxc_full_response) has and the energy has not: the code subtracts beta/2 from the energy density
-of every point after numint._vv10nlc, also of the points below that function's density cutoff (1e-8), whose energy
-density it set to zero, which adds -beta rho dw for each of them; and the difference without it.
+With VV10 on the CPU it also gives the size of the term that PySCF's ground-state VV10 grid response
+(grad.rks.get_nlc_vxc_full_response) had and the energy has not, until the fork's fix of 2026-12-14 (upstream has it
+still): the code subtracted beta/2 from the energy density of every point after numint._vv10nlc, also of the points
+below that function's density cutoff (1e-8), whose energy density it set to zero, which added -beta rho dw for each
+of them. With the fix the two codes agree to 1e-14; a tree without it differs from the TD code by that term.
 
   td_ground_state_limit.py [--gpu] [--xc m06l,wb97x-v] [--nlcgrids 26,110]
 '''
@@ -92,6 +93,6 @@ for xc in args.xc.split(','):
                        f'sum over the atoms {abs(g_td.sum(axis=0)).max():.1e}')
             if gr and not args.gpu and mf.do_nlc():
                 t, n = below_cutoff_term(mf)
-                out.append(f'the ground state\'s term of the {n} points below 1e-8: max {abs(t).max():.2e}; '
-                           f'max |TD - (ground state - that term)| {abs(g_td - g_gs + t).max():.2e}')
+                out.append(f'the term -beta rho dw of the {n} points below 1e-8 (in the ground-state code until the '
+                           f'fix of 2026-12-14): max {abs(t).max():.2e}')
         print(f'{xc} charge {charge}: ' + '; '.join(out), flush=True)

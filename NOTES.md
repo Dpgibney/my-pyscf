@@ -12319,6 +12319,152 @@ The timing runs allow 100 (`--cphf-max-cycle`); not changed in the tree.
   (CPU) stand. Before the commits: the forks' CI lint checks on the changed files, and the tag's 653 Python files
   equal node1's tested tree by md5.
 
+## The TD gradients' follow-ups: Z-vector cycles, ground-state VV10 weights, S pair kernel (laptop, node1), 2026-12-14
+The grid-response section above offered three follow-ups (its "Not done"). The user: "Commit and push this and then
+work on the 3 follow ups. Please try to reuse the same code/ideas as the ground state transition state work we
+have previously done when possible for consistency". Laptop runs at 6 threads, one at a time.
+- **Trees:** PySCF `perf` at `e6cec7f47` (tag `perf-2026-12-14`) plus the changes below, uncommitted, libdft rebuilt;
+  GPU4PySCF `exp/prim-screen` at `2a0e025d` (tag `perf-2026-12-14`) plus the changes below, uncommitted, synced to
+  node1 with `node1_gpu4pyscf_tree.sh` (libgdft rebuilt there).
+- **Tools** (`bench/diag/tda/`): `td_grid_response_cost.py --parts` times the VV10 part as a gradient runs it (the
+  ground-state record and f_t given) and splits it into S, the pair motion and the f_t kernel it no longer runs;
+  `td_ground_state_limit.py` reports the size of the old ground-state term instead of subtracting it.
+- **Data:** `bench/results/td-followups/`.
+- **Commits:** pushed 2026-12-14 (the user: "Let's commit and push these then get started on the other 2 large VV10
+  costs you noted"): PySCF `perf` e6cec7f47..9d65c5790, three commits (5b808345c the Z-vector's cycles, the logger
+  and the lines; 1731ddc5a the ground-state VV10 weights; 9d65c5790 the S kernel and f_t reused); GPU4PySCF `perf`
+  55720291..ee314b57 (the Python, with the fallback below) and on `exp/prim-screen` d234649a (the kernel, in
+  `vv10.cu`, as the other kernels of that branch), merged as 627ac5a6; annotated tags `perf-2026-12-14b` (GPU4PySCF:
+  on the merge), pinned in `scripts/pins.txt`. Both libraries changed (`nr_numint.c`, `vv10.cu`): rebuild. Before
+  the commits: the CI lint checks on the changed files and on the intermediate versions of the PySCF files that
+  two commits share, and the merge's 901 source files equal node1's tested tree by md5.
+
+### What was done
+- **The Z-vector's cycles (PySCF):** `cphf_max_cycle` of the TD gradients (`grad.tdrhf.Gradients`, so TDHF, TDA and
+  TDDFT, RKS and UKS; the `__config__` key is unchanged) 20 -> 50, as GPU4PySCF's TD gradients (50 since 18e5f0a8,
+  2025-06-24) and the CPHF of the Hessians (`HessianBase.max_cycle`). Caffeine's first singlet (wB97M-V/def2-SVP,
+  TDA) needs 21 cycles and stopped with "Krylov solver failed to converge" at 20.
+- **CPHF progress lines (PySCF):** the Krylov path of `scf.cphf.solve` and `scf.ucphf.solve` (`solve_nos1`,
+  `solve_withs1`) prints lines in the form of the residual solver's (`_cycle_line`, the Hessians' default) once it
+  has run for `PROGRESS_AFTER` (30 s) at `Logger.info`: "CPHF cycle N after T s: Krylov vector X, tol Y" (X the
+  largest norm of the cycle's new Krylov vectors, which `lib.krylov` compares with tol) and "CPHF done after T s, N
+  cycles" (`cphf._KrylovLines`, a wrapper of the solver's operator; `lib.krylov` prints its own lines at
+  `Logger.debug`).
+  The TD gradients (`tdrhf`, `tdrks`, `tduhf`, `tduks`, and the four copies in `solvent/grad/ddcosmo_tdscf_grad.py`)
+  now pass their logger to the solver (`verbose=log`), as the Hessians do: they passed none, so the solver logged at
+  WARN on stdout and no line could appear.
+- **The ground-state VV10 weights (PySCF, `grad.rks.get_nlc_vxc_full_response`):** `exc[rho[0] >= 1e-8] -= 0.5*Beta`
+  instead of all points: beta/2 is taken off only where `numint._vv10nlc` gave an energy density, so the points
+  below its cutoff no longer add -beta rho dw to the weights' term. It reaches the RKS/UKS gradients with
+  `grid_response` and VV10 (and their DF classes) and the Hessians' numerical VV10 part
+  (`hessian.rks._get_enlc_deriv2_numerical`, a difference of this function); the change is ~1e-9 Eh/Bohr.
+- **A pair kernel for S** (CPU `VXC_vv10nlc_hessian_eval_f_t_source` in `nr_numint.c`; GPU
+  `VXC_vv10nlc_hess_eval_f_t_source` in `vv10.cu`): with g_ij = omega_i r_ij^2 + kappa_i and
+  Phi_ij = -1.5 / (g_ij g_ji (g_ij + g_ji)),
+
+      S_i = rho_i sum_j Phi_ij [a_j - (r_ij^2 b_j + c_j) (1/g_ji + 1/(g_ij + g_ji))],
+      a = w rho_t,  b = w rho (omega_rho rho_t + omega_gamma gamma_t),  c = w rho kappa_rho rho_t,
+
+  one point set, each pair once, one division per pair (d = 1/(g_ij g_ji g_sum) gives both sides). It replaces the
+  call of the f_t kernel on two copies of the points: (2n)^2 ordered pairs, half of them zero by construction, and
+  all of the f_t kernel's terms. The CPU kernel goes over 128-point blocks in the round-robin order of the ground
+  state's VV10 Fock kernel (`VXC_vv10nlc_sym`) and counts its block pairs in the Hessian kernels' counter, so
+  `_VV10HessData._kernel_progress` gives its progress lines ("VV10 pair kernel, grid response: N% of the grid after
+  T s"); the GPU kernel is part 33's lean kernel (`vv10_fock_eval_UWE_lean_kernel`) with other sums: 128-point
+  tiles in shared memory packed as four double2 (x,y | z,omega | kappa,a | b,c), the Newton reciprocal, the j-side
+  sums carried round the warp's lanes by shuffles, atomics, a scale kernel for the -1.5. The GPU kernel is on
+  `exp/prim-screen` with the other kernels of the workspace; the Python, on `perf`, falls back to the two copies
+  (`_vv10_f_t_source_two_copies`) for a compiled library without it, as part 44's Hessian does for its f_t kernel
+  (`hasattr(libgdft, ...)`).
+- **f_t from the fixed-grid VV10 terms** (both trees): the grid response's f_t, the VV10 kernel on q_P, is linear in
+  the trial density, and rho_P = (rho_1 + rho_2)/2 with rho_1, rho_2 the densities of the two `_vv10_terms` calls of
+  the fixed-grid gradient (RKS: 2 dmzoo and z1ao + z1ao^T; UKS: dmzoo_a + dmzoo_b and the symmetric part of
+  z1ao_a + z1ao_b), so f_t(q_P) = (f_t(q_1) + f_t(q_2))/2 from responses those calls computed and dropped. They
+  keep them now (`f_t_kept`, `nlc_f_t` in `grad_elec`), as the Hessians keep the VV10 terms of one pass for another
+  (`nlc_kept`, part 44's shared pass); `_vv10_grid_response` computes f_t itself when it is not given. The GPU's
+  `_vv10_terms` and the fallback share `_vv10_f_t` (which checks the kernel's return code, as `_vv10_f_t_source`).
+
+### Checks
+- **The kernel against the two copies** (`s_kernel_check.py`): S of the new kernel against the f_t kernel on two
+  copies of the points, for the HOMO -> LUMO difference density, CPU: water 6-31G on VV10 grids (26,110) (5,875
+  points) 1.3e-17 of max |S| 1.9e-3, formaldehyde def2-SVP on (50,194) (23,558 points) 1.4e-17 of 8.0e-4, there
+  0.06 s against 0.84 s. Unit tests `test_vv10_f_t_source` (PySCF `grad/test/test_tdrks_grad.py`; GPU4PySCF
+  `grad/tests/test_tdrks_grad.py`, random trial densities): relative 1e-12.
+- **f_t from the fixed-grid terms against f_t computed again** (`f_t_reuse_check.py`, wB97M-V TDA with
+  `grid_response`, water and its cation, VV10 grids (26,110)): 5.9e-16 and 1.3e-15. PySCF's test of the VV10 grid
+  response (wB97M-V, translational invariance to 1e-9) would fail otherwise too: the f_t of the moving points has to
+  cancel that of the fixed-grid AO derivatives in the sum over the atoms.
+- **The ground-state limit** (`td_ground_state_limit.py --xc m06l,wb97x-v,wb97m-v`): with `grid_response` the TD
+  code and the ground-state code now agree to 4.9e-15 to 1.4e-14 for the VV10 functionals (were 1.7e-9, 9.8e-10,
+  1.8e-9, 1.0e-9: the term of the 523 and 647 points below the cutoff, which the run prints, unchanged in size);
+  M06-L as before (1.1e-14, 1.2e-14). New tests `test_grid_response_ground_state_limit` (RKS and UKS, wB97X-V,
+  1e-11; 1.7e-9 and 9.8e-10 before).
+- **Progress lines:** new tests `test_progress_lines` in the TD gradient suites (RKS and UKS: the CPHF lines with
+  `PROGRESS_AFTER` 0, none at its default, the gradient the same to 1e-12, as the Hessians' test). The kernel's
+  lines, forced with `PROGRESS_AFTER` 0 at caffeine's default VV10 grid (275,681 points, 6 threads,
+  `progress_check.py`): 21%, 43%, 64%, 85% of the grid after 2, 4, 6, 8 s, done in 9 s; at the default 30 s it
+  prints none.
+- **Unit tests, PySCF:** the TD gradient suites (`test_tdrks_grad`, `test_tduks_grad`, `test_tdrhf_grad`,
+  `test_tduhf_grad`, `test_ddcosmo_tdscf_grad`, `test_pcm_tdscf`) and `lib/test/test_logger.py`: 63 passed, 2
+  skipped, 2 deselected (slow); the ground-state gradients, the VV10 and HF Hessians, CPHF memory and the response
+  functions (`grad/test/test_rks`, `test_uks`, `hessian/test/test_vv10_hessian`, `test_cphf_memory`, `test_rhf`,
+  `test_uhf`, `scf/test/test_response_function`): 72 passed, 10 skipped; the DFT Hessians (`hessian/test/test_rks`,
+  `test_uks`, `test_sgx_response`): 31 passed, 2 skipped; other callers of the CPHF solvers, after the ddCOSMO TD
+  gradients got the logger too (`test_ddcosmo_tdscf_grad`, `grad/test/test_mp2`, `test_ump2`, `test_casci`,
+  `test_ccsd`): 46 passed. Lint (the CI's ruff and flake8) clean on the changed files but for an unused variable in
+  `ucphf.solve_residual`, there since 2026-11-10.
+- **Unit tests, GPU4PySCF** (node1, rebuilt libgdft): the VV10 and grid-response tests of the TD gradients
+  (`-k "vv10 or grid_response"` in `test_tdrks_grad`, `test_tduks_grad`, the new kernel test with them): 10 passed;
+  the central-difference tests of the fixed-grid VV10 terms (wB97M-V: RKS TDA singlet and triplet, TDDFT; UKS TDA,
+  TDDFT) and `tdscf/tests/test_tdrks_vv10.py`, with the VV10 tests above: 16 passed. After the fallback was added
+  (the kernel test takes it as its reference) the first set again: 10 passed.
+- **The GPU fallback** (`gpu_fallback_check.py`, node1): the TD gradient with `grid_response` through the kernel
+  and through the two copies, the kernel hidden from `libgdft`, on the same SCF and TDA states (water RKS and its
+  cation UKS, wB97M-V/6-31G, VV10 grids (26,110)): 2.4e-15 and 4.4e-15 Eh/Bohr apart.
+
+### Cost (`td_grid_response_cost.py`)
+Caffeine, wB97M-V/def2-SVP, as in the grid-response section. `--parts`, each the second of two calls; the VV10 part
+now as a gradient runs it (the ground-state record and f_t given), split into S, the pair motion, and the f_t kernel
+alone, which the VV10 part no longer runs:
+
+| | laptop, PySCF, 6 threads | node1, GPU4PySCF |
+|---|---|---|
+| VV10 grids (50,194) (157,224 points, 147,247 kept; GPU 157,440, 139,624 kept): VV10 part, before -> now | 54.0 s -> 18.1 s | 102.4 s (8.0 s of it the record, built again) -> 16.5 s |
+| of it now: S; pair motion (f_t alone) | 2.9 s; 13.7 s (10.6 s) | 3.7 s; 11.7 s (20.4 s) |
+| before: the f_t kernel on two copies; pair motion | 39.2 s; 13.4 s | 81.5 s; 11.7 s |
+| the default grids (294,800 points, 273,420 kept; GPU 294,912, 256,671 kept): VV10 part, before -> now | 186.3 s -> 58.3 s | 345.1 s (with the record, 27.1 s now) -> 54.4 s |
+| of it now: S; pair motion (f_t alone) | 10.2 s; 46.8 s (37.0 s) | 12.5 s; 39.8 s (69.4 s) |
+| semilocal part | 4.0 s | 3.7 s |
+| gradient without / with `grid_response` (before: 980.7 s / 1176.8 s, +20%; GPU 1837.4 s / 2158.9 s, +17.5%) | 982.7 s / 1047.1 s (+64 s, +6.6%) | 1823.5 s / 1880.2 s (+57 s, +3.1%) |
+
+The f_t kernel in the gradient itself: the fixed-grid VV10 terms run it twice per gradient (`_vv10_terms`, before
+and after the Z-vector; the second needs its solution, so the two cannot be one call), with or without the
+grid response: 2 x 37.0 s on the laptop and 2 x 69.4 s on node1 at the default grids, more than the whole VV10
+part of the grid response now. The GPU's kernel is the wide one of the Hessians (`VXC_vv10nlc_hess_eval_f_t`: six
+trial slots per thread, no tiles) and takes twice the laptop's time. The response itself is the same as before
+(max 6.41e-5, rms 1.65e-5 Eh/Bohr on both; the sums over the atoms 2.4e-12 laptop, 5.0e-12 node1).
+
+### Not done
+- The f_t kernel of the fixed-grid VV10 terms (above): a lean kernel for one trial density (tiles, each pair once
+  for the parts of the kernel that allow it) would cut both trees' TD gradients; a kernel change, not asked for.
+- The pair motion (`VXC_vv10nlc_hessian_grid_response_sorted`; GPU
+  `VXC_vv10nlc_hess_eval_EUW_grid_response_offdiagonal` on chunks of atoms) is now the largest part of the VV10 grid
+  response (46.8 s of 58.3 s on the laptop, 39.8 s of 54.4 s on node1); not touched.
+- GPU4PySCF's TD gradients pass no logger to their CPHF either (`cphf.solve` without `verbose`), so the Z-vector is
+  silent there at verbose 4; given one, the GPU's `krylov` prints a line every cycle at INFO (upstream code, which
+  the GPU's other CPHF callers share), not after 30 s. Left as it is.
+- The unused `ndim` in `ucphf.solve_residual` (ruff F841; there since 2026-11-10).
+
+### For upstream
+- `pyscf/grad/rks.py` `get_nlc_vxc_full_response` (upstream master has the line: `exc -= 0.5 * Beta`): the weights'
+  term of the points below `numint._vv10nlc`'s cutoff (1e-8), whose energy density that function sets to zero, gets
+  exc = -beta/2, so the gradient with `grid_response` has -beta sum rho dw/dR over them, which the energy has not.
+  Size: 1.7e-9 Eh/Bohr (wB97X-V, water 6-31G, VV10 grid (26,110), 523 points) and 9.8e-10 (the cation, 647
+  points); below what central differences resolve, shown here by the TD code at zero amplitude, which has no such
+  term (`td_ground_state_limit.py`). The fix: subtract beta/2 only where rho >= 1e-8 (the cutoff of `_vv10nlc`).
+- The TD gradients' `cphf_max_cycle` = 20 (upstream PySCF; GPU4PySCF has 50): caffeine's first singlet,
+  wB97M-V/def2-SVP TDA, needs 21 Krylov cycles to the default 1e-8 and stops with "Krylov solver failed to converge".
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

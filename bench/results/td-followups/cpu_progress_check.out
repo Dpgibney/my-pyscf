@@ -1,0 +1,8 @@
+Initial guess from minao.
+    VV10 pair kernel, grid response: 21% of the grid after 2 s
+    VV10 pair kernel, grid response: 43% of the grid after 4 s
+    VV10 pair kernel, grid response: 64% of the grid after 6 s
+    VV10 pair kernel, grid response: 85% of the grid after 8 s
+    VV10 pair kernel, grid response: done in 9 s
+S kernel: 275681 points, 9.4 s (6 threads)
+guard: peak RSS about 0 GB

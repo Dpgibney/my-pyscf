@@ -10,7 +10,9 @@ Caffeine, the SCF and the TDA (3 states) at the default grids of the functional,
   failed to converge"); the CPU's Krylov cycles are counted and printed
 --parts: after the SCF, time the two parts of the response alone (_grid_response, the semilocal one, and
   _vv10_grid_response), with stand-ins for the difference and transition density matrices (1e-2 of the ground
-  state's: their cost does not depend on the values); no TDA, no gradients
+  state's: their cost does not depend on the values); no TDA, no gradients. The VV10 part is timed as a gradient
+  runs it: with the ground-state record and the response f_t of its fixed-grid VV10 terms (stand-ins of the size of
+  the points) given
 --nlcgrids 50,194: the VV10 grids (default: the functional's, as large as the main grids)
 """
 import argparse
@@ -83,51 +85,71 @@ if args.parts:
     print(f'caffeine{"+" if args.uks else ""} {args.xc}/{args.basis}: nao {mol.nao}, grids '
           f'{mf.grids.weights.size}, nlcgrids {mf.nlcgrids.weights.size if mf.do_nlc() else 0}; SCF {t1-t0:.0f} s',
           flush=True)
-    for rep in range(2):  # the first call of each part on the GPU includes its warm-up
-        t0 = time.perf_counter()
-        tdrks_grad._grid_response(tdg, dm0, dmP, dmT, singlet, *mem)
-        t1 = time.perf_counter()
-        line = f'  call {rep + 1}: semilocal part {t1 - t0:.1f} s'
-        if mf.do_nlc():
-            tdrks_grad._vv10_grid_response(tdg, dmP_total, *mem)
-            line += f', VV10 part {time.perf_counter() - t1:.1f} s'
-        print(line, flush=True)
+    if args.gpu:
+        import cupy
+        sync = cupy.cuda.get_current_stream().synchronize
+    else:
+        def sync():
+            pass
     if mf.do_nlc():
-        # the pieces of the VV10 part: the ground-state record (PySCF keeps it on the grid, so it is there from the
-        # calls above; GPU4PySCF builds it again here, as in each call above, where a gradient reuses the one its
-        # fixed-grid VV10 terms built), the f_t kernel on two copies of the points, the pair motion. The GPU's
-        # kernels run asynchronously: the stream is synchronized before each reading of the clock.
-        if args.gpu:
-            import cupy
-            sync = cupy.cuda.get_current_stream().synchronize
-        else:
-            def sync():
-                pass
+        # the ground-state record of the VV10 response, built here as a gradient's fixed-grid VV10 terms build it
+        # (PySCF keeps it on the grid, GPU4PySCF in the list kept), and stand-ins for the response f_t of those terms
         sync()
         t0 = time.perf_counter()
         if args.gpu:
             from gpu4pyscf.hessian.rks import get_nlc_response_ground_state
-            gs = get_nlc_response_ground_state(mf, mol, mf.mo_coeff, mf.mo_occ)
-            sync()
-            t1 = time.perf_counter()
-            tdrks_grad._vv10_f_t_source(gs, gs.rho_i * .01, gs.rho_i * 0 + 1e-3)
-            sync()
-            t2 = time.perf_counter()
-            own = mf.nlcgrids.atm_idx[gs.rho_nonzero_mask]
-            tdrks_grad._vv10_pair_motion(gs, own, [gs.grids_weights] * 3, mol.natm)
-            sync()
+            kept = []
+            gs = get_nlc_response_ground_state(mf, mol, mf.mo_coeff, mf.mo_occ, kept)
+            n_nlc = gs.rho_i.size
+            f_t = (cupy.zeros(n_nlc), cupy.zeros(n_nlc))
+            vv_args = (kept, f_t)
         else:
             from pyscf.hessian import rks as rks_hess
             dm_total = dm0[0] + dm0[1] if args.uks else dm0
             vv = rks_hess._vv10_hess_data(mf, mol, dm_total, tdg.max_memory)
-            t1 = time.perf_counter()
-            tdrks_grad._vv10_f_t_source(vv, vv.rho * .01, vv.rho * 0 + 1e-3)
-            t2 = time.perf_counter()
-            vv.grid_response_pair(mol.natm)
-        t3 = time.perf_counter()
-        print(f'  of the VV10 part: the ground-state record {t1 - t0:.1f} s ({"built again" if args.gpu else "kept"}), '
-              f'the f_t kernel on two copies of the points {t2 - t1:.1f} s, the pair motion {t3 - t2:.1f} s',
+            n_nlc = vv.ngrids
+            f_t = (np.zeros(n_nlc), np.zeros(n_nlc))
+            vv_args = (tdg.max_memory, f_t)
+        sync()
+        print(f'  the ground-state record of the VV10 response: {time.perf_counter() - t0:.1f} s, {n_nlc} points',
               flush=True)
+    for rep in range(2):  # the first call of each part on the GPU includes its warm-up
+        sync()
+        t0 = time.perf_counter()
+        tdrks_grad._grid_response(tdg, dm0, dmP, dmT, singlet, *mem)
+        sync()
+        t1 = time.perf_counter()
+        line = f'  call {rep + 1}: semilocal part {t1 - t0:.1f} s'
+        if mf.do_nlc():
+            tdrks_grad._vv10_grid_response(tdg, dmP_total, *vv_args)
+            sync()
+            line += f', VV10 part {time.perf_counter() - t1:.1f} s'
+        print(line, flush=True)
+    if mf.do_nlc():
+        # the pieces of the VV10 part: S (the pair kernel over each pair once), the pair motion; and the f_t
+        # kernel, which a gradient no longer runs here (it takes the response of its fixed-grid VV10 terms). The
+        # GPU's kernels run asynchronously: the stream is synchronized before each reading of the clock.
+        sync()
+        t0 = time.perf_counter()
+        if args.gpu:
+            tdrks_grad._vv10_f_t_source(gs, gs.rho_i * .01, gs.rho_i * 0 + 1e-3)
+            sync()
+            t1 = time.perf_counter()
+            own = mf.nlcgrids.atm_idx[gs.rho_nonzero_mask]
+            tdrks_grad._vv10_pair_motion(gs, own, [gs.grids_weights] * 3, mol.natm)
+            sync()
+            t2 = time.perf_counter()
+            tdrks_grad._vv10_f_t(gs, gs.rho_i * .01, gs.rho_i * 0 + 1e-3)
+            sync()
+        else:
+            tdrks_grad._vv10_f_t_source(vv, vv.rho * .01, vv.rho * 0 + 1e-3)
+            t1 = time.perf_counter()
+            vv.grid_response_pair(mol.natm)
+            t2 = time.perf_counter()
+            vv.f_t((vv.rho * .01)[None], (vv.rho * 0 + 1e-3)[None])
+        t3 = time.perf_counter()
+        print(f'  of the VV10 part: S (each pair once) {t1 - t0:.1f} s, the pair motion {t2 - t1:.1f} s; the f_t '
+              f'kernel, not run here in a gradient: {t3 - t2:.1f} s', flush=True)
     sys.exit()
 td = mf.TDA()
 td.nstates = 3

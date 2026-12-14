@@ -1,0 +1,3 @@
+== node1: .venv-gpu/bin/python gpu_fallback_check.py
+water, RKS: max |g(kernel) - g(two copies)| 2.44e-15 of max |g| 1.168e-01; sum over atoms 8.7e-15 and 1.0e-14
+water cation, UKS: max |g(kernel) - g(two copies)| 4.44e-15 of max |g| 8.666e-02; sum over atoms 4.2e-15 and 9.3e-15

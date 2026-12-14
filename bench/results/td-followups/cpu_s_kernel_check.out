@@ -1,0 +1,3 @@
+631g (26, 110): 5875 points; S max |new - two copies| 1.30e-17 of max |S| 1.88e-03; f_t of the second copy against f_t alone: 1.73e-18, 4.55e-13; times: two copies 0.06 s, new kernel 0.01 s, f_t alone 0.01 s (6 threads)
+def2-svp (50, 194): 23558 points; S max |new - two copies| 1.44e-17 of max |S| 7.97e-04; f_t of the second copy against f_t alone: 9.22e-19, 1.14e-13; times: two copies 0.84 s, new kernel 0.06 s, f_t alone 0.22 s (6 threads)
+guard: peak RSS about 0 GB

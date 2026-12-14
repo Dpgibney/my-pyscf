@@ -1,0 +1,14 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 157440; SCF 102 s
+  the ground-state record of the VV10 response: 7.9 s, 139624 points
+  call 1: semilocal part 4.7 s, VV10 part 16.4 s
+  call 2: semilocal part 3.7 s, VV10 part 16.5 s
+  of the VV10 part: S (each pair once) 3.7 s, the pair motion 11.7 s; the f_t kernel, not run here in a gradient: 20.4 s
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 294912; SCF 261 s
+  the ground-state record of the VV10 response: 27.1 s, 256671 points
+  call 1: semilocal part 4.8 s, VV10 part 54.4 s
+  call 2: semilocal part 3.7 s, VV10 part 54.4 s
+  of the VV10 part: S (each pair once) 12.5 s, the pair motion 39.8 s; the f_t kernel, not run here in a gradient: 69.4 s

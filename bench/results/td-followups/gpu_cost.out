@@ -1,0 +1,6 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 294912; SCF 259 s, TDA 106 s, omega 0.18233369
+  gradient, grid_response False: 1823.5 s; sum over the atoms 4.65e-05
+  gradient, grid_response True: 1880.2 s; sum over the atoms 4.99e-12
+  grid response: max 6.41e-05, rms 1.65e-05 Eh/Bohr

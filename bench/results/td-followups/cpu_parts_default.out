@@ -1,0 +1,8 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 294800; SCF 181 s
+  the ground-state record of the VV10 response: 46.7 s, 273420 points
+  call 1: semilocal part 4.0 s, VV10 part 57.7 s
+  call 2: semilocal part 4.0 s, VV10 part 58.3 s
+  of the VV10 part: S (each pair once) 10.2 s, the pair motion 46.8 s; the f_t kernel, not run here in a gradient: 37.0 s
+guard: peak RSS about 8 GB
