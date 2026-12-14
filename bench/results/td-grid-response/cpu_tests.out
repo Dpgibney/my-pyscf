@@ -1,0 +1,7 @@
+.......                                                                  [100%]
+7 passed, 23 deselected in 7.05s
+guard: peak RSS about 0 GB
+== the suites, on the final code (2026-12-14)
+.....s.................s................................                 [100%]
+54 passed, 2 skipped, 2 deselected, 2 warnings in 48.61s
+guard: peak RSS about 1 GB

@@ -1,0 +1,27 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+WARN: NLC functional found in the DFT object. Its contribution is not included in the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 294912; SCF 260 s, TDA 106 s, omega 0.18233369
+WARN: TDRKS-MGGA Gradients may be inaccurate due to grids response (grid_response = True adds it)
+WARN: TDRKS-MGGA Gradients may be inaccurate due to grids response (grid_response = True adds it)
+  gradient, grid_response False: 1837.4 s; sum over the atoms 4.65e-05
+  gradient, grid_response True: 2158.9 s; sum over the atoms 4.58e-12
+  grid response: max 6.41e-05, rms 1.65e-05 Eh/Bohr
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+Terminated                 python bench/diag/tda/td_grid_response_cost.py --gpu --uks
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97m-v/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 1 exclude_nlc True E_gs -75.8976119679 omega 0.0749592935 (gradient 3.3 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.03669283     0.03669289  -5.86e-08 |    -0.04491879    -0.04491871  -7.95e-08
+     H1y     0.05704254     0.05704267  -1.35e-07 |     0.08667772     0.08667786  -1.45e-07
+     H1z    -0.01834641    -0.01834644   2.45e-08 |     0.02245940     0.02245937   3.11e-08
+   uks-tda: max |exc analytic - FD| 1.45e-07 (31 s); sum over the atoms of the exc gradient 4.57e-15
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-rpa water wb97m-v/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 1 exclude_nlc True E_gs -75.8976119679 omega 0.0742353525 (gradient 3.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.03669283     0.03669289  -5.87e-08 |    -0.04498761    -0.04498753  -7.99e-08
+     H1y     0.05704254     0.05704267  -1.35e-07 |     0.08641620     0.08641634  -1.39e-07
+     H1z    -0.01834641    -0.01834644   2.45e-08 |     0.02249380     0.02249377   2.99e-08
+   uks-rpa: max |exc analytic - FD| 1.39e-07 (32 s); sum over the atoms of the exc gradient 2.07e-15
+GR_COST_GPU_DONE

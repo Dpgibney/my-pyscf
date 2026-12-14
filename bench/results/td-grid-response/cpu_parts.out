@@ -1,0 +1,19 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 294800; SCF 183 s
+  call 1: semilocal part 4.1 s, VV10 part 228.2 s
+  call 2: semilocal part 4.1 s, VV10 part 186.3 s
+guard: peak RSS about 8 GB
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 157224; SCF 64 s
+  call 1: semilocal part 4.0 s, VV10 part 67.6 s
+  call 2: semilocal part 4.1 s, VV10 part 57.6 s
+guard: peak RSS about 7 GB
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 157224; SCF 59 s
+  call 1: semilocal part 4.0 s, VV10 part 68.3 s
+  call 2: semilocal part 4.1 s, VV10 part 54.0 s
+  of the VV10 part: the ground-state record 0.0 s (kept), the f_t kernel on two copies of the points 39.2 s, the pair motion 13.4 s
+guard: peak RSS about 8 GB

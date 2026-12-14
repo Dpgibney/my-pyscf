@@ -1,0 +1,7 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 157440; SCF 103 s
+  call 1: semilocal part 4.7 s, VV10 part 102.4 s
+  call 2: semilocal part 3.7 s, VV10 part 102.4 s
+  of the VV10 part: the ground-state record 8.0 s (built again), the f_t kernel on two copies of the points 81.5 s, the pair motion 11.7 s
+GR_PARTS50_DONE

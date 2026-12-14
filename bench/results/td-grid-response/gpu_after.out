@@ -1,0 +1,28 @@
+== ground-state limit
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+Use standard Z-vector solver
+Use standard Z-vector solver
+m06l charge 0: grid_response False: max |TD - ground state| 3.13e-12, sum over the atoms 2.9e-04; grid_response True: max |TD - ground state| 3.18e-12, sum over the atoms 1.1e-14
+m06l charge 1: grid_response False: max |TD - ground state| 3.14e-12, sum over the atoms 6.4e-04; grid_response True: max |TD - ground state| 3.21e-12, sum over the atoms 1.0e-14
+Use standard Z-vector solver
+Use standard Z-vector solver
+wb97x-v charge 0: grid_response False: max |TD - ground state| 1.82e-14, sum over the atoms 1.2e-05; grid_response True: max |TD - ground state| 3.38e-14, sum over the atoms 1.4e-14
+wb97x-v charge 1: grid_response False: max |TD - ground state| 1.29e-14, sum over the atoms 1.6e-05; grid_response True: max |TD - ground state| 2.73e-14, sum over the atoms 1.9e-14
+Use standard Z-vector solver
+Use standard Z-vector solver
+wb97m-v charge 0: grid_response False: max |TD - ground state| 1.51e-14, sum over the atoms 8.2e-06; grid_response True: max |TD - ground state| 3.11e-14, sum over the atoms 1.7e-14
+wb97m-v charge 1: grid_response False: max |TD - ground state| 1.64e-14, sum over the atoms 9.1e-06; grid_response True: max |TD - ground state| 2.93e-14, sum over the atoms 3.2e-14
+== parts
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 294912; SCF 261 s
+  call 1: semilocal part 4.8 s, VV10 part 345.1 s
+  call 2: semilocal part 3.7 s, VV10 part 345.1 s
+  of the VV10 part: the ground-state record 0.2 s (cached on the CPU), the f_t kernel on two copies of the points 0.0 s, the pair motion 342.9 s
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 157440; SCF 104 s
+  call 1: semilocal part 4.7 s, VV10 part 103.2 s
+  call 2: semilocal part 3.7 s, VV10 part 103.2 s
+  of the VV10 part: the ground-state record 0.1 s (cached on the CPU), the f_t kernel on two copies of the points 0.0 s, the pair motion 102.0 s
+GR_AFTER_GPU_DONE

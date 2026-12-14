@@ -1,0 +1,8 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+m06l charge 0: grid_response False: max |TD - ground state| 3.11e-15, sum over the atoms 2.9e-04; grid_response True: max |TD - ground state| 1.07e-14, sum over the atoms 8.0e-15
+m06l charge 1: grid_response False: max |TD - ground state| 1.78e-15, sum over the atoms 6.4e-04; grid_response True: max |TD - ground state| 1.20e-14, sum over the atoms 3.1e-15
+wb97x-v charge 0: grid_response False: max |TD - ground state| 2.89e-15, sum over the atoms 1.2e-05; grid_response True: max |TD - ground state| 1.72e-09, sum over the atoms 3.6e-15; the ground state's term of the 523 points below 1e-8: max 1.72e-09; max |TD - (ground state - that term)| 1.06e-14
+wb97x-v charge 1: grid_response False: max |TD - ground state| 2.89e-15, sum over the atoms 1.6e-05; grid_response True: max |TD - ground state| 9.79e-10, sum over the atoms 4.5e-15; the ground state's term of the 647 points below 1e-8: max 9.79e-10; max |TD - (ground state - that term)| 9.05e-15
+wb97m-v charge 0: grid_response False: max |TD - ground state| 4.00e-15, sum over the atoms 8.2e-06; grid_response True: max |TD - ground state| 1.84e-09, sum over the atoms 3.3e-15; the ground state's term of the 523 points below 1e-8: max 1.84e-09; max |TD - (ground state - that term)| 1.49e-14
+wb97m-v charge 1: grid_response False: max |TD - ground state| 3.11e-15, sum over the atoms 9.1e-06; grid_response True: max |TD - ground state| 1.04e-09, sum over the atoms 1.4e-15; the ground state's term of the 647 points below 1e-8: max 1.04e-09; max |TD - (ground state - that term)| 2.71e-15
+guard: peak RSS about 0 GB

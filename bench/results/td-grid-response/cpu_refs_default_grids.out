@@ -1,0 +1,9 @@
+ATOM_SPECIFIC_TREUTLER_GRIDS True
+b3lyp tda=True singlet=True charge=0 {}: dg[O,z] -2.8758036645e-05
+b3lyp tda=False singlet=True charge=0 {}: dg[O,z] -2.8703849688e-05
+b3lyp tda=True singlet=True charge=1 {}: dg[O,z] -1.3118546244e-03
+pbe tda=True singlet=False charge=0 {}: dg[O,z] -3.0949033369e-05
+tpss tda=False singlet=True charge=1 {}: dg[O,z] 3.3118013520e-04
+wb97m-v tda=True singlet=True charge=0 {'nlcgrids': (14, 50)}: dg[O,z] -9.7635430826e-05
+wb97m-v tda=True singlet=True charge=1 {'nlcgrids': (14, 50)}: dg[O,z] -1.8387214174e-03
+guard: peak RSS about 0 GB

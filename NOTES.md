@@ -12158,6 +12158,167 @@ of an issue be the reporter's own. The facts, each with sizes, a reproducer and 
   uracil HF/6-31G, under a second).
 No issue on any of them was found (searched 2026-12-13); #1105 (benzene, not ours) is the closest to D and H.
 
+## The grid response of the TDDFT gradients, and VV10 guards on the GPU (laptop, node1), 2026-12-13/14
+The TDA audit (the section above) left two follow-ups to offer: the response of the XC grids in the excited-state
+gradients, which both trees left out (`#TODO: to include the response of grids`; 3.3e-4 Eh/Bohr on O for the water
+cation's first state), and a refusal of VV10 functionals in the GPU modules that leave out the VV10 terms. The user:
+"Please do the grid response and add the guards". Laptop runs at 6 threads, one at a time, as for the audit.
+- **Trees:** PySCF `perf` at `be6460260` (tag `perf-2026-12-13`) plus the changes below, uncommitted; GPU4PySCF
+  `exp/prim-screen` at `d4353013` plus the changes below, uncommitted, copied to node1's tree (Python only; md5s
+  checked); node1's PySCF 2.14.0 wheel under it.
+- **Tools** (`bench/diag/tda/`): `td_grad_fd.py` (new options: `--grid-response`, `--small-rho-cutoff`, `--nlcgrids`,
+  `--all-coords`, `--states`, `--td-conv-tol`, `--cphf-conv-tol`); new: `td_grid_response_cost.py`,
+  `td_ground_state_limit.py`, `td_vv10_grid_response_parts.py`, `td_rks_triplet_vs_uks.py`,
+  `td_ddcosmo_grid_response.py`, `td_grid_response_refs.py`; see the README.
+- **Data:** `bench/results/td-grid-response/` (the outputs named below).
+
+### What was done
+- **`grid_response`** (default False, as the attribute of the ground-state gradients; `__config__`
+  `grad_tdrks_Gradients_grid_response` / `grad_tduks_Gradients_grid_response` on the CPU) on the TDA/TDDFT gradients
+  of RKS (singlets and triplets) and UKS, both trees, and the CPU's ddCOSMO TD gradients (their own `grad_elec`
+  copies). With it the gradients are those of the energy on grids that move with the atoms, which is what the
+  energies report; translational invariance comes back (the sum over the atoms 1e-14 instead of 3e-5 to 1e-3).
+- **The terms.** The XC terms of the gradients are the AO derivatives, on fixed grids, of one sum over the points,
+  sum_g w_g G(r_g), with G = e_xc[rho0] + v_xc rho_P + rho_T f_xc rho_T (RKS singlet; rho_P the relaxed difference
+  density, rho_T = 2 rho[X+Y]; triplet: the spin-resolved kernel with t, -t; UKS: per spin, rho_P,s = rho[dmz1doo_s]/2).
+  Checked term by term against the code's contractions before writing the response. The response adds the Becke
+  weight derivatives, sum_g dw_g/dR_A G_g, and the motion of each atom's points, sum_{g in A} w_g nabla G_g, with
+  nabla G = (v + f rho_P + k rho_T rho_T) nabla rho0 + v nabla rho_P + 2 (f rho_T) nabla rho_T over the components
+  (rho, nabla rho, tau; their spatial derivatives from the AO second derivatives); one pass over the grid with
+  deriv 3 of the functional.
+- **VV10** (exclude_nlc, the default): the Lagrangian E_nlc[rho0] + int v_nlc[rho0] rho_P, on the VV10 grid, has
+  three terms: the weights, sum dw [rho (beta + E) + f.q_P + S]; the densities at the moving points,
+  sum_{g in A} w [(f + f_t).nabla q + f.nabla q_P]; and the distances of the pairs,
+  sum w [(rho/2 + rho_P) dE + rho kappa' rho_P dU + rho (omega_rho rho_P + omega_gamma gamma_P) dW], with the pair
+  sums E, U, W of the Hessians, f_t the VV10 kernel on q_P, and S_g the change of point g's pair sums with q_P at
+  the other point of each pair alone. S comes from one call of the f_t kernel on two copies of the points (the
+  targets of the first copy without trial density and with zero kappa/omega derivatives: the kernel's matrix is
+  affine in those), the pair motion from the Hessians' pair kernel (CPU `VXC_vv10nlc_hessian_grid_response_sorted`;
+  GPU `VXC_vv10nlc_hess_eval_EUW_grid_response_offdiagonal`, run on chunks of atoms by a modular shift of the
+  points' atoms, so its natm x 3 x npoints arrays stay within the device; the GPU's VV10 ground-state record keeps
+  the energy pair sum E it used to drop). No kernel was changed.
+- **Guards (GPU4PySCF):** `grad/tduks_sf.py`, `grad/tdrks_ris.py`, `nac/tdrks.py` (ground-excited and
+  excited-excited), `nac/tdrks_ris.py`, `nac/tdrks_grad_nacv.py`, `nac/tdrks_ris_grad_nacv.py`, `nac/tduks_sf.py`
+  raise NotImplementedError for a VV10 functional (`grad.tdrks._raise_if_nlc`), instead of returning results
+  without the VV10 terms. The DF classes of these modules reach the same functions.
+- MGGA: the warning "TDRKS-MGGA Gradients may be inaccurate due to grids response" (CPU and GPU, RKS and UKS) is
+  given only without `grid_response`, and says that it adds it.
+
+### Checks
+- **Against central differences on moving grids** (`td_grad_fd.py --grid-response`): water in 6-31G (its cation
+  for UKS), grids (50,194), `small_rho_cutoff` 0, the SCF at conv_tol 1e-12, step 1e-3 Bohr; CPU every coordinate,
+  GPU three (the others vanish by symmetry). max |analytic - FD| of the excited state's energy:
+
+  | functional | PySCF (laptop) | GPU4PySCF (node1) |
+  |---|---|---|
+  | SVWN | RKS TDA 6.4e-8, UKS TDA 1.4e-7 | 2.6e-7, 1.2e-7 |
+  | PBE | RKS TDA 1.6e-7, triplet 1.6e-7, UKS TDA 1.4e-7 | 1.9e-7, 1.8e-7, 9.2e-8 |
+  | B3LYP | RKS TDA 2.0e-7, triplet 1.9e-7, RPA 1.9e-7, UKS TDA 1.4e-7, UKS RPA 1.4e-7 (step 5e-4: RKS 5.8e-8, UKS 3.4e-8) | 1.7e-7, 1.6e-7, 1.7e-7, 1.4e-7, 1.4e-7 |
+  | TPSS | RKS TDA 5.7e-7, triplet 5.9e-7, UKS TDA 1.4e-7, UKS RPA 1.4e-7 | RKS TDA 2.5e-5 (below), UKS TDA 1.4e-7, UKS RPA 1.4e-7 |
+  | M06-L, grids (75,302) | RKS TDA 5.7e-7, triplet 5.7e-7, UKS TDA 3.7e-8 | |
+  | wB97X-V | VV10 grids (26,110): RKS TDA 1.8e-7, UKS TDA 1.4e-7; (14,50), step 5e-4: 4.4e-8, 3.6e-8 | (14,50): 1.8e-7, 1.5e-7 |
+  | wB97M-V | (26,110): RKS TDA 1.8e-7, triplet 1.7e-7, RPA 1.8e-7, UKS TDA 1.4e-7, UKS RPA 1.4e-7 | (14,50): 1.8e-7, 1.7e-7, RPA 1.7e-7 (TD conv_tol 1e-8, 4 states: at 1e-9 the TD of one displaced geometry did not converge); UKS TDA 1.5e-7, UKS RPA 1.4e-7 |
+
+  The sums over the atoms are 1e-15 to 1e-14 (without the response 1e-5 to 1e-3). The floor of 1.4e-7 to 2e-7 is
+  the step's: B3LYP drops to 5.8e-8 and 3.4e-8 at half the step. How large the response is on these grids: O z
+  2.9e-5 for B3LYP's first singlet, 1.3e-3 for the cation's first state; of it, the VV10 terms (wB97X-V) 1.4e-5 on
+  VV10 grids (26,110) and 1.8e-5 on (14,50), its two parts (the ground-state energy, int v_nlc rho_P) up to 8.8e-5
+  with opposite signs.
+- **The ground-state limit** (`td_ground_state_limit.py`): the TD code with the amplitudes of the first state scaled
+  by 1e-7 (the amplitudes' terms then 1e-14 of their size) against the ground-state gradient, water and its cation,
+  grids (75,302), VV10 grids (26,110). On fixed grids 1.8e-15 to 4.0e-15 (M06-L, wB97X-V, wB97M-V); with
+  `grid_response` on both, M06-L 1.1e-14 and 1.2e-14: the e_xc[rho0] part of the TD response is the ground
+  state's. The VV10 functionals differ by 1.7e-9 and 9.8e-10 (wB97X-V), 1.8e-9 and 1.0e-9 (wB97M-V), and the
+  difference is PySCF's ground-state code's: `grad.rks.get_nlc_vxc_full_response` subtracts beta/2 from the energy
+  density of every point after `numint._vv10nlc`, also of the points below that function's density cutoff (1e-8),
+  whose energy density it set to zero, so each of them adds -beta rho dw, which the energy has not (523 and 647
+  points here). Without that term the codes agree to 1.1e-14 and 9.1e-15 (wB97X-V), 1.5e-14 and 2.7e-15 (wB97M-V).
+  Upstream master has the same line (`pyscf/grad/rks.py:472`). GPU (node1): wB97X-V and wB97M-V 1.3e-14 to 1.8e-14 on
+  fixed grids and 2.7e-14 to 3.4e-14 with the response (the GPU's ground-state VV10 code builds its grid response
+  from the same point sums on the same points, `rho_i * (beta + E_i)`, so there is no 1e-9 there); M06-L 3.1e-12
+  on fixed grids already (the GPU's ground-state meta-GGA gradient and the TD code's ground-state terms) and 3.2e-12
+  with the response.
+- **RKS meta-GGA, 5.7e-7, there before:** RKS TPSS and M06-L stay at 4.5-5.9e-7 with the step halved twice (4.7e-7 at
+  5e-4, 4.5e-7 at 2.5e-4; not the step's error), are the same on fixed grids (5.7e-7 against fixed-grid
+  differences; not the grid response) and in stock PySCF 2.12.1, and do not change with tighter TD and CPHF
+  tolerances. The UKS code gives the RKS triplet's gradient to 1.4e-10 (M06-L, the same state of the neutral
+  molecule), so the RKS code is not the cause; the cations (UKS) are at 1.4e-7 (TPSS) and 3.7e-8 (M06-L). Not chased
+  further.
+- **GPU RKS TPSS, 2.5e-5 at step 1e-3, there before:** on H1 y, and the same on fixed grids without the new terms
+  (2.50e-5, triplet 2.54e-5; the UKS cation 1.4e-7). The analytic gradients of the trees agree (0.10122552 and
+  0.10122550); the GPU's difference quotient does not (0.10120032, CPU 0.10122607): the GPU's RKS TPSS excitation
+  energy differs from the CPU's by 1.2e-7 (B3LYP, PBE, SVWN 1-2e-8; UKS TPSS 1.6e-9) and jumps between H1 y +-1e-3.
+  At step 5e-4 the GPU gives 5.73e-7, the CPU's value. The GPU test that compares the TPSS TDDFT gradients with
+  PySCF's (1e-8) passes. Not chased further.
+- **ddCOSMO** (PySCF, its own copies of the TD gradients; B3LYP TDA, equilibrium solvation): the sums over the atoms
+  5e-15 with the response (3.2e-5 RKS, 1.3e-3 UKS without); O z of the response -2.89e-5 (RKS) and -1.33e-3 (the
+  cation), in the gas phase on the same grids -2.88e-5 and -1.31e-3.
+- **Unit tests, PySCF:** `grad/test/test_tdrks_grad.py` (TDA singlet B3LYP, TDA triplet PBE, TDDFT B3LYP, TDA
+  wB97M-V on VV10 grids (14,50)), `test_tduks_grad.py` (the cation: TDA B3LYP, TDDFT TPSS, TDA wB97M-V): each
+  against a central difference of O z on moving grids (1e-6), translational invariance (1e-9), and the size of the
+  response against a reference: 7 passed. The suites (`test_tdrks_grad`, `test_tduks_grad`, `test_tdrhf_grad`,
+  `test_tduhf_grad`, `test_ddcosmo_tdscf_grad`, `test_pcm_tdscf`): 54 passed, 2 skipped, 2 deselected (slow).
+- **Unit tests, GPU4PySCF** (node1): the same seven in `grad/tests/`, against PySCF's values on the GPU tests' grids
+  (`td_grid_response_refs.py`; tolerance 1e-8, the meta-GGA and VV10 ones 1e-7): 7 passed. The first run took the
+  references of PySCF's tests, whose classes switch `ATOM_SPECIFIC_TREUTLER_GRIDS` off, and failed three; the GPU's
+  values agreed with PySCF's on the default grids to 3e-13, 3e-13 and 1.5e-10. `nac/tests/test_td_vv10_not_implemented.py`
+  (wB97X-V: the ris gradients, NACs ground-excited and excited-excited, `nac_gradient_method`, the ris NACs and
+  their multistate class, spin-flip TDA gradients and NACs, the DF variants; and that the TDA gradients still run):
+  6 passed. The suites that reach the changed files: the TD gradients of RKS, UKS, RHF, UHF, spin-flip and ris 47
+  passed and the three above failed (they pass with the new references), the VV10 response and Hessians (`test_tdrks_vv10`,
+  `test_vv10_hessian`, `test_cphf_solvers`, `test_vv10_grid`) 95 passed, the NACs (ge, ee, spin-flip, ris, batch) 40
+  passed.
+
+### Cost (`td_grid_response_cost.py`)
+Caffeine, wB97M-V/def2-SVP (246 functions), TDA with 3 states, the gradient of the first, the default grids (294,800
+points; the VV10 grid as large, since PySCF's default VV10 grid has the main grid's level), the SCF at conv_tol 1e-10:
+
+| | laptop, PySCF, 6 threads | node1, GPU4PySCF |
+|---|---|---|
+| SCF, TDA | 178 s, 27 s | 260 s, 106 s |
+| gradient without `grid_response` | 980.7 s | 1837.4 s |
+| gradient with it | 1176.8 s (+196 s, +20%) | 2158.9 s (+322 s, +17.5%) |
+| the two parts alone (`--parts`): semilocal, VV10 | 4.1 s, 186.3 s | 3.7 s, 345.1 s |
+| with VV10 grids (50,194) (157,224 points; GPU 157,440): SCF; semilocal, VV10 | 64 s; 4.1 s, 57.6 s (54.0 s) | 104 s; 3.7 s, 103.2 s (102.4 s) |
+
+The sums over the atoms 4.7e-5 without and 2.4e-12 with (GPU 4.6e-12); the response max 6.4e-5, rms 1.65e-5 Eh/Bohr
+on both. The GPU's gradient is the slower one here (not profiled; this card's double precision is slow, and the VV10
+kernels go over all pairs of 294,912 points). The GPU run's UKS half (the cation) was stopped: the CPU has no UKS
+timing either. The parts
+are timed after an SCF with stand-ins for the difference and transition densities (their cost does not depend on
+the values), each the second of two calls: the first VV10 call also builds the VV10 record of the ground state
+(228.2 s; 67.6 s on the (50,194) grid), which in a gradient the fixed-grid VV10 terms have built already (PySCF
+keeps it on the grid). So on the CPU the VV10 part is nearly all of it: the two pair kernels over the VV10 grid,
+on the (50,194) grid the f_t kernel on the two copies of the points (`_vv10_f_t_source`) 39.2 s and the pair
+motion 13.4 s of 54.0 s; the semilocal part, one pass with the functional's third derivatives, is 4 s. The GPU's
+VV10 part on that grid: the ground-state record 8.0 s (built again in each call of `--parts`; a gradient reuses
+the one its fixed-grid VV10 terms built, `nlc_kept`, hence +322 s in the gradient against 349 s for the parts at
+the default grids), the f_t kernel on the two copies 81.5 s, the pair motion 11.7 s of 102.4 s. Half of the f_t
+kernel's pairs are zero by construction (the first copy's points carry no trial density, as sources too): a
+kernel that takes targets and sources apart would save a third (CPU) to 40% (GPU) of the VV10 part. That is a
+kernel change, so a rebuild of both libraries; not done.
+
+**The Z-vector's cycles (PySCF, there before):** the first run stopped in the first gradient with "Krylov solver failed
+to converge": the Z-vector of this state needs 21 cycles of `lib.krylov` to its criterion (1e-8), and PySCF's TD
+gradients allow 20 (`cphf_max_cycle`, upstream too; GPU4PySCF's default has been 50 since 18e5f0a8, 2025-06-24).
+The timing runs allow 100 (`--cphf-max-cycle`); not changed in the tree.
+
+### Not done
+- The grid response of the NACs and of the ris and spin-flip gradients: they stay on fixed grids, and raise for VV10
+  functionals now.
+- `grid_response` stays off by default, as in the ground-state gradients.
+- The RKS meta-GGA residual of 5.7e-7 (both trees, stock PySCF) and the GPU's RKS TPSS energy jumps: there before,
+  not chased.
+- A pair kernel for S with targets and sources apart (a third to 40% of the VV10 part; a rebuild).
+- PySCF's ground-state VV10 grid response with its -beta rho dw of the points below the cutoff (1e-9 Eh/Bohr here;
+  one line: subtract beta/2 only where `_vv10nlc` gave an energy density), and the TD gradients' `cphf_max_cycle`:
+  outside the request, not changed; offered.
+- Commits (pushed 2026-12-14): PySCF `perf` e6cec7f47, annotated tag `perf-2026-12-14`; GPU4PySCF `perf` 5d0e2330
+  (the grid response) and 55720291 (the guards), merged into `exp/prim-screen` 2a0e025d, annotated tag
+  `perf-2026-12-14` there. Python only: the libraries built for `perf-2026-12-06b` (GPU) and `perf-2026-12-01`
+  (CPU) stand. Before the commits: the forks' CI lint checks on the changed files, and the tag's 653 Python files
+  equal node1's tested tree by md5.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

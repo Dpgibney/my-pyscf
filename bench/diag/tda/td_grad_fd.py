@@ -13,6 +13,12 @@ grids (99,590) and VV10 (50,194), step 1e-3 Bohr on four coordinates.
 --grids R,A: the radial and angular points of the XC grid (99,590)
 --fixed-grid: the differences on the grids of the reference geometry, kept as they are; the gradients have no
   grid response, so they are the derivatives of that energy, and these differences test them alone
+--grid-response: the gradients with the response of the grids (td_grad.grid_response, and grid_response of the
+  ground-state gradients), against the differences on moving grids (the default)
+--small-rho-cutoff X: mf.small_rho_cutoff (0: no pruning of the grids, whose points then do not change between
+  the geometries of the differences)
+--nlcgrids R,A: the VV10 grid (50,194); --all-coords: every coordinate; --states N: td.nstates (3);
+--td-conv-tol X: td.conv_tol (1e-6); --cphf-conv-tol X: the Z-vector's tolerance (with 200 cycles at most)
 """
 import argparse
 import time
@@ -30,6 +36,13 @@ p.add_argument('--mol', default='formaldehyde', choices=('formaldehyde', 'water'
 p.add_argument('--to-gpu', action='store_true')
 p.add_argument('--grids', default='99,590')
 p.add_argument('--fixed-grid', action='store_true')
+p.add_argument('--grid-response', action='store_true')
+p.add_argument('--small-rho-cutoff', type=float, default=None)
+p.add_argument('--nlcgrids', default='50,194')
+p.add_argument('--all-coords', action='store_true')
+p.add_argument('--states', type=int, default=3)
+p.add_argument('--td-conv-tol', type=float, default=1e-6)
+p.add_argument('--cphf-conv-tol', type=float, default=None)
 args = p.parse_args()
 
 if args.gpu:
@@ -62,7 +75,9 @@ def run(case, coords_bohr):
     else:
         mf = (dft.UKS if uks else dft.RKS)(mol, xc=args.xc)
     mf.grids.atom_grid = tuple(int(n) for n in args.grids.split(','))
-    mf.nlcgrids.atom_grid = (50, 194)
+    mf.nlcgrids.atom_grid = tuple(int(n) for n in args.nlcgrids.split(','))
+    if args.small_rho_cutoff is not None:
+        mf.small_rho_cutoff = args.small_rho_cutoff
     if REF_GRIDS:
         for g, (c, w) in zip((mf.grids, mf.nlcgrids), REF_GRIDS):
             if c is None:  # no VV10
@@ -79,27 +94,36 @@ def run(case, coords_bohr):
     td = mf.TDDFT() if case.endswith('rpa') else mf.TDA()
     if case.endswith('triplet'):
         td.singlet = False
-    td.nstates = 3
-    td.conv_tol = 1e-6
+    td.nstates = args.states
+    td.conv_tol = args.td_conv_tol
     td.kernel()
     assert td.converged[STATE-1]
     return mf, td
 
 mol0 = gto.M(atom=atom, basis=args.basis, verbose=0)
 x0 = mol0.atom_coords()
+if args.all_coords:
+    COORDS = [(ia, ix) for ia in range(mol0.natm) for ix in range(3)]
 for case in args.cases:
     t0 = time.perf_counter()
     REF_GRIDS.clear()
     mf, td = run(case, x0)
     if args.fixed_grid:
         REF_GRIDS.extend((g.coords, g.weights) for g in (mf.grids, mf.nlcgrids))
-    g_gs = mf.nuc_grad_method().kernel()
+    gs_grad = mf.nuc_grad_method()
+    gs_grad.grid_response = args.grid_response
+    g_gs = gs_grad.kernel()
     t1 = time.perf_counter()
     tdg = td.nuc_grad_method()
+    tdg.grid_response = args.grid_response
+    if args.cphf_conv_tol is not None:
+        tdg.cphf_conv_tol = args.cphf_conv_tol
+        tdg.cphf_max_cycle = 200
     g_ex = tdg.kernel(state=STATE)
     t2 = time.perf_counter()
     print(f'== {case} {args.mol} {args.xc}/{args.basis}', 'VV10 off (mf.nlc = False)' if args.nonlc else '',
           'to_gpu' if args.to_gpu else '', f'grids ({args.grids})', 'fixed' if args.fixed_grid else '',
+          'grid_response' if args.grid_response else '', f'small_rho_cutoff {mf.small_rho_cutoff}',
           f'do_nlc {mf.do_nlc()} exclude_nlc {td.exclude_nlc} E_gs {mf.e_tot:.10f} omega {td.e[STATE-1]:.10f}'
           f' (gradient {t2-t1:.1f} s)', flush=True)
     print(f'{"coord":>8s} {"gs analytic":>14s} {"gs FD":>14s} {"diff":>10s} | '
@@ -118,4 +142,5 @@ for case in args.cases:
         lab = f'{mol0.atom_symbol(ia)}{ia}{"xyz"[ix]}'
         print(f'{lab:>8s} {g_gs[ia,ix]:14.8f} {fd_gs:14.8f} {g_gs[ia,ix]-fd_gs:10.2e} | '
               f'{g_ex[ia,ix]:14.8f} {fd_ex:14.8f} {g_ex[ia,ix]-fd_ex:10.2e}', flush=True)
-    print(f'   {case}: max |exc analytic - FD| {worst:.2e} ({time.perf_counter()-t0:.0f} s)', flush=True)
+    print(f'   {case}: max |exc analytic - FD| {worst:.2e} ({time.perf_counter()-t0:.0f} s); '
+          f'sum over the atoms of the exc gradient {np.abs(g_ex.sum(axis=0)).max():.2e}', flush=True)

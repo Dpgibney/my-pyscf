@@ -1,0 +1,41 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== rks-tda water tpss/6-31g   grids (50,194) fixed  small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3881090634 omega 0.2904789966 (gradient 0.5 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.02234358     0.02234236   1.22e-06 |     0.13470744     0.13470689   5.45e-07
+     H1y     0.02553371     0.02553383  -1.15e-07 |     0.10123950     0.10126449  -2.50e-05
+     H1z    -0.01119876    -0.01119876  -1.82e-09 |    -0.06734491    -0.06734485  -6.24e-08
+   rks-tda: max |exc analytic - FD| 2.50e-05 (5 s); sum over the atoms of the exc gradient 1.76e-05
+== rks-tda-triplet water tpss/6-31g   grids (50,194) fixed  small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3881090634 omega 0.2637125546 (gradient 0.6 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.02234358     0.02234236   1.22e-06 |     0.14415215     0.14415157   5.87e-07
+     H1y     0.02553371     0.02553383  -1.15e-07 |     0.11219828     0.11222368  -2.54e-05
+     H1z    -0.01119876    -0.01119876  -1.82e-09 |    -0.07207800    -0.07207794  -6.20e-08
+   rks-tda-triplet: max |exc analytic - FD| 2.54e-05 (3 s); sum over the atoms of the exc gradient 3.84e-06
+== uks-tda water tpss/6-31g   grids (50,194) fixed  small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -75.9367567403 omega 0.0973229237 (gradient 0.8 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.04710494     0.04710390   1.04e-06 |    -0.04270001    -0.04269995  -5.79e-08
+     H1y     0.06134095     0.06134108  -1.33e-07 |     0.08830871     0.08830885  -1.38e-07
+     H1z    -0.02352572    -0.02352575   2.73e-08 |     0.02123181     0.02123177   3.89e-08
+   uks-tda: max |exc analytic - FD| 1.38e-07 (6 s); sum over the atoms of the exc gradient 2.36e-04
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== rks-tda water tpss/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3881090634 omega 0.2904789966 (gradient 0.6 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.02241884     0.02241879   4.45e-08 |     0.13471261     0.13471235   2.67e-07
+     H1y     0.02551686     0.02551688  -1.30e-08 |     0.10122552     0.10122495   5.73e-07
+     H1z    -0.01120942    -0.01120940  -2.23e-08 |    -0.06735631    -0.06735618  -1.22e-07
+   rks-tda: max |exc analytic - FD| 5.73e-07 (5 s); sum over the atoms of the exc gradient 7.99e-15
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== rks-tda water m06l/6-31g   grids (50,194) fixed  small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3772879235 omega 0.3225982068 (gradient 0.6 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.00698720     0.00699530  -8.09e-06 |     0.12318201     0.12318371  -1.69e-06
+     H1y     0.01727502     0.01727519  -1.70e-07 |     0.10182783     0.10182797  -1.38e-07
+     H1z    -0.00368357    -0.00368363   6.00e-08 |    -0.06247546    -0.06247539  -6.82e-08
+   rks-tda: max |exc analytic - FD| 1.69e-06 (5 s); sum over the atoms of the exc gradient 1.77e-03
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== rks-rpa water wb97m-v/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 1 exclude_nlc True E_gs -76.3524219627 omega 0.2868372381 (gradient 2.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.00948172     0.00948178  -5.93e-08 |     0.11689952     0.11689960  -8.48e-08
+     H1y     0.01981655     0.01981669  -1.35e-07 |     0.09294264     0.09294282  -1.74e-07
+     H1z    -0.00474086    -0.00474089   2.82e-08 |    -0.05844976    -0.05844984   8.34e-08
+   rks-rpa: max |exc analytic - FD| 1.74e-07 (24 s); sum over the atoms of the exc gradient 5.34e-15
+GR_FD_GPU2_DONE

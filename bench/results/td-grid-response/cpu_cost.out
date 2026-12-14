@@ -1,0 +1,11 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 294800; SCF 178 s, TDA 27 s, omega 0.18233363
+WARN: TDRKS-MGGA Gradients may be inaccurate due to grids response (grid_response = True adds it)
+WARN: TDRKS-MGGA Gradients may be inaccurate due to grids response (grid_response = True adds it)
+  gradient, grid_response False: 980.7 s; sum over the atoms 4.65e-05; Krylov cycles of the Z-vector 21
+  gradient, grid_response True: 1176.8 s; sum over the atoms 2.39e-12; Krylov cycles of the Z-vector 21
+  grid response: max 6.41e-05, rms 1.65e-05 Eh/Bohr
+guard: peak RSS about 8 GB

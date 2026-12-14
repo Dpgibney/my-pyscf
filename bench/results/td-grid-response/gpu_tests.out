@@ -1,0 +1,248 @@
+== new tests
+F.F.F..                                                                  [100%]
+=================================== FAILURES ===================================
+__________________ KnownValues.test_grid_response_tda_singlet __________________
+
+self = <test_tdrks_grad.KnownValues testMethod=test_grid_response_tda_singlet>
+
+    def test_grid_response_tda_singlet(self):
+        dg = _check_grid_response("b3lyp")
+>       assert abs(dg[0, 2] - -2.89449e-05) < 1e-8  # as the CPU
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.float64(1.8686364550741255e-07) < 1e-08
+E        +  where np.float64(1.8686364550741255e-07) = abs((np.float64(-2.875803635449259e-05) - -2.89449e-05))
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py:388: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+output file: /dev/null
+_____________________ KnownValues.test_grid_response_tddft _____________________
+
+self = <test_tdrks_grad.KnownValues testMethod=test_grid_response_tddft>
+
+    def test_grid_response_tddft(self):
+        dg = _check_grid_response("b3lyp", tda=False)
+>       assert abs(dg[0, 2] - -2.90860e-05) < 1e-8
+E       assert np.float64(3.821505902164551e-07) < 1e-08
+E        +  where np.float64(3.821505902164551e-07) = abs((np.float64(-2.8703849409783544e-05) - -2.9086e-05))
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py:396: AssertionError
+______________________ KnownValues.test_grid_response_tda ______________________
+
+self = <test_tduks_grad.KnownValues testMethod=test_grid_response_tda>
+
+    def test_grid_response_tda(self):
+        dg = _check_grid_response("b3lyp", charge=1)
+>       assert abs(dg[0, 2] - -9.90324e-04) < 1e-8  # as the CPU
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.float64(0.0003215307773340873) < 1e-08
+E        +  where np.float64(0.0003215307773340873) = abs((np.float64(-0.0013118547773340872) - -0.000990324))
+
+gpu4pyscf/grad/tests/test_tduks_grad.py:331: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+output file: /dev/null
+=============================== warnings summary ===============================
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tda_singlet
+FAILED gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tddft
+FAILED gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_tda
+3 failed, 4 passed, 19 deselected, 108 warnings in 74.54s (0:01:14)
+......                                                                   [100%]
+=============================== warnings summary ===============================
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+gpu4pyscf/nac/tests/test_td_vv10_not_implemented.py::KnownValues::test_nac
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+6 passed, 24 warnings in 11.95s
+== TD gradients
+...........F.F........F...........................                       [100%]
+=================================== FAILURES ===================================
+__________________ KnownValues.test_grid_response_tda_singlet __________________
+
+self = <test_tdrks_grad.KnownValues testMethod=test_grid_response_tda_singlet>
+
+    def test_grid_response_tda_singlet(self):
+        dg = _check_grid_response("b3lyp")
+>       assert abs(dg[0, 2] - -2.89449e-05) < 1e-8  # as the CPU
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.float64(1.8686363751380678e-07) < 1e-08
+E        +  where np.float64(1.8686363751380678e-07) = abs((np.float64(-2.8758036362486195e-05) - -2.89449e-05))
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py:388: AssertionError
+_____________________ KnownValues.test_grid_response_tddft _____________________
+
+self = <test_tdrks_grad.KnownValues testMethod=test_grid_response_tddft>
+
+    def test_grid_response_tddft(self):
+        dg = _check_grid_response("b3lyp", tda=False)
+>       assert abs(dg[0, 2] - -2.90860e-05) < 1e-8
+E       assert np.float64(3.821505768937788e-07) < 1e-08
+E        +  where np.float64(3.821505768937788e-07) = abs((np.float64(-2.870384942310622e-05) - -2.9086e-05))
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py:396: AssertionError
+______________________ KnownValues.test_grid_response_tda ______________________
+
+self = <test_tduks_grad.KnownValues testMethod=test_grid_response_tda>
+
+    def test_grid_response_tda(self):
+        dg = _check_grid_response("b3lyp", charge=1)
+>       assert abs(dg[0, 2] - -9.90324e-04) < 1e-8  # as the CPU
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert np.float64(0.00032153077731499145) < 1e-08
+E        +  where np.float64(0.00032153077731499145) = abs((np.float64(-0.0013118547773149913) - -0.000990324))
+
+gpu4pyscf/grad/tests/test_tduks_grad.py:331: AssertionError
+=============================== warnings summary ===============================
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 39 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 31 warnings
+gpu4pyscf/grad/tests/test_tduks_sf_grad.py: 3 warnings
+gpu4pyscf/grad/tests/test_tddft_ris_grad.py: 24 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 39 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 31 warnings
+gpu4pyscf/grad/tests/test_tduks_sf_grad.py: 3 warnings
+gpu4pyscf/grad/tests/test_tddft_ris_grad.py: 24 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 39 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 31 warnings
+gpu4pyscf/grad/tests/test_tduks_sf_grad.py: 3 warnings
+gpu4pyscf/grad/tests/test_tddft_ris_grad.py: 24 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tda_singlet
+FAILED gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tddft
+FAILED gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_tda
+3 failed, 47 passed, 291 warnings in 752.40s (0:12:32)
+== VV10 response and Hessians
+........................................................................ [ 75%]
+.......................                                                  [100%]
+=============================== warnings summary ===============================
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py: 12 warnings
+gpu4pyscf/hessian/tests/test_vv10_hessian.py: 895 warnings
+gpu4pyscf/hessian/tests/test_cphf_solvers.py: 305 warnings
+gpu4pyscf/grad/tests/test_vv10_grid.py: 168 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py: 12 warnings
+gpu4pyscf/hessian/tests/test_vv10_hessian.py: 895 warnings
+gpu4pyscf/hessian/tests/test_cphf_solvers.py: 305 warnings
+gpu4pyscf/grad/tests/test_vv10_grid.py: 168 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py: 12 warnings
+gpu4pyscf/hessian/tests/test_vv10_hessian.py: 895 warnings
+gpu4pyscf/hessian/tests/test_cphf_solvers.py: 305 warnings
+gpu4pyscf/grad/tests/test_vv10_grid.py: 168 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/hessian/tests/test_cphf_solvers.py: 84 warnings
+  /home/danny/Chemistry/my-pyscf/.venv-gpu/lib/python3.12/site-packages/cupyx/_scatter.py:51: DeprecationWarning: `ndarray.scatter_add` is deprecated. Please use `cupy.add.at` instead.
+    a.scatter_add(slices, value)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+95 passed, 4224 warnings in 1173.32s (0:19:33)
+== NAC
+........................................                                 [100%]
+=============================== warnings summary ===============================
+gpu4pyscf/nac/tests/test_tdrks_nac_ge.py: 78 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tduks_sf_nac.py: 5 warnings
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_batch.py: 13 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/nac/tests/test_tdrks_nac_ge.py: 78 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tduks_sf_nac.py: 5 warnings
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_batch.py: 13 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/nac/tests/test_tdrks_nac_ge.py: 78 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tduks_sf_nac.py: 5 warnings
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_ee.py: 80 warnings
+gpu4pyscf/nac/tests/test_tdrks_nac_batch.py: 13 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 768 warnings in 830.04s (0:13:50)
+GR_TESTS_GPU_DONE
+.......                                                                  [100%]
+=============================== warnings summary ===============================
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `distance_matrix` is deprecated in favor of `scipy.spatial.distance.cdist` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+gpu4pyscf/grad/tests/test_tdrks_grad.py: 20 warnings
+gpu4pyscf/grad/tests/test_tduks_grad.py: 16 warnings
+  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/dft/gen_grid.py:370: DeprecationWarning: `minkowski_distance_p` is deprecated in favor of `scipy.spatial.distance.minkowski` as of SciPy 1.18.0 and will be removed in SciPy 1.20.0.
+    dist = distance_matrix(atom_coords, atom_coords)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 19 deselected, 108 warnings in 75.16s (0:01:15)
+GR_TESTS_GPU2_DONE

@@ -1,0 +1,3 @@
+ddCOSMO charge 0: sum over the atoms without 3.18e-05 with 5.37e-15; grid response O z -2.889e-05
+ddCOSMO charge 1: sum over the atoms without 1.33e-03 with 2.51e-15; grid response O z -1.333e-03
+guard: peak RSS about 0 GB

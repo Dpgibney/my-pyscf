@@ -1,0 +1,28 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+== rks-tda water tpss/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3881090634 omega 0.2904791196 (gradient 0.1 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0x    -0.00000000    -0.00000000   4.26e-11 |     0.00000000    -0.00000000   4.26e-11
+     O0y     0.00000000    -0.00000000   8.53e-11 |     0.00000000    -0.00000000   9.95e-11
+     O0z     0.02241874     0.02241879  -5.17e-08 |     0.13471263     0.13471260   2.62e-08
+     H1x    -0.00000000    -0.00000000   2.84e-11 |     0.00000000    -0.00000000   2.84e-11
+     H1y     0.02551683     0.02551688  -4.32e-08 |     0.10122550     0.10122597  -4.75e-07
+     H1z    -0.01120937    -0.01120940   2.58e-08 |    -0.06735631    -0.06735631  -8.42e-09
+     H2x     0.00000000     0.00000000   1.30e-16 |    -0.00000000     0.00000000  -2.21e-16
+     H2y    -0.02551683    -0.02551688   4.33e-08 |    -0.10122550    -0.10122597   4.76e-07
+     H2z    -0.01120937    -0.01120940   2.58e-08 |    -0.06735631    -0.06735631  -8.46e-09
+   rks-tda: max |exc analytic - FD| 4.76e-07 (3 s); sum over the atoms of the exc gradient 4.88e-15
+guard: peak RSS about 0 GB
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+== rks-tda water tpss/6-31g   grids (50,194)  grid_response small_rho_cutoff 0.0 do_nlc 0 exclude_nlc True E_gs -76.3881090634 omega 0.2904791196 (gradient 0.1 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0x    -0.00000000    -0.00000000   4.26e-11 |     0.00000000    -0.00000000   4.26e-11
+     O0y     0.00000000    -0.00000000   8.53e-11 |     0.00000000    -0.00000000   9.95e-11
+     O0z     0.02241874     0.02241879  -5.17e-08 |     0.13471263     0.13471260   2.62e-08
+     H1x    -0.00000000    -0.00000000   2.84e-11 |     0.00000000    -0.00000000   2.84e-11
+     H1y     0.02551683     0.02551688  -4.32e-08 |     0.10122550     0.10122597  -4.75e-07
+     H1z    -0.01120937    -0.01120940   2.58e-08 |    -0.06735631    -0.06735631  -8.42e-09
+     H2x     0.00000000     0.00000000   1.30e-16 |    -0.00000000     0.00000000  -2.21e-16
+     H2y    -0.02551683    -0.02551688   4.33e-08 |    -0.10122550    -0.10122597   4.76e-07
+     H2z    -0.01120937    -0.01120940   2.58e-08 |    -0.06735631    -0.06735631  -8.46e-09
+   rks-tda: max |exc analytic - FD| 4.76e-07 (3 s); sum over the atoms of the exc gradient 4.88e-15
+guard: peak RSS about 0 GB
