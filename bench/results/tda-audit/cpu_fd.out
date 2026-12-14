@@ -1,0 +1,8 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+def2-tzvpd: E_gs -114.5085737510 omega 0.1455391771
+ coord   gs analytic         gs FD      diff |  exc analytic        exc FD      diff
+   O1z    0.01267770    0.01267895  -1.3e-06 |   -0.09582871   -0.09565030  -1.8e-04
+   C0z   -0.00710237   -0.00710236  -1.6e-08 |    0.10543247    0.10418580   1.2e-03
+   H2y    0.00323854    0.00323856  -2.1e-08 |    0.00625949    0.00539415   8.7e-04
+   H2z   -0.00278826   -0.00278831   5.2e-08 |   -0.00480201   -0.00426780  -5.3e-04
+guard: peak RSS about 1 GB

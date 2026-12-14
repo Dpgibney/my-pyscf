@@ -1,0 +1,40 @@
+stock, Dooh TDHF triplet nstates 8: IndexError index 7 is out of bounds for axis 0 with size 7 real_eig
+full-matrix check RHF D2h TDA singlet: 0.2234970752 (test reference 0.2234970746)
+full-matrix check RHF Dooh TDA triplet: 0.1414732672 (test reference 0.1414732822)
+full-matrix check UHF Dooh TDA: 0.1414732791 (test reference 0.1414732822)
+full-matrix check RHF no symmetry TDA triplet: 0.1414732672 (test reference 0.1414732822)
+== head, block 20
+   RHF D2h TDA singlet            e 0.2234970752  ref 0.2234970746  ok  converged True  vind calls 2
+   RHF Dooh TDA triplet           e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF Dooh TDDFT triplet         IndexError: index 3 is out of bounds for axis 0 with size 3 (in real_eig)
+   UHF Dooh TDA                   e 0.1414732791  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF no symmetry TDA triplet    e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF no symmetry TDDFT triplet  e 0.0920802013  ref 0.0920802013  ok  converged True  vind calls 2
+== head, block None
+   RHF D2h TDA singlet            e 0.2234970752  ref 0.2234970746  ok  converged True  vind calls 4
+   RHF Dooh TDA triplet           e 0.1848240527  ref 0.1414732822  MISSED  converged True  vind calls 4
+   RHF Dooh TDDFT triplet         IndexError: index 3 is out of bounds for axis 0 with size 3 (in real_eig)
+   UHF Dooh TDA                   e 0.1848240631  ref 0.1414732822  MISSED  converged True  vind calls 6
+   RHF no symmetry TDA triplet    e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 11
+   RHF no symmetry TDDFT triplet  e 0.0920802013  ref 0.0920802013  ok  converged True  vind calls 2
+== fix, block None
+   RHF D2h TDA singlet            e 0.2234970752  ref 0.2234970746  ok  converged True  vind calls 4
+   RHF Dooh TDA triplet           e 0.1848240527  ref 0.1414732822  MISSED  converged True  vind calls 4
+   RHF Dooh TDDFT triplet         IndexError: index 3 is out of bounds for axis 0 with size 3 (in real_eig)
+   UHF Dooh TDA                   e 0.1848240631  ref 0.1414732822  MISSED  converged True  vind calls 6
+   RHF no symmetry TDA triplet    e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 11
+   RHF no symmetry TDDFT triplet  e 0.0920802013  ref 0.0920802013  ok  converged True  vind calls 2
+== fix, block 20
+   RHF D2h TDA singlet            e 0.2234970752  ref 0.2234970746  ok  converged True  vind calls 2
+   RHF Dooh TDA triplet           e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF Dooh TDDFT triplet         IndexError: index 3 is out of bounds for axis 0 with size 3 (in real_eig)
+   UHF Dooh TDA                   e 0.1414732791  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF no symmetry TDA triplet    e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 5
+   RHF no symmetry TDDFT triplet  e 0.0920802013  ref 0.0920802013  ok  converged True  vind calls 2
+== fix + whole guess first, None
+   RHF D2h TDA singlet            e 0.2234970752  ref 0.2234970746  ok  converged True  vind calls 2
+   RHF Dooh TDA triplet           e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 7
+   RHF Dooh TDDFT triplet         IndexError: index 3 is out of bounds for axis 0 with size 3 (in real_eig)
+   UHF Dooh TDA                   e 0.1414732791  ref 0.1414732822  ok  converged True  vind calls 7
+   RHF no symmetry TDA triplet    e 0.1414732672  ref 0.1414732822  ok  converged True  vind calls 7
+   RHF no symmetry TDDFT triplet  e 0.0920802013  ref 0.0920802013  ok  converged True  vind calls 2

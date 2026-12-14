@@ -1,0 +1,35 @@
+== uks-tda --nonlc 14:07:17
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda wb97m-v/def2-svp VV10 off (mf.nlc = False) do_nlc False exclude_nlc True E_gs -114.0356532810 omega 0.1344312392 (gradient 10.0 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.02852715     0.02852823  -1.09e-06 |    -0.17127234    -0.17126846  -3.88e-06
+     C0z    -0.02942904    -0.02942866  -3.86e-07 |     0.17232959     0.17232951   7.87e-08
+     H2y    -0.01118703    -0.01118744   4.05e-07 |    -0.00515575    -0.00515616   4.09e-07
+     H2z     0.00045011     0.00045016  -5.09e-08 |    -0.00053087    -0.00053053  -3.37e-07
+   uks-tda: max |exc analytic - FD| 3.88e-06 (561 s)
+== new GPU tests 14:16:39
+            e_pm = []
+            for s in (1, -1):
+                x = x0.copy()
+                x[ia, ix] += s * h
+                pmol = mol.set_geom_(x, unit="Bohr", inplace=False)
+                e_pm.append(_wb97mv_td(pmol, tda, singlet))
+>           assert abs(g[ia, ix] - (e_pm[0] - e_pm[1]) / (2 * h)) < tol
+E           assert np.float64(0.0003647160711803821) < 1e-05
+E            +  where np.float64(0.0003647160711803821) = abs((np.float64(-0.030592207985899122) - ((np.float64(-75.85169589491359) - np.float64(-75.85163398106548)) / (2 * 0.001))))
+
+gpu4pyscf/grad/tests/test_tduks_grad.py:238: AssertionError
+=========================== short test summary info ============================
+FAILED gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grad_wb97mv_tda_spinconserving_numerical
+FAILED gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grad_wb97mv_tddft_spinconserving_numerical
+2 failed, 5 passed in 280.14s (0:04:40)
+== existing TD gradient and UKS TD tests (not slow) 14:21:19
+...................................                                      [100%]
+35 passed, 10 deselected in 252.55s (0:04:12)
+== v1.9.0 tree: UKS response and exclude_nlc 14:25:32
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf-base/gpu4pyscf/__init__.py
+formaldehyde+ def2-svp TDA: default (exclude_nlc=True) - kernel off (meV) +0.8766 +0.8667 +0.8387 +1.4931 +0.0273 | default - kernel on (meV) +0.0000 -0.0000 -0.0000 -0.0000 -0.0000 | times (s) default 204.8 kernel_on 204.8 kernel_off 117.4
+formaldehyde+ def2-svp TDDFT: default (exclude_nlc=True) - kernel off (meV) +0.9619 +0.8492 +0.7858 +1.5774 +0.0527 | default - kernel on (meV) +0.0000 -0.0000 -0.0000 +0.0000 +0.0000 | times (s) default 20.1 kernel_on 20.1 kernel_off 10.2
+formaldehyde+ def2-tzvpd TDA: default (exclude_nlc=True) - kernel off (meV) +0.8787 +0.8156 +0.9128 +1.4877 +0.0320 | default - kernel on (meV) -0.0000 +0.0000 +0.0000 -0.0000 -0.0000 | times (s) default 794.0 kernel_on 794.0 kernel_off 669.2
+formaldehyde+ def2-tzvpd TDDFT: default (exclude_nlc=True) - kernel off (meV) +0.9508 +0.7801 +0.8535 +1.5661 +0.0535 | default - kernel on (meV) +0.0000 -0.0000 +0.0000 +0.0000 +0.0000 | times (s) default 52.3 kernel_on 52.3 kernel_off 41.0
+== node1 chain done 15:15:59

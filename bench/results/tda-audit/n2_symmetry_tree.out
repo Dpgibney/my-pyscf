@@ -1,0 +1,13 @@
+RHF D2h singlet: lowest root 0.2234970752; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.2234970752 ok, converged True, 2 calls
+   block None: 0.2234970752 ok, converged True, 2 calls
+RHF Dooh triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 6 calls
+UHF Dooh: lowest root 0.1414732791; guess for 1 state: 8 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au', 'Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732791 ok, converged True, 5 calls
+   block None: 0.1414732791 ok, converged True, 5 calls
+RHF no symmetry triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 6 calls
+guard: peak RSS about 0 GB

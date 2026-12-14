@@ -1,0 +1,41 @@
+== gpu_td_cycles  17:07:18
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py MAX_SPACE_INC None
+UKS TDA conv_tol 1e-05: 8.2 s, calls 8, vectors 40, converged [True, True, True, True, True], e (eV) [3.6622 5.3604 5.6001 6.6153 7.0571]
+UKS TDA conv_tol 1e-07: 9.0 s, calls 10, vectors 50, converged [True, True, True, True, True], e (eV) [3.6622 5.3604 5.6001 6.6153 7.0571]
+UKS TDDFT conv_tol 1e-05: 6.6 s, calls 8, vectors 36, converged [True, True, True, True, True], e (eV) [3.5887 5.2843 5.5782 6.4863 6.7789]
+UKS TDDFT conv_tol 1e-07: 8.9 s, calls 11, vectors 47, converged [True, True, True, True, True], e (eV) [3.5887 5.2843 5.5782 6.4863 6.7789]
+== gpu_td_cycles --space-inc 20 17:07:58
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py MAX_SPACE_INC 20
+UKS TDA conv_tol 1e-05: 15.0 s, calls 7, vectors 100, converged [True, True, True, True, True], e (eV) [3.6622 5.3604 5.6001 6.6153 7.0571]
+UKS TDA conv_tol 1e-07: 19.9 s, calls 9, vectors 140, converged [True, True, True, True, True], e (eV) [3.6622 5.3604 5.6001 6.6153 7.0571]
+UKS TDDFT conv_tol 1e-05: 13.4 s, calls 7, vectors 98, converged [True, True, True, True, True], e (eV) [3.5887 5.2843 5.5782 6.4863 6.7789]
+UKS TDDFT conv_tol 1e-07: 18.4 s, calls 9, vectors 136, converged [True, True, True, True, True], e (eV) [3.5887 5.2843 5.5782 6.4863 6.7789]
+== gpu_td_cycles --rks 17:09:12
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py MAX_SPACE_INC None
+RKS TDA conv_tol 1e-05: 6.5 s, calls 9, vectors 45, converged [True, True, True, True, True], e (eV) [ 4.0153  8.741   9.2884 10.0586 10.3619]
+RKS TDA conv_tol 1e-07: 6.8 s, calls 11, vectors 55, converged [True, True, True, True, True], e (eV) [ 4.0153  8.741   9.2884 10.0586 10.3619]
+RKS TDDFT conv_tol 1e-05: 5.0 s, calls 9, vectors 39, converged [True, True, True, True, True], e (eV) [ 3.9844  8.7038  9.2024  9.7357 10.3467]
+RKS TDDFT conv_tol 1e-07: 6.3 s, calls 11, vectors 51, converged [True, True, True, True, True], e (eV) [ 3.9844  8.7038  9.2024  9.7357 10.3467]
+== gpu_td_cycles --rks --space-inc 20 17:09:41
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py MAX_SPACE_INC 20
+RKS TDA conv_tol 1e-05: 9.1 s, calls 7, vectors 100, converged [True, True, True, True, True], e (eV) [ 4.0153  8.741   9.2884 10.0586 10.3619]
+RKS TDA conv_tol 1e-07: 9.8 s, calls 8, vectors 120, converged [True, True, True, True, True], e (eV) [ 4.0153  8.741   9.2884 10.0586 10.3619]
+RKS TDDFT conv_tol 1e-05: 7.6 s, calls 7, vectors 98, converged [True, True, True, True, True], e (eV) [ 3.9844  8.7038  9.2024  9.7357 10.3467]
+RKS TDDFT conv_tol 1e-07: 10.3 s, calls 9, vectors 134, converged [True, True, True, True, True], e (eV) [ 3.9844  8.7038  9.2024  9.7357 10.3467]
+== GPU TD tests (not slow) 17:10:23
+        mf_lda_nodf = self.mf_lda_nodf
+        td = mf_lda_nodf.TDA()
+        assert td.device == 'gpu'
+        td.singlet = False
+        td.lindep=1.0E-6
+        es = td.kernel(nstates=5)[0]
+        a, b = td.get_ab()
+        ref = diagonalize_tda(a, nroots=5)
+>       self.assertAlmostEqual(abs(es - ref).max(), 0, 8)
+E       AssertionError: np.float64(0.009193882875590642) != 0 within 8 places (np.float64(0.009193882875590642) difference)
+
+gpu4pyscf/tdscf/tests/test_tdrks.py:258: AssertionError
+=========================== short test summary info ============================
+FAILED gpu4pyscf/tdscf/tests/test_tdrks.py::KnownValues::test_tda_lda_triplet
+1 failed, 78 passed, 10 deselected in 258.74s (0:04:18)
+== done 17:14:42

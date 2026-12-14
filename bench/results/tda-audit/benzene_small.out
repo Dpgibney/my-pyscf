@@ -1,0 +1,27 @@
+sto-3g: 36 AOs, 315 excitations, guess 8 vectors, SCF+matrix 5.7 s
+   TDA full matrix (Eh): [0.2380001411 0.300898374  0.3330835375 0.3372200686 0.3372201068 0.3393447579 0.361038783  0.3610390327]
+   TDA   head 20  : lost none, converged True, 3.2 s
+   TDA   head None: lost none, converged True, 1.8 s
+   TDA   track None: lost none, converged True, 1.8 s
+   TDDFT full matrix (Eh): [0.2376432405 0.2861949869 0.3286641333 0.3286643159 0.3328639357 0.3370588001 0.3370588402 0.3391832327]
+   TDDFT head 20  : lost none, converged True, 9.3 s
+   TDDFT head None: lost none, converged True, 2.6 s
+   TDDFT track None: lost none, converged True, 2.6 s
+3-21g: 66 AOs, 945 excitations, guess 8 vectors, SCF+matrix 22.2 s
+   TDA full matrix (Eh): [0.2113251188 0.2533457127 0.2984668029 0.3021437931 0.3021438064 0.3026099009 0.3068527993 0.3068529647]
+   TDA   head 20  : lost none, converged True, 10.0 s
+   TDA   head None: lost none, converged True, 5.2 s
+   TDA   track None: lost none, converged True, 5.2 s
+   TDDFT full matrix (Eh): [0.2108092837 0.2432004019 0.2818926504 0.2818927682 0.2982722118 0.3018730983 0.3018731134 0.302343467 ]
+   TDDFT head 20  : lost none, converged True, 19.1 s
+   TDDFT head None: lost none, converged True, 8.1 s
+   TDDFT track None: lost none, converged True, 8.1 s
+6-31g: 66 AOs, 945 excitations, guess 10 vectors, SCF+matrix 22.6 s
+   TDA full matrix (Eh): [0.2082417936 0.2488266585 0.2937665775 0.2975511053 0.2975512163 0.2981702094 0.3017358078 0.3017359972]
+   TDA   head 20  : lost none, converged True, 10.7 s
+   TDA   head None: lost none, converged True, 6.7 s
+   TDA   track None: lost none, converged True, 6.4 s
+   TDDFT full matrix (Eh): [0.2077070131 0.2389404407 0.2774175087 0.2774176494 0.2935703782 0.2972744375 0.2972745507 0.297902374 ]
+   TDDFT head 20  : lost none, converged True, 18.2 s
+   TDDFT head None: lost [7.5489, 7.5489], converged True, 8.7 s
+   TDDFT track None: lost none, converged True, 10.2 s

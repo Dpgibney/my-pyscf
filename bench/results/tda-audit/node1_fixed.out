@@ -1,0 +1,43 @@
+== uks-tda water+ cc-pvdz b3lyp fixed grid 15:38:05
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water b3lyp/cc-pvdz   grids (99,590) fixed do_nlc 0 exclude_nlc True E_gs -75.9674346029 omega 0.0913794715 (gradient 2.5 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.05171709     0.05171714  -5.23e-08 |    -0.03204900    -0.03204899  -5.56e-09
+     H1y     0.04574330     0.04574343  -1.33e-07 |     0.08188106     0.08188120  -1.42e-07
+     H1z    -0.02586213    -0.02586215   2.19e-08 |     0.01631874     0.01631871   2.87e-08
+   uks-tda: max |exc analytic - FD| 1.42e-07 (28 s)
+== uks-tda water+ cc-pvdz wb97m-v fixed grid 15:38:34
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97m-v/cc-pvdz   grids (99,590) fixed do_nlc 1 exclude_nlc True E_gs -75.9391722402 omega 0.0897446999 (gradient 9.7 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.04873918     0.04873924  -5.73e-08 |    -0.03035982    -0.03035987   4.71e-08
+     H1y     0.04310174     0.04310187  -1.36e-07 |     0.08152754     0.08152767  -1.25e-07
+     H1z    -0.02437202    -0.02437205   2.41e-08 |     0.01534268     0.01534268  -3.37e-09
+   uks-tda: max |exc analytic - FD| 1.25e-07 (84 s)
+== uks-tda uks-rpa rks-tda formaldehyde def2-svp wb97m-v fixed grid 15:39:59
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda formaldehyde wb97m-v/def2-svp   grids (99,590) fixed do_nlc 1 exclude_nlc True E_gs -113.9723568601 omega 0.1345847721 (gradient 20.3 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.02890047     0.02889993   5.38e-07 |    -0.17111332    -0.17111400   6.76e-07
+     C0z    -0.03002692    -0.03002647  -4.48e-07 |     0.17204365     0.17204422  -5.74e-07
+     H2y    -0.01143353    -0.01143360   7.40e-08 |    -0.00536742    -0.00536752   9.92e-08
+     H2z     0.00056164     0.00056164   5.43e-09 |    -0.00046832    -0.00046828  -4.58e-08
+   uks-tda: max |exc analytic - FD| 6.76e-07 (588 s)
+== uks-rpa formaldehyde wb97m-v/def2-svp   grids (99,590) fixed do_nlc 1 exclude_nlc True E_gs -113.9723568601 omega 0.1318810155 (gradient 20.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.02890047     0.02889993   5.39e-07 |    -0.17264212    -0.17264281   6.83e-07
+     C0z    -0.03002692    -0.03002647  -4.48e-07 |     0.17251431     0.17251492  -6.05e-07
+     H2y    -0.01143353    -0.01143360   7.40e-08 |    -0.00545590    -0.00545600   9.15e-08
+     H2z     0.00056164     0.00056164   5.43e-09 |     0.00006064     0.00006067  -3.86e-08
+   uks-rpa: max |exc analytic - FD| 6.83e-07 (132 s)
+== rks-tda formaldehyde wb97m-v/def2-svp   grids (99,590) fixed do_nlc 1 exclude_nlc True E_gs -114.3680239202 omega 0.1475598816 (gradient 15.5 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.01175308     0.01175255   5.24e-07 |    -0.11041661    -0.11041712   5.08e-07
+     C0z    -0.01670968    -0.01670921  -4.69e-07 |     0.11316769     0.11316809  -3.94e-07
+     H2y    -0.00224132    -0.00224141   9.19e-08 |    -0.00023664    -0.00023674   9.56e-08
+     H2z     0.00247672     0.00247673  -1.09e-08 |    -0.00137753    -0.00137752  -9.05e-09
+   rks-tda: max |exc analytic - FD| 5.08e-07 (130 s)
+== the VV10 tests 15:54:10
+.....                                                                    [100%]
+5 passed in 305.86s (0:05:05)
+== node1 fixed done 15:59:16

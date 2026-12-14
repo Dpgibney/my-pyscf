@@ -1,0 +1,33 @@
+== uks-tda water+ cc-pvdz wb97x-v 15:22:53
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97x-v/cc-pvdz   do_nlc 1 exclude_nlc True E_gs -75.9402864849 omega 0.0877585783 (gradient 8.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.05067896     0.05067603   2.93e-06 |    -0.03292802    -0.03266266  -2.65e-04
+     H1y     0.04431881     0.04431891  -9.66e-08 |     0.08177263     0.08177264  -1.45e-08
+     H1z    -0.02533791    -0.02533801   9.41e-08 |     0.01633151     0.01633134   1.68e-07
+   uks-tda: max |exc analytic - FD| 2.65e-04 (50 s)
+== uks-tda water+ cc-pvdz tpss 15:23:44
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water tpss/cc-pvdz   do_nlc 0 exclude_nlc True E_gs -75.9770409142 omega 0.1119496029 (gradient 2.7 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.05879148     0.05878936   2.12e-06 |    -0.02736281    -0.02713771  -2.25e-04
+     H1y     0.04946760     0.04946162   5.97e-06 |     0.08414986     0.08412744   2.24e-05
+     H1z    -0.02938926    -0.02939468   5.41e-06 |     0.01359003     0.01356889   2.11e-05
+   uks-tda: max |exc analytic - FD| 2.25e-04 (51 s)
+== uks-tda water+ cc-pvdz b3lyp 15:24:36
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water b3lyp/cc-pvdz   do_nlc 0 exclude_nlc True E_gs -75.9674346029 omega 0.0913794715 (gradient 2.5 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.05171709     0.05172432  -7.23e-06 |    -0.03204900    -0.03263748   5.88e-04
+     H1y     0.04574330     0.04574346  -1.61e-07 |     0.08188106     0.08188118  -1.16e-07
+     H1z    -0.02586213    -0.02586216   2.98e-08 |     0.01631874     0.01631875  -6.62e-09
+   uks-tda: max |exc analytic - FD| 5.88e-04 (28 s)
+== uks-tda water+ cc-pvdz r2scan 15:25:05
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water r2scan/cc-pvdz   do_nlc 0 exclude_nlc True E_gs -75.9331866355 omega 0.1276402596 (gradient 2.0 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.05048807     0.05035650   1.32e-04 |            nan    -0.03277788        nan
+     H1y     0.04353710     0.04353907  -1.97e-06 |            nan     0.07994384        nan
+     H1z    -0.02517757    -0.02517824   6.77e-07 |            nan     0.01638896        nan
+   uks-tda: max |exc analytic - FD| 0.00e+00 (21 s)
+== node1 water2 done 15:25:27

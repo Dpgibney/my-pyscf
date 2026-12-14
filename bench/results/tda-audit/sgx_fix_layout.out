@@ -1,0 +1,5 @@
+RKS TDA: 10 get_k_only calls, not C-contiguous at nset [5]; converged True
+RKS TDDFT: 14 get_k_only calls, not C-contiguous at nset [3, 4, 5]; converged True
+UKS TDA: 8 get_k_only calls, not C-contiguous at nset none; converged True
+UKS TDDFT: 15 get_k_only calls, not C-contiguous at nset none; converged True
+guard: peak RSS about 0 GB

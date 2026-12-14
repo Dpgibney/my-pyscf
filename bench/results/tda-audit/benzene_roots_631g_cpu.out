@@ -1,0 +1,7 @@
+benzene B3LYP/6-31g: 66 AOs, 945 excitations; guess for 8 states: 10 vectors; solver PySCF
+TDA full matrix (eV): [5.6665 6.7709 7.9938 8.0968 8.0968 8.1136 8.2106 8.2107]
+   block 20  : lost none, converged True, 7 calls, 120 vectors, 10.7 s
+   block None: lost none, converged True, 9 calls, 72 vectors, 6.8 s
+TDDFT full matrix (eV): [5.652  6.5019 7.5489 7.5489 7.9885 8.0892 8.0893 8.1063]
+   block 20  : lost none, converged True, 12 calls, 206 vectors, 18.3 s
+   block None: lost [7.5489, 7.5489], converged True, 13 calls, 92 vectors, 8.7 s

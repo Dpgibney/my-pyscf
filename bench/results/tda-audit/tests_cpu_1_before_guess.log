@@ -1,0 +1,133 @@
+..........sss.......sss........F..........F..........F...F....F......... [ 27%]
+...F................................s..F.............s.................. [ 55%]
+...........ssss..........................................s.............. [ 82%]
+.............................................                            [100%]
+=================================== FAILURES ===================================
+_____________________ KnownValues.test_symmetry_init_guess _____________________
+
+self = <pyscf.tdscf.test.test_tdrhf.KnownValues testMethod=test_symmetry_init_guess>
+
+    def test_symmetry_init_guess(self):
+        mol = gto.M(atom='N 0 0 0; N 0 0 1.2', basis='631g', symmetry='D2h')
+        mf = mol.RHF.run()
+        td = mf.TDA().run(nstates=1)
+        self.assertAlmostEqual(td.e[0], 0.22349707455528, 7)
+        mo_coeff = mf.mo_coeff
+        mo_occ = mf.mo_occ
+        orbsym = tdscf.rhf.hf_symm.get_orbsym(mol, mo_coeff)
+        x_sym = tdscf.rhf.symm.direct_prod(orbsym[mo_occ==2], orbsym[mo_occ==0], mol.groupname)
+        wfnsym = tdscf.rhf._analyze_wfnsym(td, x_sym, td.xy[0][0])
+        self.assertEqual(wfnsym, 'Au')
+    
+        mol = gto.M(atom='N 0 0 0; N 0 0 1.2', basis='631g', symmetry=True)
+        mf = mol.RHF.run()
+        td = mf.TDA().run(nstates=1, singlet=False)
+>       self.assertAlmostEqual(td.e[0], 0.14147328219131602, 7)
+E       AssertionError: np.float64(0.18482405271117808) != 0.14147328219131602 within 7 places (np.float64(0.04335077051986205) difference)
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrhf.py:91: AssertionError
+----------------------------- Captured stdout call -----------------------------
+converged SCF energy = -108.835774209929
+Excitation energies (eV)
+[6.08166519]
+converged SCF energy = -108.835774209929
+Excitation energies (eV)
+[5.02931864]
+_________________________ KnownValues.test_custom_rsh __________________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_custom_rsh>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_custom_rsh(self):
+        mol = gto.M(atom='H 0 0 0.6; H 0 0 0', basis = "6-31g")
+        mf = dft.RKS(mol)
+>       mf._numint.libxc = dft.xcfun
+                           ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:555: AttributeError
+_______________________ KnownValues.test_tda_b3lyp_xcfun _______________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tda_b3lyp_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tda_b3lyp_xcfun(self):
+>       with lib.temporary_env(dft.numint.NumInt, libxc=dft.xcfun):
+                                                        ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:165: AttributeError
+________________________ KnownValues.test_tda_lda_xcfun ________________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tda_lda_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tda_lda_xcfun(self):
+        mf = dft.RKS(mol)
+        mf.xc = 'lda,vwn'
+        mf.grids.prune = None
+>       mf._numint.libxc = dft.xcfun
+                           ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:175: AttributeError
+______________________ KnownValues.test_tddft_b3lyp_xcfun ______________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tddft_b3lyp_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tddft_b3lyp_xcfun(self):
+>       with lib.temporary_env(dft.numint.NumInt, libxc=dft.xcfun):
+                                                        ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:157: AttributeError
+_____________________ KnownValues.test_symmetry_init_guess _____________________
+
+self = <pyscf.tdscf.test.test_tduhf.KnownValues testMethod=test_symmetry_init_guess>
+
+    def test_symmetry_init_guess(self):
+        mol = gto.M(atom='N 0 0 0; N 0 0 1.2', basis='631g', symmetry=True, verbose=0)
+        mf = mol.UHF.run()
+        td = mf.TDA().run(nstates=1)
+>       self.assertAlmostEqual(td.e[0], 0.14147328219131602, 7)
+E       AssertionError: np.float64(0.18482406314315164) != 0.14147328219131602 within 7 places (np.float64(0.043350780951835616) difference)
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tduhf.py:82: AssertionError
+______________________ KnownValues.test_tda_singlet_mgga _______________________
+
+self = <pyscf.grad.test.test_tdrks_grad.KnownValues testMethod=test_tda_singlet_mgga>
+
+    def test_tda_singlet_mgga(self):
+        mf = dft.RKS(mol)
+        mf.xc = 'm06l'
+        mf.conv_tol = 1e-14
+        mf.kernel()
+        td = mf.TDA().run(nstates=nstates)
+        tdg = td.Gradients()
+        g1 = tdg.kernel(state=3)
+>       self.assertAlmostEqual(g1[0,2], -0.1461843283, 6)
+E       AssertionError: np.float64(-0.14618356696155654) != -0.1461843283 within 6 places (np.float64(7.613384434557169e-07) difference)
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tdrks_grad.py:183: AssertionError
+============================= slowest 10 durations =============================
+6.44s call     pyscf/tdscf/test/test_tdrks_vv10.py::KnownValues::test_wb97xv_tda
+6.42s call     pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tddft_vv10
+6.28s call     pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tda_vv10
+5.01s call     pyscf/sgx/test/test_sgx.py::KnownValues::test_rijcosx_energy_k_only
+2.82s call     pyscf/sgx/test/test_sgx_jk.py::PJunctionScreening::test_pjs
+2.75s call     pyscf/solvent/test/test_pcm_tdscf.py::KnownValues::test_lowrank_xc_response
+2.48s call     pyscf/tdscf/test/test_tdrks_vv10.py::KnownValues::test_wb97xv_tda_triplet
+2.22s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tda_triplet_vv10
+2.10s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tddft_vv10
+2.05s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tda_singlet_vv10
+=========================== short test summary info ============================
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrhf.py::KnownValues::test_symmetry_init_guess
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tduhf.py::KnownValues::test_symmetry_init_guess
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tda_singlet_mgga
+7 failed, 241 passed, 13 skipped, 6 deselected in 120.23s (0:02:00)
+guard: peak RSS about 1 GB

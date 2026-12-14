@@ -1,0 +1,25 @@
+== uks-tda water+ cc-pvdz nonlc grids 75,302 15:25:29
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97m-v/cc-pvdz VV10 off (mf.nlc = False)  grids (75,302) do_nlc False exclude_nlc True E_gs -75.9783013492 omega 0.0898610626 (gradient 3.8 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.04846932     0.04847291  -3.59e-06 |    -0.03114159    -0.03100264  -1.39e-04
+     H1y     0.04292499     0.04292494   4.98e-08 |     0.08135167     0.08135452  -2.85e-06
+     H1z    -0.02423873    -0.02423645  -2.28e-06 |     0.01549336     0.01550132  -7.96e-06
+   uks-tda: max |exc analytic - FD| 1.39e-04 (56 s)
+== uks-tda water+ cc-pvdz nonlc grids 150,974 15:26:27
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97m-v/cc-pvdz VV10 off (mf.nlc = False)  grids (150,974) do_nlc False exclude_nlc True E_gs -75.9783012758 omega 0.0898730125 (gradient 8.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.04847005     0.04847286  -2.81e-06 |    -0.03074452    -0.03099160   2.47e-04
+     H1y     0.04292493     0.04292598  -1.05e-06 |     0.08135419     0.08135681  -2.62e-06
+     H1z    -0.02423724    -0.02423643  -8.18e-07 |     0.01549289     0.01549581  -2.92e-06
+   uks-tda: max |exc analytic - FD| 2.47e-04 (118 s)
+== uks-tda water+ cc-pvdz nonlc grids 250,1202 15:28:25
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+== uks-tda water wb97m-v/cc-pvdz VV10 off (mf.nlc = False)  grids (250,1202) do_nlc False exclude_nlc True E_gs -75.9783012954 omega 0.0898735571 (gradient 12.9 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O0z     0.04847106     0.04847285  -1.79e-06 |    -0.03081457    -0.03098911   1.75e-04
+     H1y     0.04292504     0.04292591  -8.67e-07 |     0.08135396     0.08135675  -2.80e-06
+     H1z    -0.02423716    -0.02423642  -7.43e-07 |     0.01549140     0.01549456  -3.16e-06
+   uks-tda: max |exc analytic - FD| 1.75e-04 (193 s)
+== node1 water3 done 15:31:39

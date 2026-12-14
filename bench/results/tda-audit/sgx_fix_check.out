@@ -1,0 +1,4 @@
+nao 48 dms C-contiguous False
+after: max |vk - vk(C copy)| 0.0
+RIJCOSX TDA (block = nstates): converged True e (eV) [7.23386 7.38181 9.17378 9.17394 9.54711]
+guard: peak RSS about 0 GB

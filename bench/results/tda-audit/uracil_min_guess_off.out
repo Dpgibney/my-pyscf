@@ -1,0 +1,16 @@
+output file: /dev/null
+output file: /dev/null
+======================================================================
+FAIL: test_min_guess (test_tdrhf.KnownValues.test_min_guess)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrhf.py", line 97, in test_min_guess
+    self.assertAlmostEqual(e[0], 0.2134660036, 6)
+AssertionError: np.float64(0.23317438904347357) != 0.2134660036 within 6 places (np.float64(0.01970838544347356) difference)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.206s
+
+FAILED (failures=1)
+failures with min_guess = 1: 1
+guard: peak RSS about 0 GB

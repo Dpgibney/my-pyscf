@@ -1,0 +1,8 @@
+triplet: complex roots [-0.+0.143678j]; lowest real positive [0.09208  0.09208  0.184026]
+   TDHF nstates 1: IndexError: index 3 is out of bounds for axis 0 with size 3
+   TDHF nstates 3: IndexError: index 3 is out of bounds for axis 0 with size 3
+singlet: complex roots []; lowest real positive [0.184026 0.231362 0.231362]
+   TDHF nstates 1: [0.184026]
+   TDHF nstates 3: [0.184026 0.231362 0.231362]
+1.098 A triplet: complex roots 0
+   TDHF nstates 3: [0.096646 0.214855 0.214855]

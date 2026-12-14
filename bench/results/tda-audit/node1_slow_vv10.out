@@ -1,0 +1,4 @@
+gpu4pyscf/grad/tests/test_tduks_grad.py:249: AssertionError
+=========================== short test summary info ============================
+FAILED gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grad_wb97mv_tddft_spinconserving_numerical
+1 failed, 4 passed, 14 deselected in 169.36s (0:02:49)

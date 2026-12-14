@@ -1,0 +1,10 @@
+head, block 20                 conv_tol 1e-05: g[H,z] -0.1461845526 (ref -0.1461843283, diff -2.24e-07)  e3 0.6041697839
+head, block 20                 conv_tol 1e-09: g[H,z] -0.1461843532 (ref -0.1461843283, diff -2.49e-08)  e3 0.6041697839
+head, block None               conv_tol 1e-05: g[H,z] -0.1461835666 (ref -0.1461843283, diff +7.62e-07)  e3 0.6041697839
+head, block None               conv_tol 1e-09: g[H,z] -0.1461843583 (ref -0.1461843283, diff -3.00e-08)  e3 0.6041697839
+fix, block None                conv_tol 1e-05: g[H,z] -0.1461835666 (ref -0.1461843283, diff +7.62e-07)  e3 0.6041697839
+fix, block None                conv_tol 1e-09: g[H,z] -0.1461843532 (ref -0.1461843283, diff -2.49e-08)  e3 0.6041697839
+fix, block 20                  conv_tol 1e-05: g[H,z] -0.1461845526 (ref -0.1461843283, diff -2.24e-07)  e3 0.6041697839
+fix, block 20                  conv_tol 1e-09: g[H,z] -0.1461843532 (ref -0.1461843283, diff -2.49e-08)  e3 0.6041697839
+fix + whole guess first, None  conv_tol 1e-05: g[H,z] -0.1461835666 (ref -0.1461843283, diff +7.62e-07)  e3 0.6041697839
+fix + whole guess first, None  conv_tol 1e-09: g[H,z] -0.1461843532 (ref -0.1461843283, diff -2.49e-08)  e3 0.6041697839

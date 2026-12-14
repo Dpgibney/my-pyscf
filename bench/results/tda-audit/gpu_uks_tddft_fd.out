@@ -1,0 +1,12 @@
+before conv_tol 1e-07: converged [False, False, False] exc (Eh) [0.0875071  0.23465236 0.48899666]
+   atom 0 z: analytic -0.030592208 FD -0.030592267 diff 5.92e-08
+   atom 1 y: analytic 0.080897632 FD 0.080897762 diff -1.30e-07
+before conv_tol 1e-09: converged [False, False, False] exc (Eh) [0.0875071  0.23465236 0.48899666]
+   atom 0 z: analytic -0.030592208 FD -0.030592267 diff 5.92e-08
+   atom 1 y: analytic 0.080897632 FD 0.080897762 diff -1.30e-07
+after conv_tol 1e-07: converged [True, True, True] exc (Eh) [0.0875071  0.23465236 0.48899666]
+   atom 0 z: analytic -0.030592215 FD -0.030593683 diff 1.47e-06
+   atom 1 y: analytic 0.080897641 FD 0.080897763 diff -1.22e-07
+after conv_tol 1e-09: converged [True, True, True] exc (Eh) [0.0875071  0.23465236 0.48899666]
+   atom 0 z: analytic -0.030592216 FD -0.030592268 diff 5.23e-08
+   atom 1 y: analytic 0.080897641 FD 0.080897725 diff -8.41e-08

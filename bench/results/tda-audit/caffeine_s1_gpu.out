@@ -1,0 +1,12 @@
+== --gpu --blocks 20,none --guess 1,5 20:14:12
+caffeine wb97m-v/def2-svp: 246 AOs, 51 occupied; SCF -679.5842696755; solver GPU4PySCF; MO parities within 2e-13 of +-1
+  orbitals (eV, irrep): HOMO-2 -9.675 A'', HOMO-1 -9.476 A', HOMO -8.691 A'', LUMO 0.905 A'', LUMO+1 2.825 A'
+  reference, 6 roots at block 20 from a guess of 6 vectors (14 calls, 244 vectors, 385.5 s, converged True):
+    4.9616 A'' (-1.000), 5.3559 A' (+1.000), 6.0159 A' (+1.000), 6.1335 A'' (-1.000), 6.2149 A'' (-1.000), 6.5658 A'' (-1.000)
+  block 20   guess 1 (1 vectors: A'): 5.3559 eV A' (+1.000) NOT S1 (S1 4.9616); converged True, 11 calls, 132 vectors, 211.8 s
+  block 20   guess 5 (5 vectors: A'' A' A' A'' A'): 4.9616 eV A'' (-1.000) S1; converged True, 9 calls, 140 vectors, 220.8 s
+  block none guess 1 (1 vectors: A'): 5.3559 eV A' (+1.000) NOT S1 (S1 4.9616); converged True, 16 calls, 16 vectors, 48.4 s
+  block none guess 5 (5 vectors: A'' A' A' A'' A'): 4.9616 eV A'' (-1.000) S1; converged True, 11 calls, 55 vectors, 96.2 s
+== --gpu --solver gpu_lr_eig_before_fix.py --blocks none,20 --guess 1 20:34:41
+caffeine wb97m-v/def2-svp: 246 AOs, 51 occupied; SCF -679.5842696755; solver gpu_lr_eig_before_fix.py; MO parities within 2e-13 of +-1
+  orbitals (eV, irrep): HOMO-2 -9.675 A'', HOMO-1 -9.476 A', HOMO -8.691 A'', LUMO 0.905 A'', LUMO+1 2.825 A'

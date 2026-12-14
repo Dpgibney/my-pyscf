@@ -1,0 +1,13 @@
+full matrix TDA (eV) [5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942]
+full matrix RPA (eV) [5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707]
+GPU SCF -232.0838599746475 CPU SCF -232.08385997464256
+gpu_old_None TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  6 calls 50 vectors 8.0 s  missed none
+gpu_old_None TDDFT 5.5247 6.2697 7.5857 7.5857 7.7669 7.8707 7.8707 7.8815  converged True  6 calls 48 vectors 6.6 s  missed [7.3325, 7.3325]
+gpu_old_20 TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  6 calls 100 vectors 13.0 s  missed none
+gpu_old_20 TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  7 calls 109 vectors 14.0 s  missed none
+gpu_fix_None TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  6 calls 50 vectors 7.0 s  missed none
+gpu_fix_None TDDFT 5.5247 6.2697 7.5857 7.5857 7.7669 7.8707 7.8707 7.8815  converged True  6 calls 48 vectors 6.7 s  missed [7.3325, 7.3325]
+gpu_fix_20 TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  6 calls 100 vectors 13.1 s  missed none
+gpu_fix_20 TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  7 calls 109 vectors 14.0 s  missed none
+gpu_track_None TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  6 calls 60 vectors 8.2 s  missed none
+gpu_track_None TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  7 calls 60 vectors 8.3 s  missed none

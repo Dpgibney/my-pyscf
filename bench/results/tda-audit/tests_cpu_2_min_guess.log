@@ -1,0 +1,88 @@
+..........sss.......sss...................F..........F...F....F......... [ 27%]
+.....................................s................s................. [ 54%]
+............ssss..........................................s............. [ 82%]
+.....................F........................                           [100%]
+=================================== FAILURES ===================================
+_________________________ KnownValues.test_custom_rsh __________________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_custom_rsh>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_custom_rsh(self):
+        mol = gto.M(atom='H 0 0 0.6; H 0 0 0', basis = "6-31g")
+        mf = dft.RKS(mol)
+>       mf._numint.libxc = dft.xcfun
+                           ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:555: AttributeError
+_______________________ KnownValues.test_tda_b3lyp_xcfun _______________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tda_b3lyp_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tda_b3lyp_xcfun(self):
+>       with lib.temporary_env(dft.numint.NumInt, libxc=dft.xcfun):
+                                                        ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:165: AttributeError
+________________________ KnownValues.test_tda_lda_xcfun ________________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tda_lda_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tda_lda_xcfun(self):
+        mf = dft.RKS(mol)
+        mf.xc = 'lda,vwn'
+        mf.grids.prune = None
+>       mf._numint.libxc = dft.xcfun
+                           ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:175: AttributeError
+______________________ KnownValues.test_tddft_b3lyp_xcfun ______________________
+
+self = <pyscf.tdscf.test.test_tdrks.KnownValues testMethod=test_tddft_b3lyp_xcfun>
+
+    @unittest.skipIf(has_xcfun, "xcfun library not found.")
+    def test_tddft_b3lyp_xcfun(self):
+>       with lib.temporary_env(dft.numint.NumInt, libxc=dft.xcfun):
+                                                        ^^^^^^^^^
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py:157: AttributeError
+____________________________ DiamondPBE0.test_tdhf _____________________________
+
+self = <pyscf.pbc.tdscf.test.test_uks.DiamondPBE0 testMethod=test_tdhf>
+
+    def test_tdhf(self):
+        # nstates=6 is required to derive the lowest state
+        ref = [4.6851639, 4.79043398, 4.79043398]
+>       td = self.kernel('TDDFT', ref[1:3])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/pbc/tdscf/test/test_uks.py:241: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/pbc/tdscf/test/test_uks.py:227: in kernel
+    self.assertAlmostEqual(abs(td.e[:self.nstates_test] * unitev  - ref).max(), 0, 5)
+E   AssertionError: np.float64(0.10508681768968486) != 0 within 5 places (np.float64(0.10508681768968486) difference)
+============================= slowest 10 durations =============================
+6.69s call     pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tddft_vv10
+6.23s call     pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tda_vv10
+5.03s call     pyscf/tdscf/test/test_tdrks_vv10.py::KnownValues::test_wb97xv_tda
+4.81s call     pyscf/sgx/test/test_sgx.py::KnownValues::test_rijcosx_energy_k_only
+3.78s call     pyscf/solvent/test/test_pcm_tdscf.py::KnownValues::test_lowrank_xc_response
+2.69s call     pyscf/sgx/test/test_sgx_jk.py::PJunctionScreening::test_pjs
+2.21s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tda_triplet_vv10
+2.16s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tddft_vv10
+2.13s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_tda_singlet_vv10
+1.88s call     pyscf/grad/test/test_tdrks_grad.py::KnownValues::test_vv10_kernel_not_implemented
+=========================== short test summary info ============================
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/pbc/tdscf/test/test_uks.py::DiamondPBE0::test_tdhf
+5 failed, 244 passed, 13 skipped, 6 deselected in 116.88s (0:01:56)
+guard: peak RSS about 2 GB

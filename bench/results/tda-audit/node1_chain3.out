@@ -1,0 +1,63 @@
+== caffeine one state, the GPU solver before this work 21:08:22
+caffeine wb97m-v/def2-svp: 246 AOs, 51 occupied; SCF -679.5842696755; solver gpu_lr_eig_before_fix.py; MO parities within 1e-13 of +-1
+  orbitals (eV, irrep): HOMO-2 -9.675 A'', HOMO-1 -9.476 A', HOMO -8.691 A'', LUMO 0.905 A'', LUMO+1 2.825 A'
+  reference, 6 roots at block 20 from a guess of 6 vectors (11 calls, 184 vectors, 290.7 s, converged True):
+    4.9616 A'' (-1.000), 5.3559 A' (+1.000), 6.0159 A' (+1.000), 6.1335 A'' (-1.000), 6.2149 A'' (-1.000), 6.5658 A'' (-1.000)
+  block none guess 1 (1 vectors: A'): 5.3559 eV A' (+1.000) NOT S1 (S1 4.9616); converged True, 16 calls, 16 vectors, 48.5 s
+  block 20   guess 1 (1 vectors: A'): 5.3559 eV A' (+1.000) NOT S1 (S1 4.9616); converged True, 11 calls, 132 vectors, 211.7 s
+== min_guess into the perf tree 21:22:01
+821ed4726858e8a40ded3cfd0b7673f3  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/tdscf/rhf.py
+1f6d3960046170fe22e3218b7dc3b2ad  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/tdscf/uhf.py
+9ac1c58b59022d6800b0bdaea7b61773  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/tdscf/rks.py
+afd2d101bbdb1ff354eb8be078ac2274  /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/tdscf/uks.py
+== GPU TD tests (not slow) 21:22:01
+........................................................................ [ 90%]
+........                                                                 [100%]
+80 passed, 10 deselected in 261.99s (0:04:21)
+== caffeine one state, the kernel's own guess (min_guess) 21:26:24
+caffeine wb97m-v/def2-svp: 246 AOs, 51 occupied; SCF -679.5842696755; solver GPU4PySCF; MO parities within 2e-13 of +-1
+  orbitals (eV, irrep): HOMO-2 -9.675 A'', HOMO-1 -9.476 A', HOMO -8.691 A'', LUMO 0.905 A'', LUMO+1 2.825 A'
+  reference, 6 roots at block 20 from a guess of 6 vectors (14 calls, 244 vectors, 386.9 s, converged True):
+    4.9616 A'' (-1.000), 5.3559 A' (+1.000), 6.0159 A' (+1.000), 6.1335 A'' (-1.000), 6.2149 A'' (-1.000), 6.5658 A'' (-1.000)
+  block none guess default (5 vectors: A'' A' A' A'' A'): 4.9616 eV A'' (-1.000) S1; converged True, 11 calls, 55 vectors, 96.9 s
+== CPU scan: small planar molecules (stock PySCF 2.14) 21:38:56
+== lr_track, block = nstates, guesses 1 3 5 21:38:56
+uracil b3lyp/631g: 80 AOs, SCF 3.3 s; HOMO-2..LUMO+1: -7.76A'' -7.00A' -6.84A'' -1.49A'' 0.16A''
+  ref: 4.1948 A'', 5.2885 A', 5.3968 A'', 5.8036 A'
+  block none guess 1 (1: A'): 5.2885 A' NOT S1, 2.5 s
+  block none guess 3 (3: A' A'' A'): 4.1948 A'' S1, 3.1 s
+  block none guess 5 (5: A'' A' A'' A' A'): 4.1948 A'' S1, 4.1 s
+uracil hf/631g: 80 AOs, SCF 0.2 s; HOMO-2..LUMO+1: -11.94A' -11.56A'' -9.78A'' 2.21A'' 4.52A''
+  ref: 5.8087 A'', 6.3450 A', 7.0342 A'', 8.4223 A'
+  block none guess 1 (1: A'): 6.3450 A' NOT S1, 0.1 s
+  block none guess 3 (3: A'' A' A'): 5.8087 A'' S1, 0.1 s
+  block none guess 5 (5: A'' A' A' A' A''): 5.8087 A'' S1, 0.2 s
+uracil b3lyp/sto-3g: 44 AOs, SCF 1.9 s; HOMO-2..LUMO+1: -4.38A' -4.08A'' -3.38A' 1.54A'' 3.42A''
+  ref: 3.5326 A'', 4.8401 A'', 5.4940 A'', 5.5186 A'
+  block none guess 1 (1: A''): 3.5326 A'' S1, 0.7 s
+  block none guess 3 (3: A'' A' A''): 3.5326 A'' S1, 1.0 s
+  block none guess 5 (5: A' A'' A' A'' A''): 3.5326 A'' S1, 1.5 s
+caffeine b3lyp/631g: 146 AOs, SCF 13.7 s; HOMO-2..LUMO+1: -7.06A'' -6.63A' -6.32A'' -1.27A'' 0.49A'
+  ref: 4.1790 A'', 4.7553 A', 5.3625 A', 5.4873 A''
+  block none guess 1 (1: A'): 4.7553 A' NOT S1, 10.0 s
+  block none guess 3 (3: A' A'' A'): 4.1790 A'' S1, 13.3 s
+  block none guess 5 (5: A'' A' A' A'' A'): 4.1790 A'' S1, 20.8 s
+== stock 2.14 solver, blocks 20 and none, guess 1 21:42:42
+uracil b3lyp/631g: 80 AOs, SCF 3.3 s; HOMO-2..LUMO+1: -7.76A'' -7.00A' -6.84A'' -1.49A'' 0.16A''
+  ref: 4.1948 A'', 5.2885 A', 5.3968 A'', 5.8036 A'
+  block 20 guess 1 (1: A'): 5.2885 A' NOT S1, 9.0 s
+  block none guess 1 (1: A'): 5.2885 A' NOT S1, 2.5 s
+uracil hf/631g: 80 AOs, SCF 0.2 s; HOMO-2..LUMO+1: -11.94A' -11.56A'' -9.78A'' 2.21A'' 4.52A''
+  ref: 5.8087 A'', 6.3450 A', 7.0342 A'', 8.4223 A'
+  block 20 guess 1 (1: A'): 6.3450 A' NOT S1, 0.3 s
+  block none guess 1 (1: A'): 6.3450 A' NOT S1, 0.1 s
+uracil b3lyp/sto-3g: 44 AOs, SCF 1.9 s; HOMO-2..LUMO+1: -4.38A' -4.08A'' -3.38A' 1.54A'' 3.42A''
+  ref: 3.5326 A'', 4.8401 A'', 5.4940 A'', 5.5186 A'
+  block 20 guess 1 (1: A''): 3.5326 A'' S1, 1.8 s
+  block none guess 1 (1: A''): 3.5326 A'' S1, 0.7 s
+caffeine b3lyp/631g: 146 AOs, SCF 13.7 s; HOMO-2..LUMO+1: -7.06A'' -6.63A' -6.32A'' -1.27A'' 0.49A'
+  ref: 4.1790 A'', 4.7553 A', 5.3625 A', 5.4873 A''
+  block 20 guess 1 (1: A'): 4.7553 A' NOT S1, 42.2 s
+  block none guess 1 (1: A'): 4.7553 A' NOT S1, 10.0 s
+== node1 guess done 21:52:54
+== node1 chain3 done 21:52:54

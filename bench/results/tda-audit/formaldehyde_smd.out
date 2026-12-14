@@ -1,0 +1,296 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+#INFO: **** input file is /tmp/claude-1000/s/856175730883/scratchpad/tda/tda_audit.py ****
+"""TDA audit at wB97M-V/def2-TZVPD: one SCF, then TDA variants, with the time of every term of each
+response call (J+K, long-range K, XC dm path, XC factored path, VV10, solvent) and the Davidson calls.
+
+run.sh 10 12000 tda_audit.py MOL [--basis B] [--nstates N] [--smd] [--variants v1,v2,...] [--two-level]
+variants: base (exclude_nlc), nlc (VV10 in the kernel), fix (solvated: vind_lowrank forwarded),
+          fixnlc, triplet, sg2 (XC kernel on second_grids level 2)
+"""
+import argparse
+import sys
+import time
+
+import numpy as np
+import pyscf
+from pyscf import dft, gto, lib, scf
+from pyscf.dft import numint
+from pyscf.lib import logger
+
+print('pyscf from', pyscf.__file__, flush=True)
+sys.path.insert(0, '/home/danny/Chemistry/my-pyscf/bench')
+from molecules import CAFFEINE  # noqa: E402
+
+GEOMS = {
+    'formaldehyde': 'C 0 0 0; O 0 0 1.205; H 0 0.943 -0.588; H 0 -0.943 -0.588',
+    'caffeine': CAFFEINE,
+}
+
+p = argparse.ArgumentParser()
+p.add_argument('mol')
+p.add_argument('--basis', default='def2-tzvpd')
+p.add_argument('--nstates', type=int, default=5)
+p.add_argument('--smd', action='store_true')
+p.add_argument('--variants', default='base')
+p.add_argument('--two-level', action='store_true')
+p.add_argument('--conv-tol', type=float, default=1e-10)
+p.add_argument('--space-inc', default=None)
+p.add_argument('--chk', default=None)
+args = p.parse_args()
+
+atom = GEOMS.get(args.mol, args.mol)
+mol = gto.M(atom=atom, basis=args.basis, verbose=4, output=None)
+mol.verbose = 0
+print(f'{args.mol}: natm {mol.natm} nao {mol.nao} nelec {mol.nelectron}', flush=True)
+
+# ---- timers ------------------------------------------------------------------------------------
+T = {}
+N = {}
+def add(key, dt, n=1):
+    T[key] = T.get(key, 0.) + dt
+    N[key] = N.get(key, 0) + n
+
+def ndm(dm, nao):
+    dm = np.asarray(dm)
+    return 1 if dm.ndim == 2 else dm.size // nao**2
+
+orig_get_jk = scf.hf.RHF.get_jk
+def get_jk(self, mol=None, dm=None, hermi=1, with_j=True, with_k=True, omega=None):
+    t0 = time.perf_counter()
+    out = orig_get_jk(self, mol, dm, hermi, with_j, with_k, omega)
+    what = ('J' if with_j else '') + ('K' if with_k else '') + ('' if not omega else f'(w={omega:g})')
+    add('jk ' + what, time.perf_counter() - t0, ndm(dm, self.mol.nao))
+    return out
+scf.hf.RHF.get_jk = get_jk
+
+orig_st = numint.NumInt.nr_rks_fxc_st
+def nr_rks_fxc_st(self, mol, grids, xc_code, dm0, dms_alpha, *a, **k):
+    t0 = time.perf_counter()
+    out = orig_st(self, mol, grids, xc_code, dm0, dms_alpha, *a, **k)
+    add('xc dm path', time.perf_counter() - t0, ndm(dms_alpha, mol.nao))
+    return out
+numint.NumInt.nr_rks_fxc_st = nr_rks_fxc_st
+
+orig_mo = numint._FusedXC.rks_fxc_mo
+def rks_fxc_mo(self, ni, xctype, fxc, A, *a, **k):
+    t0 = time.perf_counter()
+    out = orig_mo(self, ni, xctype, fxc, A, *a, **k)
+    add('xc factored', time.perf_counter() - t0, len(A))
+    return out
+numint._FusedXC.rks_fxc_mo = rks_fxc_mo
+
+from pyscf.hessian import rks as hess_rks  # noqa: E402
+orig_nlc = hess_rks.get_vnlc_resp1
+def get_vnlc_resp1(mf, mol, dm0, dm1s, *a, **k):
+    t0 = time.perf_counter()
+    out = orig_nlc(mf, mol, dm0, dm1s, *a, **k)
+    add('vv10', time.perf_counter() - t0, ndm(dm1s, mol.nao))
+    return out
+hess_rks.get_vnlc_resp1 = get_vnlc_resp1
+
+orig_kernel = numint.NumInt.cache_xc_kernel
+def cache_xc_kernel(self, *a, **k):
+    t0 = time.perf_counter()
+    out = orig_kernel(self, *a, **k)
+    add('xc kernel setup', time.perf_counter() - t0)
+    return out
+numint.NumInt.cache_xc_kernel = cache_xc_kernel
+
+from pyscf.solvent import pcm, _attach_solvent  # noqa: E402
+orig_bx = pcm.PCM._B_dot_x
+def _B_dot_x(self, dms):
+    t0 = time.perf_counter()
+    out = orig_bx(self, dms)
+    add('solvent B.x', time.perf_counter() - t0, ndm(dms, dms.shape[-1]))
+    return out
+pcm.PCM._B_dot_x = _B_dot_x
+
+# the candidate fix: TDSCFWithSolvent.gen_response forwarding the gas-phase vind_lowrank
+orig_td_gen_response = _attach_solvent.TDSCFWithSolvent.gen_response
+def gen_response_fixed(self, *args, **kwargs):
+    vind = self._scf.undo_solvent().gen_response(*args, with_nlc=not self.exclude_nlc, **kwargs)
+    with_solvent = (self._scf.with_solvent if self.with_solvent.equilibrium_solvation
+                    else self.with_solvent)
+    is_uhf = isinstance(self._scf, scf.uhf.UHF)
+    singlet = kwargs.get('singlet', True)
+    singlet = singlet or singlet is None
+    def solvent_v(dm1):
+        if is_uhf:
+            return with_solvent._B_dot_x(dm1[0]+dm1[1])
+        if singlet:
+            return with_solvent._B_dot_x(dm1)
+        return None
+    def vind_with_solvent(dm1):
+        v = vind(dm1)
+        s = solvent_v(dm1)
+        if s is not None:
+            v += s
+        return v
+    vl = getattr(vind, 'vind_lowrank', None)
+    if vl is not None:
+        def vind_lowrank(dm1, *a):
+            v1, w = vl(dm1, *a)
+            s = solvent_v(dm1)
+            if s is not None:
+                v1 += s
+            return v1, w
+        vind_with_solvent.vind_lowrank = vind_lowrank
+    return vind_with_solvent
+
+def report(label, t_total):
+    keys = sorted(T)
+    acc = sum(T[k] for k in keys if k not in ('xc kernel setup',))
+    print(f'  {label}: total {t_total:.1f} s', flush=True)
+    for k in keys:
+        print(f'    {k:24s} {T[k]:8.1f} s  {N[k]:5d} dms/calls', flush=True)
+    print(f'    {"rest (Davidson, MO)":24s} {t_total - acc - T.get("xc kernel setup", 0):8.1f} s',
+          flush=True)
+
+# ---- SCF ---------------------------------------------------------------------------------------
+mf = dft.RKS(mol, xc='wb97m-v')
+mf.grids.atom_grid = (99, 590)
+mf.nlcgrids.atom_grid = (50, 194)
+mf.conv_tol = args.conv_tol
+if args.smd:
+    mf = mf.SMD()
+    mf.with_solvent.solvent = 'water'
+if args.two_level:
+    mf.two_level = True
+t0 = time.perf_counter()
+import os
+if args.chk and os.path.exists(args.chk):
+    from pyscf.lib import chkfile
+    d = chkfile.load(args.chk, 'scf')
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy, mf.e_tot = d['mo_coeff'], d['mo_occ'], d['mo_energy'], d['e_tot']
+    mf.converged = True
+    if args.smd:
+        mf.with_solvent.build()
+        dm = mf.make_rdm1()
+        mf.with_solvent.e, mf.with_solvent.v = mf.with_solvent.kernel(dm)
+else:
+    mf.chkfile = args.chk
+    mf.kernel()
+print(f'SCF {mf.e_tot:.10f} converged {mf.converged} {time.perf_counter()-t0:.1f} s', flush=True)
+T.clear(); N.clear()
+
+from pyscf.tdscf import _lr_eig  # noqa: E402
+if args.space_inc is not None:
+    _lr_eig.MAX_SPACE_INC = None if args.space_inc == 'none' else int(args.space_inc)
+print('MAX_SPACE_INC', _lr_eig.MAX_SPACE_INC, flush=True)
+results = {}
+for v in args.variants.split(','):
+    td = mf.TDA()
+    td.nstates = args.nstates
+    td.verbose = 4
+    td.stdout = open(f'tda_{args.mol}_{"smd" if args.smd else "gas"}_{v}.log', 'w')
+    if v in ('nlc', 'fixnlc'):
+        td.exclude_nlc = False
+    if v == 'triplet':
+        td.singlet = False
+    if v == 'sg2':
+        mf.set_second_grids(2)
+    fixed = v in ('fix', 'fixnlc')
+    _attach_solvent.TDSCFWithSolvent.gen_response = (gen_response_fixed if fixed
+                                                     else orig_td_gen_response)
+    vresp = td.gen_response(singlet=td.singlet, hermi=0)
+    print(f'[{v}] response function has vind_lowrank: {hasattr(vresp, "vind_lowrank")}', flush=True)
+    vresp = None
+    T.clear(); N.clear()
+    ncall = [0, 0]
+    orig_gen_vind = td.gen_vind
+    def gen_vind(mf=None, _o=orig_gen_vind):
+        vind, hdiag = _o(mf)
+        def counted(zs):
+            ncall[0] += 1
+            ncall[1] += len(np.asarray(zs).reshape(-1, hdiag.size))
+            return vind(zs)
+        return counted, hdiag
+    td.gen_vind = gen_vind
+    t0 = time.perf_counter()
+    e, xy = td.kernel()
+    dt = time.perf_counter() - t0
+    results[v] = e
+    print(f'[{v}] converged {td.converged} vind calls {ncall[0]}, trial vectors {ncall[1]}', flush=True)
+    print(f'[{v}] excitation energies (eV): ' + ' '.join(f'{x:.6f}' for x in e * 27.211386245988),
+          flush=True)
+    report(v, dt)
+    if v == 'sg2':
+        mf.second_grids = None
+    _attach_solvent.TDSCFWithSolvent.gen_response = orig_td_gen_response
+
+base = results.get('base', results.get('fix'))
+for v, e in results.items():
+    if base is not None and e is not base and len(e) == len(base):
+        print(f'{v} - base (meV): ' + ' '.join(f'{x:+.4f}' for x in (e - base) * 27211.386245988),
+              flush=True)
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='laptop', release='7.0.0-44-generic', version='#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026', machine='x86_64')  Threads 10
+Python 3.12.8 (main, Dec 19 2024, 14:33:20) [Clang 18.1.8 ]
+numpy 2.5.4  scipy 1.18.1  h5py 3.16.0
+Date: Sun Dec 13 11:47:54 2026
+PySCF version 2.14.0
+PySCF path  /home/danny/Chemistry/my-pyscf/pyscf
+GIT ORIG_HEAD 7bb8d8cad0ccc5dfcf2a97200d179955b8c7147b
+GIT HEAD (branch perf) 954577c52bb73ea0277da76455bab229b833c393
+
+[ENV] PYSCF_MAX_MEMORY 12000
+[ENV] PYSCF_CONFIG_FILE /home/danny/Chemistry/my-pyscf/bench/pyscf_conf.py
+[CONFIG] conf_file /home/danny/Chemistry/my-pyscf/bench/pyscf_conf.py
+[INPUT] verbose = 4
+[INPUT] num. atoms = 4
+[INPUT] num. electrons = 16
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 C      0.000000000000   0.000000000000   0.000000000000 AA    0.000000000000   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  2 O      0.000000000000   0.000000000000   1.205000000000 AA    0.000000000000   0.000000000000   2.277119980101 Bohr   0.0
+[INPUT]  3 H      0.000000000000   0.943000000000  -0.588000000000 AA    0.000000000000   1.782011735465  -1.111158961244 Bohr   0.0
+[INPUT]  4 H      0.000000000000  -0.943000000000  -0.588000000000 AA    0.000000000000  -1.782011735465  -1.111158961244 Bohr   0.0
+
+nuclear repulsion = 31.2533539437391
+number of shells = 37
+number of NR pGTOs = 129
+number of NR cGTOs = 95
+basis = def2-tzvpd
+ecp = {}
+CPU time:         0.25
+formaldehyde: natm 4 nao 95 nelec 16
+SCF -114.5116131628 converged True 2.0 s
+MAX_SPACE_INC 20
+[base] response function has vind_lowrank: False
+Overwritten attributes  gen_vind  of <class 'pyscf.solvent._attach_solvent.SMDTDA'>
+[base] converged [ True  True  True  True  True] vind calls 10, trial vectors 160
+[base] excitation energies (eV): 4.153110 6.910117 8.000365 8.006494 8.188124
+  base: total 7.7 s
+    jk JK                         0.2 s    160 dms/calls
+    jk K(w=0.3)                   0.3 s    160 dms/calls
+    solvent B.x                   0.3 s    160 dms/calls
+    xc dm path                    6.7 s    160 dms/calls
+    xc kernel setup               0.1 s      1 dms/calls
+    rest (Davidson, MO)           0.1 s
+[fix] response function has vind_lowrank: True
+[fix] converged [ True  True  True  True  True] vind calls 10, trial vectors 160
+[fix] excitation energies (eV): 4.153110 6.910117 8.000365 8.006494 8.188124
+  fix: total 1.7 s
+    jk JK                         0.2 s    160 dms/calls
+    jk K(w=0.3)                   0.3 s    160 dms/calls
+    solvent B.x                   0.3 s    160 dms/calls
+    xc factored                   0.8 s    160 dms/calls
+    xc kernel setup               0.1 s      1 dms/calls
+    rest (Davidson, MO)           0.1 s
+[triplet] response function has vind_lowrank: False
+[triplet] converged [ True  True  True  True  True] vind calls 11, trial vectors 180
+[triplet] excitation energies (eV): 3.670906 6.395166 6.895732 7.882770 8.022456
+  triplet: total 8.8 s
+    jk K                          0.1 s    180 dms/calls
+    jk K(w=0.3)                   0.3 s    180 dms/calls
+    xc dm path                    8.1 s    180 dms/calls
+    xc kernel setup               0.1 s      1 dms/calls
+    rest (Davidson, MO)           0.1 s
+fix - base (meV): -0.0000 +0.0000 -0.0000 +0.0000 +0.0000
+triplet - base (meV): -482.2039 -514.9513 -1104.6331 -123.7240 -165.6678
+guard: peak RSS about 1 GB

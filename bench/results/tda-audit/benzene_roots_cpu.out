@@ -1,0 +1,15 @@
+full matrix TDA (eV) [5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942]
+full matrix RPA (eV) [5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707]
+guess vectors for 8 states: 10
+head20     TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  7 calls 120 vectors 23.6 s  missed none
+head20     TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  15 calls 252 vectors 49.3 s  missed none
+headNone   TDA   5.5501 6.5201 7.5902 7.7724 7.8826 7.8826 7.8942 7.9812  converged True  9 calls 72 vectors 14.4 s  missed none
+headNone   TDDFT 5.5247 6.2697 7.5857 7.5857 7.7669 7.8707 7.8707 7.8815  converged True  14 calls 97 vectors 19.6 s  missed [7.3325, 7.3325]
+fixNone    TDA   5.5501 6.5201 7.5902 7.7724 7.8826 7.8826 7.8942 7.9812  converged True  9 calls 72 vectors 14.5 s  missed none
+fixNone    TDDFT 5.5247 6.2697 7.5857 7.5857 7.7669 7.8707 7.8707 7.8815  converged True  14 calls 97 vectors 19.6 s  missed [7.3325, 7.3325]
+fix20      TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  7 calls 120 vectors 23.5 s  missed none
+fix20      TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  15 calls 255 vectors 49.8 s  missed none
+firstNone  TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  9 calls 74 vectors 14.8 s  missed none
+firstNone  TDDFT 5.5247 6.2697 7.5857 7.5857 7.7669 7.8707 7.8707 7.8815  converged True  14 calls 97 vectors 19.6 s  missed [7.3325, 7.3325]
+trackNone  TDA   5.5501 6.5201 7.5902 7.5902 7.7724 7.8826 7.8826 7.8942  converged True  9 calls 90 vectors 17.8 s  missed none
+trackNone  TDDFT 5.5247 6.2697 7.3325 7.3325 7.5857 7.5857 7.7669 7.8707  converged True  14 calls 120 vectors 23.9 s  missed none

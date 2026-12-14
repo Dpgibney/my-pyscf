@@ -1,0 +1,39 @@
+== solver installed (2.14)
+RHF D2h singlet: lowest root 0.2234970752; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.2234970752 ok, converged True, 2 calls
+   block None: 0.2234970752 ok, converged True, 4 calls
+RHF Dooh triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1848240527 MISSED, converged True, 4 calls
+UHF Dooh: lowest root 0.1414732791; guess for 1 state: 8 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au', 'Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732791 ok, converged True, 5 calls
+   block None: 0.1848240631 MISSED, converged True, 6 calls
+RHF no symmetry triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 11 calls
+== solver --solver lr_head.py
+RHF D2h singlet: lowest root 0.2234970752; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.2234970752 ok, converged True, 2 calls
+   block None: 0.2234970752 ok, converged True, 4 calls
+RHF Dooh triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1848240527 MISSED, converged True, 4 calls
+UHF Dooh: lowest root 0.1414732791; guess for 1 state: 8 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au', 'Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732791 ok, converged True, 5 calls
+   block None: 0.1848240631 MISSED, converged True, 6 calls
+RHF no symmetry triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 11 calls
+== solver --solver lr_first.py
+RHF D2h singlet: lowest root 0.2234970752; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.2234970752 ok, converged True, 2 calls
+   block None: 0.2234970752 ok, converged True, 2 calls
+RHF Dooh triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 7 calls
+UHF Dooh: lowest root 0.1414732791; guess for 1 state: 8 vectors, irreps (D2h) ['Au', 'B1u', 'B1u', 'Au', 'Au', 'B1u', 'B1u', 'Au']
+   block 20  : 0.1414732791 ok, converged True, 5 calls
+   block None: 0.1414732791 ok, converged True, 7 calls
+RHF no symmetry triplet: lowest root 0.1414732672; guess for 1 state: 4 vectors
+   block 20  : 0.1414732672 ok, converged True, 5 calls
+   block None: 0.1414732672 ok, converged True, 7 calls

@@ -1,0 +1,37 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+== rks-tda formaldehyde wb97m-v/def2-svp   grids (99,590)  do_nlc 1 exclude_nlc True E_gs -114.3680239381 omega 0.1475598741 (gradient 5.3 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.01175310     0.01175489  -1.80e-06 |    -0.11041660    -0.11041408  -2.51e-06
+     C0z    -0.01670972    -0.01670871  -1.02e-06 |     0.11316766     0.11316928  -1.62e-06
+     H2y    -0.00224134    -0.00224171   3.74e-07 |    -0.00023666    -0.00023665  -2.46e-09
+     H2z     0.00247673     0.00247689  -1.60e-07 |    -0.00137752    -0.00137765   1.26e-07
+   rks-tda: max |exc analytic - FD| 2.51e-06 (25 s)
+== rks-tda-triplet formaldehyde wb97m-v/def2-svp   grids (99,590)  do_nlc 1 exclude_nlc True E_gs -114.3680239381 omega 0.1269059247 (gradient 5.8 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.01175310     0.01175489  -1.80e-06 |    -0.11438823    -0.11438612  -2.11e-06
+     C0z    -0.01670972    -0.01670871  -1.02e-06 |     0.12279175     0.12279316  -1.41e-06
+     H2y    -0.00224134    -0.00224171   3.74e-07 |     0.00201006     0.00201013  -6.69e-08
+     H2z     0.00247673     0.00247689  -1.60e-07 |    -0.00420347    -0.00420357   1.05e-07
+   rks-tda-triplet: max |exc analytic - FD| 2.11e-06 (24 s)
+== rks-rpa formaldehyde wb97m-v/def2-svp   grids (99,590)  do_nlc 1 exclude_nlc True E_gs -114.3680239381 omega 0.1464253542 (gradient 5.4 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.01175310     0.01175489  -1.80e-06 |    -0.11080983    -0.11080736  -2.47e-06
+     C0z    -0.01670972    -0.01670871  -1.02e-06 |     0.11349859     0.11350033  -1.73e-06
+     H2y    -0.00224134    -0.00224171   3.75e-07 |    -0.00017781    -0.00017783   1.98e-08
+     H2z     0.00247673     0.00247689  -1.60e-07 |    -0.00134642    -0.00134653   1.13e-07
+   rks-rpa: max |exc analytic - FD| 2.47e-06 (25 s)
+== uks-tda formaldehyde wb97m-v/def2-svp   grids (99,590)  do_nlc 1 exclude_nlc True E_gs -113.9723568723 omega 0.1345847638 (gradient 8.1 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.02890042     0.02890251  -2.09e-06 |    -0.17111340    -0.17110811  -5.29e-06
+     C0z    -0.03002686    -0.03002581  -1.06e-06 |     0.17204375     0.17204428  -5.35e-07
+     H2y    -0.01143352    -0.01143392   3.95e-07 |    -0.00536741    -0.00536784   4.29e-07
+     H2z     0.00056164     0.00056160   4.29e-08 |    -0.00046833    -0.00046809  -2.38e-07
+   uks-tda: max |exc analytic - FD| 5.29e-06 (38 s)
+== uks-rpa formaldehyde wb97m-v/def2-svp   grids (99,590)  do_nlc 1 exclude_nlc True E_gs -113.9723568723 omega 0.1318810065 (gradient 8.1 s)
+   coord    gs analytic          gs FD       diff |   exc analytic         exc FD       diff
+     O1z     0.02890042     0.02890251  -2.09e-06 |    -0.17264222    -0.17263673  -5.49e-06
+     C0z    -0.03002686    -0.03002581  -1.06e-06 |     0.17251446     0.17251498  -5.12e-07
+     H2y    -0.01143352    -0.01143392   3.95e-07 |    -0.00545589    -0.00545629   4.08e-07
+     H2z     0.00056164     0.00056160   4.29e-08 |     0.00006062     0.00006088  -2.62e-07
+   uks-rpa: max |exc analytic - FD| 5.49e-06 (40 s)
+guard: peak RSS about 1 GB

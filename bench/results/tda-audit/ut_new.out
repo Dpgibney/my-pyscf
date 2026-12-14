@@ -1,0 +1,40 @@
+....FF.............                                                      [100%]
+=================================== FAILURES ===================================
+__________________________ KnownValues.test_tda_vv10 ___________________________
+
+self = <pyscf.grad.test.test_tduks_grad.KnownValues testMethod=test_tda_vv10>
+
+    def test_tda_vv10(self):
+        mol = gto.M(atom='H 0 0 1.804; F 0 0 0', unit='B', basis='631g', charge=1, spin=1,
+                    verbose=0)
+>       _check_vv10_grad(self, mol, tda=True)
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py:99: in _check_vv10_grad
+    test.assertAlmostEqual(g[0,2], (e_pm[0] - e_pm[1]) / (2*h), delta=1e-6)
+E   AssertionError: np.float64(-0.06942758826283635) != np.float64(-0.07187008341702494) within 1e-06 delta (np.float64(0.0024424951541885953) difference)
+---------------------------- Captured stdout setup -----------------------------
+output file: /dev/null
+---------------------------- Captured stderr setup -----------------------------
+WARN: HOMO -0.378610208755887 >= LUMO -0.378610208755889
+WARN: HOMO -0.402961503964993 >= LUMO -0.402961503964995
+_________________________ KnownValues.test_tddft_vv10 __________________________
+
+self = <pyscf.grad.test.test_tduks_grad.KnownValues testMethod=test_tddft_vv10>
+
+    def test_tddft_vv10(self):
+        mol = gto.M(atom='H 0 0 1.804; F 0 0 0', unit='B', basis='631g', charge=1, spin=1,
+                    verbose=0)
+>       _check_vv10_grad(self, mol, tda=False)
+
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py:227: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py:99: in _check_vv10_grad
+    test.assertAlmostEqual(g[0,2], (e_pm[0] - e_pm[1]) / (2*h), delta=1e-6)
+E   AssertionError: np.float64(-0.15273072118681785) != np.float64(-0.15315201076759877) within 1e-06 delta (np.float64(0.0004212895807809147) difference)
+=========================== short test summary info ============================
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tda_vv10
+FAILED ../../../../../../home/danny/Chemistry/my-pyscf/pyscf/pyscf/grad/test/test_tduks_grad.py::KnownValues::test_tddft_vv10
+2 failed, 17 passed in 24.43s
+guard: peak RSS about 1 GB

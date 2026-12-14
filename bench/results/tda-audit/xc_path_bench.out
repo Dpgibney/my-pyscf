@@ -1,0 +1,9 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+nao 614 nmo 612 ngrids 767472
+kernel 0.9 s
+SMD surface points 5525
+n = 5: lowrank_cheaper True
+  XC, AO matrices    26.9 s (5.39 s each) | factored     5.6 s (1.11 s each) | max |diff| 9.5e-17 | SMD B.x 2.59 s (0.518 s each)
+n = 20: lowrank_cheaper True
+  XC, AO matrices   105.7 s (5.28 s each) | factored    20.1 s (1.01 s each) | max |diff| 1.1e-16 | SMD B.x 1.61 s (0.081 s each)
+guard: peak RSS about 7 GB

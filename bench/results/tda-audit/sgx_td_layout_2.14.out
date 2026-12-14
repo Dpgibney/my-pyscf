@@ -1,0 +1,5 @@
+pyscf 2.14.0 /home/danny/Chemistry/my-pyscf/.venv-gpu/lib/python3.12/site-packages/pyscf/__init__.py
+RKS TDA: 1 K calls; not C-contiguous: [('get_jk_favorj', 5)]; AssertionError: _dgemm <- ddot <- dot <- _sgxdot_ao_gv
+RKS TDDFT: 1 K calls; not C-contiguous: [('get_jk_favorj', 5)]; AssertionError: _dgemm <- ddot <- dot <- _sgxdot_ao_gv
+UKS TDA: 7 K calls; not C-contiguous: none; converged True, e (eV) [3.8578 5.3732 5.7691 6.612  6.7668]
+UKS TDDFT: 22 K calls; not C-contiguous: none; converged True, e (eV) [3.7809 5.29   5.7431 6.4214 6.4861]

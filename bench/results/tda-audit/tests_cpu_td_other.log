@@ -1,0 +1,14 @@
+.......................................................s................ [ 62%]
+................................s.sssssss..                              [100%]
+============================= slowest 8 durations ==============================
+6.73s call     pyscf/tools/test/test_finite_diff.py::KnownValues::test_open_shell_state_tracking
+6.15s call     pyscf/tools/test/test_finite_diff.py::KnownValues::test_tddft_hessian
+2.01s call     pyscf/solvent/test/test_pcm_grad.py::KnownValues::test_ccsd_grad
+2.01s call     pyscf/tools/test/test_finite_diff.py::KnownValues::test_rks_hessian_against_analytic
+1.37s call     pyscf/scf/test/test_response_function.py::KnownValues::test_uhf_response_dm0
+1.30s call     pyscf/scf/test/test_response_function.py::KnownValues::test_ghf_response_dm0
+1.21s call     pyscf/scf/test/test_response_function.py::KnownValues::test_rhf_response_dm0
+0.93s call     pyscf/solvent/test/test_ddcosmo_grad.py::KnownValues::test_ccsd_grad
+106 passed, 9 skipped in 35.24s
+guard: peak RSS about 0 GB
+== cpu_rest done 22:27:07

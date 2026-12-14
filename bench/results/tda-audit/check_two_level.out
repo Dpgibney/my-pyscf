@@ -1,0 +1,44 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+rks-tda          max|dE| 5.2e-12 eV | plain 11 calls/55 vectors 0.4 s | two-level cheap 10 calls/50 vectors 0.2 s + exact 8 calls/40 vectors, 0.5 s in all | converged True True
+                 eV 4.015305 8.741014 9.288413 10.058599 10.361860
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+rks-rpa          max|dE| 3.7e-12 eV | plain 19 calls/91 vectors 0.5 s | two-level cheap 16 calls/67 vectors 0.3 s + exact 12 calls/51 vectors, 0.7 s in all | converged True True
+                 eV 3.984433 8.703827 9.202342 9.735637 10.346659
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+rks-tda-triplet  max|dE| 2.0e-12 eV | plain 11 calls/55 vectors 0.4 s | two-level cheap 8 calls/40 vectors 0.2 s + exact 7 calls/35 vectors, 0.4 s in all | converged True True
+                 eV 3.453282 6.133765 8.147827 8.252372 9.809560
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+uks-tda          max|dE| 3.7e-12 eV | plain 10 calls/50 vectors 0.6 s | two-level cheap 8 calls/40 vectors 0.4 s + exact 5 calls/25 vectors, 0.7 s in all | converged True True
+                 eV 3.662234 5.360409 5.600056 6.615257 7.057114
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+uks-rpa          max|dE| 1.4e-11 eV | plain 22 calls/98 vectors 1.0 s | two-level cheap 19 calls/74 vectors 0.7 s + exact 9 calls/44 vectors, 1.2 s in all | converged True True
+                 eV 3.588661 5.284306 5.578243 6.486263 6.778918
+rks-tda-smd      max|dE| 4.9e-12 eV | plain 11 calls/55 vectors 0.5 s | two-level cheap 9 calls/45 vectors 0.4 s + exact 8 calls/40 vectors, 0.7 s in all | converged True True
+                 eV 4.173035 9.080231 9.559926 10.262980 10.390418
+uks-tda-smd      max|dE| 4.5e-12 eV | plain 10 calls/50 vectors 0.7 s | two-level cheap 8 calls/40 vectors 0.5 s + exact 5 calls/25 vectors, 0.9 s in all | converged True True
+                 eV 3.695125 5.545622 5.556490 6.395903 7.212444
+rks-rpa-smd      max|dE| 1.7e-11 eV | plain 21 calls/94 vectors 0.7 s | two-level cheap 16 calls/67 vectors 0.5 s + exact 12 calls/49 vectors, 0.9 s in all | converged True True
+                 eV 4.145509 9.059130 9.488832 9.956385 10.249401
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+rks-tda-df       max|dE| 3.3e-12 eV | plain 11 calls/55 vectors 0.4 s | two-level cheap 10 calls/50 vectors 0.1 s + exact 7 calls/35 vectors, 0.4 s in all | converged True True
+                 eV 4.015240 8.741142 9.288493 10.058781 10.361900
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+rks-tda-rijcosx  max|dE| 8.4e-09 eV | plain 11 calls/55 vectors 0.5 s | two-level cheap 10 calls/50 vectors 0.2 s + exact 7 calls/35 vectors, 0.6 s in all | converged True True
+                 eV 4.015575 8.736675 9.289089 10.056067 10.362136
+worst max|dE| 8.4e-09 eV
+guard: peak RSS about 0 GB

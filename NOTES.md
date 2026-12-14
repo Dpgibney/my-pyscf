@@ -11826,6 +11826,338 @@ that node1's library was built from.
 - **The J and K of a Hessian**, three quarters of it at 16 atoms, are as they were, apart from the two passes that
   item 3 saves.
 
+## TDDFT (TDA) at wB97M-V/def2-TZVPD: the audit and what came of it (laptop, node1), 2026-12-13
+The user: "Could you perform a quick audit of the my-pyscf TDDFT(TDA)/wB97M-V/def2-TZVPD path?" The audit (below)
+ended with five follow-ups; the user: "All of those sounds good, and let's limit the core count on the laptop to 6 for
+this work". The audit's own runs used 10 threads; every laptop run after that used 6 threads, one job at a time.
+node1 (the GPU) is outside that limit.
+- **Workload:** caffeine (24 atoms; 614 functions in def2-TZVPD), gas phase, TDA and full TDDFT, 5 singlets;
+  formaldehyde in def2-TZVPD, gas and SMD water (non-equilibrium). For the gradients: formaldehyde in def2-SVP (its
+  cation for UKS), water in cc-pVDZ (its cation for UKS), HF in 6-31G (its cation for UKS). wB97M-V with grids
+  (99,590) and VV10 grids (50,194) throughout; the SCF at conv_tol 1e-10 (timings) or 1e-12 (gradients).
+- **Trees:** PySCF `perf` at `954577c52` (tag `perf-2026-12-01`) plus the changes below, uncommitted; GPU4PySCF
+  `exp/prim-screen` at `fce89af5` (tag `perf-2026-12-06b`) plus the changes below, uncommitted, on node1 through
+  `scripts/node1_gpu4pyscf_tree.sh`; upstream GPU4PySCF v1.9.0 (`gpu4pyscf-base`) for one measurement; node1's
+  PySCF 2.14.0 wheel (in `.venv-gpu`) for the CPU checks of upstream's UKS gradients.
+- **Tools** (new, `bench/diag/tda/`): `tda_audit.py`, `xc_path_bench.py`, `td_grad_fd.py`, `check_two_level.py`,
+  `gpu_uks_nlc_kernel.py`, `gpu_td_cycles.py`, `td_symmetry.py`, `davidson_block.py`, `davidson_synthetic.py`,
+  `davidson_lindep.py`, `davidson_lindep_eig.py`, `sgx_td_layout.py`, `n2_symmetry_guess.py`,
+  `rpa_symmetry_instability.py`, `benzene_roots.py`, `caffeine_s1.py`, `pbc_diamond_tdhf.py`,
+  `guess_irrep_scan.py`; see the README.
+- **Data:** `bench/results/tda-audit/` (the outputs named below).
+- **Commits:** pushed 2026-12-13 (the user: "We can commit and push this on the perf branch so that I don't need to
+  recompile if switching between ground state and excited state work"): PySCF `perf` 954577c52..be6460260, six
+  commits (the SGX layout, the solvated `vind_lowrank`, the Davidson, `min_guess`, `two_level`, the VV10 gradient
+  terms); GPU4PySCF `perf` 4dce485f..953e7880, four (the Davidson, the UKS `exclude_nlc`, `min_guess`, the VV10
+  gradient terms), merged into `exp/prim-screen` as d4353013; annotated tags `perf-2026-12-13` (GPU4PySCF: on the
+  merge), pinned in `scripts/pins.txt`. Python only: the libraries built for `perf-2026-12-01` and
+  `perf-2026-12-06b` stand.
+
+### The audit (10 threads)
+caffeine/def2-TZVPD TDA, 5 singlets, gas phase, the TDA's default conv_tol (1e-5): the energies 4.99894204,
+5.17085980, 5.59386195, 5.83592672, 6.05766634 eV in every variant below.
+
+| variant | total | Davidson calls / trial vectors | J+K | long-range K | XC |
+|---|---|---|---|---|---|
+| the tree as it was (block 20) | 1657 s | 16 / 284 | 727 s | 611 s | 310 s |
+| block = nstates (`_lr_eig.MAX_SPACE_INC = None`) | 1180 s | 21 / 105 | 617 s | 443 s | 117 s |
+| two-level, prototype (by hand): cheap model, then exact | 210 + 557 = 766 s | 95 vectors; then 9 / 45 | | | |
+
+What it found:
+1. **The solvated TDA computed its XC response on AO matrices.** `TDSCFWithSolvent.gen_response` wrapped the gas-phase
+   response without its `vind_lowrank`, so the solvated TDDFT took the XC response of the AO matrices (`nr_rks_fxc_st`)
+   instead of the one from the factors (`_FusedXC.rks_fxc_mo`). Per trial vector on caffeine: 5.3 s against
+   1.0-1.1 s, the same matrices (max |difference| 1e-16); the SMD response itself 0.08-0.5 s per vector. Formaldehyde
+   in SMD: the XC response 6.7 s against 0.8 s, the same energies.
+2. **The Davidson added 20 trial vectors per cycle** (`MAX_SPACE_INC = 20`): corrections of 15 Ritz vectors above the
+   5 roots besides those of the roots. With block = nstates: -29% (the table). (Block = nstates alone then turned
+   out to stall at tight conv_tol, from a flaw of the solvers' dependence test: below.)
+3. **A two-level TDA** (the excitations of the two-level SCF's cheap model, RI-J and seminumerical K on coarser
+   grids, as the guess of the exact Davidson): -54% against the tree as it was, -35% against block = nstates, the
+   same energies to 1e-8 eV. The cheap model's energies (4.999003, 5.170723, 5.588721, 5.835965, 6.055909 eV)
+   are within 5.2 meV of the exact ones. Peak RSS 11 GB.
+4. **GPU4PySCF's excited-state gradients of VV10 functionals had no VV10 term** (exclude_nlc = True, the default:
+   no VV10 kernel in the excitation energy, but the orbitals are those of a Fock matrix with the VV10 potential).
+   Against central differences (formaldehyde, def2-SVP, first TDA singlet): 5.7e-4, 5.0e-4, 8.9e-4 Eh/Bohr off; the
+   ground-state gradient of the same runs within 1.8e-6. The CPU tree refused them, with a message that asked for
+   exclude_nlc = True, which was set.
+5. Not changed: the VV10 kernel in the excitation energies (exclude_nlc = False) moves formaldehyde's by up to
+   1.6 meV and makes the TDA 4.5x slower (6.4 s against 1.4 s), so exclude_nlc = True stays.
+
+### What was done
+1. **The solvated TD response keeps `vind_lowrank`** (PySCF `solvent/_attach_solvent.py`,
+   `TDSCFWithSolvent.gen_response`): the factored response of the gas-phase model gets the solvent's B x on its AO
+   part (RHF singlets: B of the response density; UHF: of the sum of both spins; triplets: none), as the plain
+   response does. Test: `solvent/test/test_pcm_tdscf.py::test_lowrank_xc_response` (RKS TDA singlet, triplet,
+   TDDFT, UKS TDA and TDDFT in PCM: the factored XC path runs, `_FusedXC.rks_fxc_mo`/`uks_fxc_mo` counted, and the
+   energies equal those of the response without `vind_lowrank` to 1e-9).
+2. **Davidson block = nstates by default, after a fix of the solvers' dependence test** (PySCF `tdscf/_lr_eig.py`).
+   - Block = nstates (`MAX_SPACE_INC = None`, as GPU4PySCF since pyscf/gpu4pyscf#704) is the faster at the
+     default conv_tol (1e-5) everywhere measured: caffeine TDA -29% (the table above); full TDDFT, checked first
+     (6 threads): formaldehyde/def2-TZVPD 5 singlets, block 20: 24 calls, 382 vectors, 4.3 s; 10: 22, 196, 2.5 s;
+     nstates: 29, 101, 1.6 s; caffeine (the solver before the fix) block 20: 59 calls, 911 vectors, 8876 s (J+K
+     4033 s, long-range K 3419 s, XC 1402 s); nstates: 65 calls, 244 vectors, 5471 s (J+K 2817 s, long-range K
+     2230 s, XC 418 s), -38%; the same energies (4.96619643, 4.97603494, 5.57098861, 5.67891647, 6.02821520 eV).
+     With the fix (block = nstates): 65 calls, 259 vectors, 5459 s (J+K 2821 s, long-range K 2206 s, XC 425 s),
+     the same energies (`caffeine_rpa_fixed.out`); at 1e-5 the fix changes nothing here.
+   - But at tight conv_tol it stalled or stopped unconverged, on the CPU and on the GPU (the table below). The
+     cause: each solver judges whether a preconditioned correction depends on the trial space by the length of
+     what its projection leaves (eigh: `xt_norm**2 > lindep`; eig: `xt_norm > max(lindep**.5, tol_residual)`;
+     real_eig: the overlap eigenvalues of `VW_Gram_Schmidt_fill_holder` against lindep), without normalizing it
+     first. Its length goes with the residual, so once |r| falls below about sqrt(lindep) = 1e-6, independent
+     corrections are dropped. With block 20 the corrections of the Ritz vectors above the roots (larger residuals)
+     keep the space growing; with block = nstates nothing does, and real_eig stops ("Linear dependency in trial
+     subspace", converged False). Not the operator: the computed TDA operator is symmetric (x_i.Ax_j - x_j.Ax_i
+     below 1.4e-15; RKS and UKS; wB97M-V, B3LYP, HF, PBE, wB97X-V; `td_symmetry.py`), and random symmetric matrices
+     show the same with numpy alone (`davidson_synthetic.py`: at 1e-7 block 5 took 41-186 calls and failed twice,
+     block 20 8-42; at 1e-9 all 12 failed).
+   - **Fixed:** each correction is normalized before its projection (eigh and eig project twice), so lindep
+     measures how much of it lies outside the space, as `lib.davidson1` does; eig keeps a correction whose relative
+     length passes sqrt(lindep) (GPU4PySCF master changed its test the same way on 2026-12-11, without the
+     normalization). Random matrices: at 1e-5 the same calls, vectors and eigenvalues; at 1e-7 block 5 takes 10-49
+     calls, block 20 8-28; at 1e-9 all 12 converge (`davidson_lindep.py`). PySCF's #3315 (2026-07) restarts
+     real_eig when its corrections turn out dependent; that stays.
+
+     | formaldehyde, def2-SVP, 5 states, calls / vectors (node1 CPU, PySCF 2.14 = the tree's solver) | before, block 20 | before, nstates | fixed, block 20 | fixed, nstates |
+     |---|---|---|---|---|
+     | cation UKS TDA, conv_tol 1e-5 | 8 / 120 | 9 / 45 | 8 / 120 | 9 / 45 |
+     | UKS TDA 1e-7 | 17 / 300 | 80 / 400 | 10 / 160 | 12 / 60 |
+     | UKS full TDDFT 1e-5 | 23 / 330 | 27 / 89 | 22 / 355 | 20 / 85 |
+     | UKS full TDDFT 1e-7 | 30 / 366 | 34 / 118, not converged | 25 / 412 | 24 / 109 |
+     | neutral RKS TDA 1e-5 | 8 / 120 | 11 / 55 | 8 / 120 | 11 / 55 |
+     | RKS TDA 1e-7 | 11 / 180 | 42 / 210, not converged | 10 / 160 | 13 / 65 |
+     | RKS full TDDFT 1e-5 | 17 / 238 | 21 / 84 | 20 / 240 | 18 / 80 |
+     | RKS full TDDFT 1e-7 | 19 / 240 | 28 / 112, not converged | 24 / 339 | 24 / 106 |
+
+     The same energies in every cell (`davidson_lindep.py`, `bench/results/tda-audit/davidson_lindep_molecules.out`;
+     times there, node1's vary by 40% between identical runs).
+   - eig (complex orbitals: GHF, k-points) keeps block 20 (`MAX_SPACE_INC_EIG`): on a random RPA problem it finds a
+     spurious root with block = nstates, before the fix and after it; with the fix and block 20 it converges where
+     it did not before (`davidson_lindep_eig.py`).
+   - Tests: `tdscf/test/test_lr_eig.py::TightTolerance` (eigh and real_eig with both blocks, eig with 20, to a
+     residual of 1e-9 on a random TDA/RPA problem of 300 excitations); all three fail without the fix.
+   - **The first block takes the whole guess** (eigh; as GPU4PySCF since pyscf/gpu4pyscf#731, 2026-05). eigh cut
+     every block to space_inc, the first too. `get_init_guess` adds the excitations degenerate with its last one,
+     and corrections keep the irreps of their roots, so with block = nstates an irrep cut from the first block
+     never entered. N2/6-31G (1.2 A), one state: in HF the HOMO is 1pi_u, the guess is the four pi_u -> pi_g
+     excitations (Au, B1u, B1u, Au), the cut kept Au, and the triplet TDA returned 0.1848240527 Eh, converged,
+     instead of 0.1414732672, RHF and UHF (`test_tdrhf.py`, `test_tduhf.py::test_symmetry_init_guess` failed in
+     the suites). Before and after the dependence fix alike, and stock 2.14 with block = nstates too. With the
+     whole guess first: all found, 7 calls (block 20: 5); without symmetry block = nstates had found the root in
+     11 calls, now 7 (`n2_symmetry_guess.py`, node1). Guesses without degeneracies (caffeine, formaldehyde) give
+     the same first block as before. eig and real_eig took the whole guess already.
+   - **And it follows the whole guess** (eigh and real_eig, both trees): block = nstates now means max(nstates,
+     the guess's vectors). pyscf/gpu4pyscf#1105 (opened 2026-12-12, not ours) reports benzene B3LYP/def2-SVP full
+     TDDFT with 8 states losing its bright E1u pair (7.3325 eV, f = 0.59) with block = nstates: the guess has 10
+     vectors (8 gaps and their degenerate partners), the solver follows 8 Ritz vectors after its first cycle, and
+     the pair starts above them; it converges without it. Reproduced (`benzene_roots.py`; benzene, 8 states):
+
+     | benzene B3LYP/def2-SVP, 8 states | TDA | full TDDFT |
+     |---|---|---|
+     | CPU (node1, 8 threads), block 20 | all; 7 calls, 120 vectors, 23.6 s | all; 15, 252, 49.3 s |
+     | CPU, block = nstates (before and after the dependence fix) | one of the 7.5902 eV pair lost; 9, 72, 14.4 s | the E1u pair lost; 14, 97, 19.6 s |
+     | CPU, + the whole guess in the first block | all; 9, 74, 14.8 s | the E1u pair lost |
+     | CPU, + following the guess's 10 vectors | all; 9, 90, 17.8 s | all; 14, 120, 23.9 s |
+     | GPU (node1), block 20 | all; 6, 100, 13.0 s | all; 7, 109, 14.0 s |
+     | GPU, block = nstates (the fork before; the issue: master too) | all; 6, 50, 7.0 s | the E1u pair lost; 6, 48, 6.7 s |
+     | GPU, following the guess's 10 vectors | all; 6, 60, 8.2 s | all; 7, 60, 8.3 s |
+
+     All lost roots with converged = True. In 6-31G the full TDDFT loses the pair too (2e-2 Eh off; the new
+     tests `tdscf/test/test_tdrks.py::test_tddft_degenerate_guess` in both trees); STO-3G and 3-21G lose nothing.
+     Guesses with nstates vectors (caffeine, formaldehyde: no degeneracy at the guess's edge) run as before.
+     What stays: a root whose excitations have no weight in the trial space never enters it, at any block size
+     (the GPU LDA triplet above); block 20 widens the net, by more vectors.
+   - Test tolerances the block change exposed:
+     - `grad/test/test_tdrks_grad.py::test_tda_singlet_mgga` (HF/6-31G, M06-L, state 3, a reference to 6 places,
+       the TD at the default conv_tol 1e-5): the gradient follows the solver's path at that tolerance (block 20:
+       2.2e-7 off, block = nstates 7.6e-7, where 5e-7 is allowed; the excitation energy the same to 1e-10). Its TD
+       now converges to 1e-9: every solver variant within 3e-8 of the reference.
+     - `pbc/tdscf/test/test_uks.py::DiamondPBE0::test_tdhf` asserted that the first two roots of a 5-state UKS
+       TDDFT are the full matrix's second and third ("nstates=6 is required to derive the lowest state", since
+       pyscf/pyscf#2382): PySCF 2.14 (block 20) returns 4.790434 eV (x3) and 8.7413469 (x2) and misses the lowest,
+       4.6853472, converged; the guess has 6 vectors (5 gaps and a degenerate partner). Following them all finds
+       it (4.68534716, 4.79043397 x2, 4.79043415), so the test failed; it now asserts the two lowest roots of the
+       full matrix. Its fifth root, 8.79886078, still misses the 8.7413 pair, which block 20 finds (the test checks
+       two; `pbc_diamond_tdhf.py`, node1).
+     - The VV10 finite-difference tests (both trees): their TDs converge to 1e-9 instead of 1e-7. With the fix the
+       GPU's UKS full TDDFT at 1e-7 converged with one displaced energy 2-3e-9 off, a difference 1.15e-6 and
+       1.47e-6 off at h = 1e-3 in two runs (1e-6 allowed); the solver before the fix had passed by iterating on
+       past its test (it returned converged = False). At 1e-9: 5e-8 and 8e-8 (`gpu_uks_tddft_fd.out`).
+   - Tried, not adopted: the preconditioner shifted by each root's own Ritz value (without the fix it stalled
+     more: the corrections then lie closer to the Ritz vectors); switching to block 20 once the residuals stall
+     (UKS TDA at 1e-7 in 25 calls, but it lost the full TDDFT's advantage at 1e-5 and left RKS TDA at 1e-7
+     unconverged; `davidson_block.py`).
+   - GPU4PySCF (`tdscf/_lr_eig.py`, block = nstates already): the same fix in eigh, eig and real_eig (node1,
+     `gpu_td_cycles.py`). The cation's UKS TDA at 1e-7: 10 calls, 50 vectors, 9.0 s, against 70, 350, 93 s
+     before; its full TDDFT at 1e-7: 11 calls, 47 vectors, converged, where it had returned converged = False
+     after 9 calls (its real_eig has no restart like PySCF's #3315); at 1e-5 the same calls and vectors as before
+     (TDA 8/40, TDDFT 8/36); RKS at 1e-7: TDA 11/55, TDDFT 11/51. Block 20 with the fix costs more vectors and
+     time in every case (UKS TDA at 1e-5: 7 calls, 100 vectors, 15.0 s against 8.2 s).
+     - GPU TD tests (`-m "not slow"`, tdscf and TD gradients): 78 passed, 1 failed, `test_tdrks.py::
+       test_tda_lda_triplet`: its second half (HF/6-31G, LDA, triplets, `td.lindep = 1e-6`, 5 states) missed the
+       state at 1.079709 Eh for the pi pair above it (0.0092 off). So does the solver before the fix at the default
+       lindep, and so does CPU PySCF 2.14 with block 20: the guess of five lacks the sigma excitation the state
+       needs, and no pi vector reaches it in the linear molecule; lindep = 1e-6 had found it by chance through
+       the corrections the old test dropped. Changed to six states (as the test's first half): both solvers find
+       all six to 8e-14; `test_tdrks.py` then 28 passed.
+   - nstates = 1 (6 threads, the fixed solver): formaldehyde/def2-TZVPD block 20: 6 calls, 32 vectors, 0.5 s;
+     nstates: 7 calls, 7 vectors, 0.3 s; the same energy. caffeine/def2-TZVPD (`caffeine_1state.out`): block 20: 14
+     calls, 212 vectors, 1900 s, 4.9989 eV = S1; block = nstates: 17 calls, 17 vectors, 879 s, and 5.1709 eV,
+     which is S2, returned as converged.
+   - **The guess holds at least five gaps** (`td.min_guess = 5`, both trees, new). Caffeine's geometry has an exact
+     mirror plane (z = 0). For one state the guess is one vector, HOMO -> LUMO, pi -> pi* (A'), while S1 is
+     n -> pi* (A''); a trial space grown from one A' vector stays in A' but for noise. `caffeine_s1.py` labels each
+     root by its mirror parity (from the MOs'); node1, GPU4PySCF, wB97M-V/def2-SVP (HOMO A'', HOMO-1 A' = n,
+     LUMO A''; S1 4.9616 eV A'', S2 5.3559 eV A'):
+
+     | caffeine wB97M-V/def2-SVP, nstates = 1, GPU (node1) | root returned | calls / vectors / time |
+     |---|---|---|
+     | block 20, the one-gap guess (A') | S2, converged | 11 / 132 / 211.8 s |
+     | block = nstates, the one-gap guess | S2, converged | 16 / 16 / 48.4 s |
+     | block 20, the five lowest gaps (two A'') | S1 | 9 / 140 / 220.8 s |
+     | block = nstates following the guess, five gaps | S1 | 11 / 55 / 96.2 s |
+     | the solver before this work (v1.9.0's file), block = nstates, one gap | S2, converged | 16 / 16 / 48.5 s |
+     | the solver before this work, block 20, one gap | S2, converged | 11 / 132 / 211.7 s |
+     | the tree: the kernel's own guess (min_guess = 5) | S1 | 11 / 55 / 96.9 s |
+
+     So the block was not the cause: block 20 reached S1 in def2-TZVPD on the CPU, by noise, and missed it in
+     def2-SVP on the GPU. The kernels' own guess now holds the excitations of at least `td.min_guess` = 5 gaps
+     (with their degenerate partners) and the solvers follow all of them: PySCF RHF, UHF, GHF and DHF TDA and
+     TDDFT and the pure-functional TDDFT, GPU4PySCF RHF and UHF (`tdscf/rhf.py` TDBase; `td.min_guess = 1` gives
+     the old guess). Unchanged for nstates >= 5. A root whose excitations lie outside the lowest five gaps can
+     still be missed. Upstream PySCF 2.14 at its default block 20 does the same as above (node1,
+     `guess_irrep_scan.py`): from one gap uracil B3LYP/6-31G returns 5.2885 eV (A') for S1 4.1948 (A''), uracil
+     HF/6-31G 6.3450 for 5.8087, caffeine B3LYP/6-31G 4.7553 for 4.1790, all converged (block = nstates the same);
+     uracil B3LYP/STO-3G finds S1 (its HOMO is the n orbital); three or five gaps find S1 everywhere. Tests:
+     `tdscf/test/test_tdrhf.py::test_min_guess` (PySCF) and `tdscf/tests/test_tdrhf.py::test_min_guess`
+     (GPU4PySCF): uracil HF/6-31G, TDA and TDHF with one state against the full matrices' lowest roots; both fail
+     with `min_guess = 1` (S2, 0.0197 Eh above). GPU4PySCF's TDDFT-ris solver (`_krylov_tools`) starts from
+     min(nstates + extra_init, 2 nstates) vectors, for the same reason. caffeine/def2-TZVPD, one state, the tree
+     (laptop, 6 threads; `caffeine_1state_min_guess.out`): S1, 4.99894204 eV, in 12 calls, 72 vectors (the five
+     gaps' guess has 6 here), 1217 s (J+K 627 s, long-range K 474 s, XC 114 s): -36% against block 20 (1900 s),
+     +38% against the one-gap run that returned S2 (879 s).
+3. **`td.two_level`** (PySCF `tdscf/rhf.py`, `uhf.py`; off by default, like `mf.two_level`): the kernel's guess is the
+   excitations of `td.two_level_scf`, by default `scf.two_level.cheap_scf(mf)` (the cheap model of the two-level SCF),
+   converged to `td.two_level_conv_tol` (1e-4). RHF/UHF/RKS/UKS TDA and TDDFT, solvated or not (the solvated models
+   through the wrapper's kernel); a density-fitted or RIJCOSX SCF shares its fitting with the cheap model (only its
+   grids are cheaper); none: the plain guess, with a line in the log. Tests: `tdscf/test/test_tdrks.py`,
+   `test_tduks.py::test_two_level` (TDA and TDDFT to 1e-8 of the plain guess),
+   `solvent/test/test_pcm_tdscf.py::test_two_level` (PCM, RKS and UKS). `check_two_level.py` (formaldehyde and its
+   cation, def2-SVP, wB97M-V, 5 states): RKS TDA, TDDFT and triplet TDA, UKS TDA and TDDFT, SMD RKS and UKS TDA and
+   RKS TDDFT, DF and RIJCOSX RKS TDA: the two-level energies within 1.7e-11 eV of the plain guess's (RIJCOSX 8.4e-9
+   eV), all converged; at this size nothing to gain (0.4-1.2 s either way). It had stopped in SGX before the layout
+   fix (item 6). caffeine (wB97M-V/def2-TZVPD TDA, 5 singlets, block = nstates, 6 threads;
+   `caffeine_two_level_1e-4.out`, `caffeine_two_level_1e-3.out`): plain guess 21 calls, 105 vectors, 2114 s; two-level
+   at 1e-4: the cheap model 19 calls, 95 vectors, 299 s, then 9 calls, 45 vectors of the exact one, 891 s: 1190 s in
+   all (-44%); at 1e-3: the cheap model 15 calls, 75 vectors, 221 s, the exact phase the same 9 calls (895 s): 1116 s
+   (-47%). The same energies to 1e-8 eV; peak RSS 11 GB. two_level_conv_tol stays 1e-4: the exact phase took the same
+   9 calls, and the looser cheap solution saves only its own 78 s.
+4. **The VV10 terms of the excited-state gradients** (exclude_nlc = True), in both trees (PySCF `grad/tdrks.py`,
+   `tduks.py`; GPU4PySCF `grad/tdrks.py`, `tduks.py`): the VV10 response of the relaxed difference density (the
+   place of f1oo[0]: the Z-vector's right-hand side and the energy-weighted density), the VV10 kernel in the
+   Z-vector equations (`gen_response(with_nlc=True)` whatever exclude_nlc says), the derivatives of the
+   ground-state VV10 potential (vxc1) and the AO derivatives of the VV10 response of the relaxed density and of the
+   orbital response (f1oo[1:], fxcz1[1:]). No derivative of the VV10 kernel enters. UKS: the same terms for both
+   spins (VV10 is a functional of the total density). With exclude_nlc = False the gradients raise
+   NotImplementedError with what is missing; `_contract_xc_kernel` raises as before for its other callers
+   (`casci.py`, `ddcosmo_tdscf_grad.py`). CPU: the Hessian's VV10 helpers (`_vv10_hess_data`, `_vv10_rho`,
+   `_vv10_vmat_`, `_vv10_dot_terms`); GPU: `VXC_vv10nlc_hess_eval_f_t`.
+   - **Found on the way, GPU4PySCF:** the UKS TD response ignored exclude_nlc (`tdscf/uhf.py`
+     `TDBase.gen_response` called the SCF's without `with_nlc`, whose default is True): UKS excitation energies
+     had the VV10 kernel by default, unlike RKS, the solvated UKS and the CPU. Fixed (it warns as RHF does). On
+     v1.9.0, formaldehyde cation, 5 states: the default energies equal those with exclude_nlc = False to every
+     digit and differ from those without the kernel by 0.03-1.6 meV (def2-SVP and def2-TZVPD, TDA and TDDFT).
+     Upstream master (`9cb99738`) has the same code.
+5. **The scripts** in `bench/diag/tda/` (README rows) and this section.
+6. **Found on the way: TD on an SGX SCF stopped** (PySCF `sgx/sgx_jk.py`). `get_k_only` and `get_jk_favorj`
+   allocated K like the density matrices (`numpy.zeros_like(dms)`) and wrote it through `lib.dot(c=...)`, which
+   needs C order; the RKS TDA/TDDFT response passes stacks that lib.einsum made and that are not C-contiguous (the
+   fork's density screening, `_check_arr`, asserted on them too). In the fork only stacks of fewer than 8
+   matrices reach that code (more go to `_get_k_only_many`), so with block 20 it had stayed hidden; with block =
+   nstates the cheap model of `td.two_level` (RI-J + SGX) stopped in `check_two_level.py`, and so would the RKS
+   TD of any RIJCOSX SCF below 800 basis functions. Fixed: the stack made C-contiguous on entry; test
+   `sgx/test/test_sgx_jk.py::test_get_k_only_transposed_dms`. Upstream PySCF 2.14 stops in the RKS TDA and TDDFT
+   of an SGX SCF at the first K call (`sgx_td_layout.py`; master has the same allocations); UKS is not affected.
+
+### Checks
+- **Gradients against central differences** (step 1e-3 Bohr, the largest |analytic - FD| over the coordinates,
+  Eh/Bohr). On grids that move with the atoms (the energy as reported):
+
+  | | GPU (node1) | CPU (laptop) | the ground state's own |
+  |---|---|---|---|
+  | formaldehyde RKS TDA singlet | 2.5e-6 | 2.5e-6 | 1.8e-6 |
+  | RKS TDA triplet | 2.1e-6 | 2.1e-6 | |
+  | RKS full TDDFT | 2.5e-6 | 2.5e-6 | |
+  | formaldehyde+ UKS TDA | 5.0e-6 (1.7e-5 before the exclude_nlc fix) | 5.3e-6 | 2.0e-6 (CPU 2.1e-6) |
+  | UKS full TDDFT | 5.2e-6 | 5.5e-6 | |
+  | water RKS TDA (cc-pVDZ) | 8.3e-7 | | |
+  | water+ UKS TDA (cc-pVDZ) | 3.3e-4 | | 3.2e-6 |
+
+  The UKS formaldehyde control without VV10 (mf.nlc = False): 3.9e-6, so most of the remainder is not VV10's.
+  On the grids of the reference geometry (`--fixed-grid`), which the gradients differentiate (they have no grid
+  response): water+ B3LYP 1.4e-7 (CPU 2.14 the same digits), water+ wB97M-V 1.25e-7 (GPU); formaldehyde (GPU,
+  def2-SVP) RKS TDA 5.1e-7, cation UKS TDA 6.8e-7, UKS full TDDFT 6.8e-7, where the ground state's own
+  fixed-grid difference is 5.4e-7 (the differences' truncation).
+- **The grid response of UKS excited states.** The water cation's 3.3e-4 is on O alone (z; the H components agree
+  to 3e-6), with or without VV10 (3.32e-4 with mf.nlc = False) and for every functional tried: B3LYP 5.9e-4,
+  wB97X-V 2.7e-4, TPSS 2.3e-4; upstream PySCF 2.14 on the CPU gives B3LYP's to every digit. With the grid fixed,
+  the analytic gradients agree to 1e-7, so the difference is the response of the grid, which the TDDFT gradients
+  of both trees leave out (`#TODO: to include the response of grids`). It does not go away on finer grids
+  (wB97M-V without VV10: (75,302) -1.4e-4, (99,590) 3.3e-4, (150,974) 2.5e-4, (250,1202) 1.8e-4); the
+  ground state's is 7e-6 for B3LYP. Upstream skips its UKS meta-GGA test for this reason ("tduks-mgga has
+  large error due to grids response"); this state shows it for a GGA too. The first excited state of H2O+ is
+  the beta 3a1 -> 1b1 excitation into the hole (amplitude 0.999). Not changed here: implementing the grid
+  response of the TDDFT gradients is a follow-up to offer. The VV10 tests of both trees therefore compare with
+  differences on fixed grids (tolerance 1e-6), which isolate the gradients' terms; leaving the VV10 terms out
+  costs 5e-4 there.
+- r2SCAN's UKS TDA gradient of the water cation is NaN on the GPU, and PySCF 2.14's Z-vector does not converge:
+  LibXC 7.1.2 has no third derivatives of r2SCAN (It0's note above), nothing new.
+- **Unit tests:** CPU: the new tests pass (chain2: 17 of 19; the two UKS VV10 ones failed on HF+, whose 2Pi ground
+  state breaks symmetry in UKS: its first excited state moves the hole within the pi shell, at 0.38 eV, and that
+  energy jumps between geometries on the same grids, B3LYP's gradient 4.3e-3 off with no VV10 at all; moved to
+  H2O+/6-31G, where the fixed-grid differences agree to 3e-9 (TDA) and 6e-10 (TDDFT); HF2+, a 3Sigma-, 2.8e-7);
+  `test_lr_eig.py` 6 passed, the SGX tests 22 passed, `test_tdrhf.py` with `test_min_guess` 7 passed (with `min_guess
+  = 1` that test fails: S2, 0.0197 Eh above; GPU the same). The suites (`tdscf/test`, the TD gradient tests,
+  `test_pcm_tdscf.py`, `test_ddcosmo_tdscf_grad.py`, `x2c/test/test_tdscf.py`, `pbc/tdscf/test`, `sgx/test`; 6
+  threads): before the guess changes 241 passed, 7 failed (the two `test_symmetry_init_guess` and
+  `test_tda_singlet_mgga`, item 2; four xcfun tests: this build has no xcfun); with them 244 passed, 5 failed (the
+  xcfun four and `DiamondPBE0::test_tdhf`, item 2); after that test's change 245 passed, 4 failed (the xcfun four:
+  `module 'pyscf.dft' has no attribute 'xcfun'`). N2 (`n2_symmetry_guess.py`) on the tree: every case finds the lowest
+  root at both blocks. `benzene_roots.py` on the laptop stopped at the memory guard (8 GB): `get_ab` of a GGA sizes
+  its grid blocks by nao, and its arrays are nocc x nvir per point (over 12 GB for benzene/def2-SVP); node1's runs
+  with the same solver (`lr_track.py`) stand, and the tree's `test_tddft_degenerate_guess` (benzene/6-31G) passes.
+  GPU (node1), with all the changes (the dependence fix, the guess followed, the tests' tolerances): the TD tests
+  (`-m "not slow"`: `tdscf/tests/test_tdrhf.py`, `test_tdrks.py`, `test_tduhf.py`, `test_tduks.py`,
+  `test_tdrks_vv10.py`, `grad/tests/test_tdrks_grad.py`, `test_tduks_grad.py`) 80 passed, and again with
+  min_guess; `test_tdrhf.py` with the new `test_min_guess` 9 passed; the five VV10
+  gradient tests (`-m slow`, on fixed grids) pass, 200 s. On the way: with the dependence fix alone the UKS full
+  TDDFT one failed (the TD converged to 1e-7, item 2); on moving grids the three RKS ones had passed and the two
+  UKS ones failed by the grid response above (3.6e-4).
+  Before the commits, every other test file that runs TD code: CPU (`scf/test/test_response_function.py`,
+  `gw/test/test_gw.py`, `tools/test/test_finite_diff.py`, the ddCOSMO, PCM and polarizable-embedding tests, two
+  `test_getattr`; 6 threads) 106 passed, 9 skipped (their own skip markers; `tests_cpu_td_other.log`); GPU (node1,
+  `-m "not slow"`, the 42 other files: TDDFT-ris, spin-flip, diffuse orbitals, Krylov, PCM TD with its gradients
+  and NACs, the TD gradients of RHF, UHF, spin-flip and ris, the DF ones, NACs and MECPs, FSSH, C6) 223 passed,
+  3 skipped, none failed (`tests_gpu_td_other.log`). Both forks' CI ruff checks pass (PySCF with the 17 findings
+  of untouched files it had), and flake8 on the changed files (one older finding in `sgx_jk.py`).
+- **Other GPU4PySCF modules** that compute these XC terms without the VV10 ones and do not refuse a VV10
+  functional: `grad/tduks_sf.py`, `grad/tdrks_ris.py`, `nac/tdrks.py`, `nac/tdrks_ris.py`,
+  `nac/tdrks_grad_nacv.py`, `nac/tdrks_ris_grad_nacv.py`, `nac/tduks_sf.py`. Not changed, not measured.
+
+### For upstream
+The user files issues and pull requests themselves; GPU4PySCF's `AI_POLICY.md`, like PySCF's, asks that the text
+of an issue be the reporter's own. The facts, each with sizes, a reproducer and the upstream search, are in
+`bench/results/tda-audit/gpu4pyscf_issue_facts.md`:
+- GPU4PySCF: A, the TD gradients of VV10 functionals leave out every VV10 term; B, the UKS response ignores
+  exclude_nlc; C, context: the TD gradients have no grid response (both codes); D, the Davidson dependence test.
+- PySCF: E, the same dependence test, and what block = nstates would need there besides (the whole guess in the
+  first block, a tighter conv_tol in one gradient test); F, TDA/TDDFT on an SGX SCF stops (RKS; 2.14 and master);
+  G, symmetry-adapted full TDDFT/TDHF on an unstable reference stops with an IndexError (2.14 and master);
+  I, `DiamondPBE0::test_tdhf` asserts the roots of a missed lowest state.
+- Both: H, with nstates = 1 the guess is one gap, and the root returned as converged can be S2 (caffeine;
+  uracil HF/6-31G, under a second).
+No issue on any of them was found (searched 2026-12-13); #1105 (benzene, not ours) is the closest to D and H.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

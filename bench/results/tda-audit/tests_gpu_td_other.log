@@ -1,0 +1,44 @@
+== GPU TD tests (not slow) 22:26:21
+gpu4pyscf/df/tests/test_df_tddft_ris.py: rc 0, 4 s: 3 passed, 2 subtests passed in 3.04s
+gpu4pyscf/tdscf/tests/test_diffuse_orbital_tdscf.py: rc 0, 30 s: 3 passed, 1 deselected in 29.94s
+gpu4pyscf/tdscf/tests/test_krylov.py: rc 0, 4 s: 3 passed in 3.61s
+gpu4pyscf/tdscf/tests/test_ris.py: rc 0, 7 s: 12 passed in 6.79s
+gpu4pyscf/tdscf/tests/test_sftddft.py: rc 0, 16 s: 10 passed in 15.88s
+gpu4pyscf/solvent/tests/test_pcm_tdscf_grad.py: rc 0, 34 s: 5 passed, 1 skipped, 6 deselected in 33.61s
+gpu4pyscf/solvent/tests/test_pcm_tdscf.py: rc 0, 27 s: 6 passed in 26.18s
+gpu4pyscf/grad/tests/test_tddft_opt.py: rc 0, 6 s: 2 passed, 2 deselected in 6.02s
+gpu4pyscf/grad/tests/test_tddft_ris_grad.py: rc 0, 23 s: 4 passed, 4 deselected in 22.00s
+gpu4pyscf/grad/tests/test_tddft_ris_opt.py: rc 0, 14 s: 1 passed, 1 deselected in 14.49s
+gpu4pyscf/grad/tests/test_tdrhf_grad.py: rc 0, 91 s: 8 passed in 89.90s (0:01:29)
+gpu4pyscf/grad/tests/test_tduhf_grad.py: rc 0, 11 s: 3 passed, 2 deselected in 11.23s
+gpu4pyscf/grad/tests/test_tduks_sf_grad.py: rc 0, 31 s: 3 passed in 30.45s
+gpu4pyscf/df/tests/test_df_tdrhf_grad.py: rc 0, 9 s: 6 passed, 4 subtests passed in 9.02s
+gpu4pyscf/df/tests/test_df_tdrks_grad.py: rc 0, 44 s: 5 passed in 43.19s
+gpu4pyscf/df/tests/test_df_tdrks_ris_grad.py: rc 0, 3 s: 1 passed, 2 deselected in 2.57s
+gpu4pyscf/df/tests/test_df_tduhf_grad.py: rc 0, 5 s: 2 passed in 4.76s
+gpu4pyscf/df/tests/test_df_tduks_grad.py: rc 0, 20 s: 3 passed, 5 deselected in 20.00s
+gpu4pyscf/df/tests/test_df_tddft_ris_nac.py: rc 0, 9 s: 6 passed, 2 deselected in 8.87s
+gpu4pyscf/df/tests/test_df_tdrhf_nac_batch.py: rc 0, 12 s: 5 passed in 11.52s
+gpu4pyscf/df/tests/test_df_tdrhf_nac.py: rc 0, 22 s: 6 passed in 21.77s
+gpu4pyscf/df/tests/test_df_tdrks_nac_batch.py: rc 0, 51 s: 12 passed in 50.24s
+gpu4pyscf/df/tests/test_df_tdrks_nac.py: rc 0, 32 s: 7 passed, 2 deselected in 31.38s
+gpu4pyscf/df/tests/test_df_tdrks_ris_nac_batch.py: rc 0, 51 s: 13 passed in 50.83s
+gpu4pyscf/nac/tests/test_tdrhf_mecp.py: rc 0, 32 s: 1 passed, 1 skipped in 31.30s
+gpu4pyscf/nac/tests/test_tdrhf_nac_batch.py: rc 0, 226 s: 6 passed in 226.47s (0:03:46)
+gpu4pyscf/nac/tests/test_tdrhf_nac_ee.py: rc 0, 17 s: 3 passed, 1 deselected in 16.18s
+gpu4pyscf/nac/tests/test_tdrhf_nac_ge.py: rc 0, 9 s: 2 passed, 1 deselected in 8.41s
+gpu4pyscf/nac/tests/test_tdrhf_nac_scanner.py: rc 0, 10 s: 3 passed in 10.46s
+gpu4pyscf/nac/tests/test_tdrks_nac_batch.py: rc 0, 432 s: 13 passed in 431.76s (0:07:11)
+gpu4pyscf/nac/tests/test_tdrks_nac_ee.py: rc 0, 14 s: 5 passed, 3 deselected in 13.59s
+gpu4pyscf/nac/tests/test_tdrks_nac_ge.py: rc 0, 19 s: 4 passed, 2 deselected in 18.49s
+gpu4pyscf/nac/tests/test_tdrks_nac_scanner.py: rc 0, 6 s: 2 passed in 5.69s
+gpu4pyscf/nac/tests/test_tdrks_ris_mecp.py: rc 0, 13 s: 2 passed in 12.35s
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_batch.py: rc 0, 358 s: 14 passed in 358.05s (0:05:58)
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_ee.py: rc 0, 34 s: 4 passed, 4 deselected in 33.82s
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_ge.py: rc 0, 47 s: 6 passed, 2 deselected in 46.07s
+gpu4pyscf/nac/tests/test_tdrks_ris_nac_scanner.py: rc 0, 6 s: 2 passed in 5.96s
+gpu4pyscf/nac/tests/test_tduks_sf_nac.py: rc 0, 37 s: 5 passed in 36.34s
+gpu4pyscf/solvent/tests/test_pcm_tdscf_nac.py: rc 0, 30 s: 12 passed, 1 skipped, 16 deselected in 30.18s
+gpu4pyscf/md/tests/test_fssh.py: rc 0, 20 s: 5 passed in 19.42s
+gpu4pyscf/properties/tests/test_c6.py: rc 0, 6 s: 5 passed in 5.63s
+== node1 TD tests done 22:57:33
