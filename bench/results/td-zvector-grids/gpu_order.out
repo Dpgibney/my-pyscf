@@ -1,0 +1,6 @@
+caffeine wB97M-V/def2-SVP: grids 294912, nlcgrids 294912; SCF 258 s, E -679.5842696755
+TDA 106 s, excitation energies (eV) 4.961552 5.355934 6.015911
+level 1  gradient  225.1 s; VV10 response grid 97024 points
+ref      gradient  651.3 s; VV10 response grid 294912 points; largest element 0.1225, rms 0.0280 Eh/Bohr
+level 1  gradient  225.1 s; VV10 response grid 97024 points; difference from ref max 2.05e-07, rms 5.62e-08 Eh/Bohr
+level 1  difference from ref max 2.05e-07, rms 5.62e-08 Eh/Bohr

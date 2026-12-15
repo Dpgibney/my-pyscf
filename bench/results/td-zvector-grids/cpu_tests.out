@@ -1,0 +1,14 @@
+== laptop: pytest -q -rs -m 'not slow' pyscf/grad/test/test_tdrks_grad.py pyscf/grad/test/test_tduks_grad.py pyscf/hessian/test/test_vv10_hessian.py pyscf/hessian/test/test_rks.py pyscf/hessian/test/test_uks.py pyscf/hessian/test/test_cphf_memory.py pyscf/hessian/test/test_sgx_response.py pyscf/grad/test/test_rks.py pyscf/grad/test/test_uks.py (the final tree)
+SKIPPED [1] pyscf/grad/test/test_tdrks_grad.py:208: PySCF not built with XCFun.
+SKIPPED [1] pyscf/grad/test/test_tduks_grad.py:213: tduks-mgga has large error due to grids response
+SKIPPED [1] pyscf/hessian/test/test_rks.py:281: requires the dftd3 library
+SKIPPED [1] pyscf/hessian/test/test_rks.py:297: requires the dftd4 library
+SKIPPED [1] pyscf/grad/test/test_rks.py:312: requires the dftd3 library
+SKIPPED [1] pyscf/grad/test/test_rks.py:299: requires the dftd3 library
+SKIPPED [1] pyscf/grad/test/test_rks.py:324: requires the dftd4 library
+SKIPPED [1] pyscf/grad/test/test_rks.py:254: requires the dftd3 library
+SKIPPED [1] pyscf/grad/test/test_rks.py:267: requires the dftd4 library
+SKIPPED [1] pyscf/grad/test/test_uks.py:89: requires the dftd3 library
+SKIPPED [1] pyscf/grad/test/test_uks.py:103: requires the dftd4 library
+115 passed, 11 skipped, 22 deselected, 7 subtests passed in 138.20s (0:02:18)
+guard: peak RSS about 0 GB

@@ -1,0 +1,20 @@
+water wB97M-V/def2-SVP, threads 6: grids 33704, nlcgrids 33704; SCF 2 s, E -76.3254579900
+TDA 0 s, excitation energies (eV) 7.530750 9.498863 9.921059
+ref        gradient    3.0 s; 9 response calls,    1.7 s; 9 f_t calls,    1.6 s; largest element 0.0990, rms 0.0505 Eh/Bohr
+nlc1       gradient    1.5 s; 9 response calls,    0.3 s; 9 f_t calls,    0.2 s; difference from ref max 3.98e-08, rms 1.81e-08 Eh/Bohr
+           VV10 response grid 10128 points, 9195 kept
+nlcsg1     gradient    1.1 s; 9 response calls,    0.5 s; 9 f_t calls,    0.3 s; difference from ref max 9.97e-09, rms 4.66e-09 Eh/Bohr
+           VV10 response grid 12936 points, 11931 kept
+xc1        gradient    2.4 s; 9 response calls,    1.7 s; 9 f_t calls,    1.6 s; difference from ref max 1.96e-06, rms 1.05e-06 Eh/Bohr
+           semilocal response grid 10128 points
+xc1+nlc1   gradient    0.9 s; 9 response calls,    0.3 s; 9 f_t calls,    0.2 s; difference from ref max 1.92e-06, rms 1.03e-06 Eh/Bohr
+           VV10 response grid 10128 points, 9195 kept; semilocal response grid 10128 points
+guard: peak RSS about 0 GB
+water cation (UKS) wB97M-V/def2-SVP, threads 6: grids 33704, nlcgrids 33704; SCF 2 s, E -75.8720216486
+TDA 0 s, excitation energies (eV) 2.370392 6.430173 13.397677
+ref        gradient    3.3 s; 10 response calls,    1.8 s; 10 f_t calls,    1.6 s; largest element 0.0804, rms 0.0399 Eh/Bohr
+nlc1       gradient    1.8 s; 10 response calls,    0.4 s; 10 f_t calls,    0.2 s; difference from ref max 1.16e-09, rms 5.75e-10 Eh/Bohr
+           VV10 response grid 10128 points, 8939 kept
+xc1        gradient    2.6 s; 10 response calls,    1.7 s; 10 f_t calls,    1.6 s; difference from ref max 8.24e-07, rms 3.51e-07 Eh/Bohr
+           semilocal response grid 10128 points
+guard: peak RSS about 0 GB

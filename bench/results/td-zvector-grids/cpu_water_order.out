@@ -1,0 +1,13 @@
+== laptop: td_zvector_grids.py --mol water --variants nlc1,ref,ref,nlc1, before the cache key's fix and before the script cleared the VV10 data between gradients
+water wB97M-V/def2-SVP, threads 6: grids 33704, nlcgrids 33704; SCF 1 s, E -76.3254579900
+TDA 0 s, excitation energies (eV) 7.530750 9.498863 9.921059
+nlc1       gradient    1.5 s; 9 response calls,    0.3 s; 9 f_t calls,    0.2 s
+           VV10 response grid 10128 points, 9195 kept; 2 VV10 data builds, 29931 points 0.5 s, 9195 points 0.1 s
+ref        gradient    3.0 s; 9 response calls,    1.8 s; 9 f_t calls,    1.6 s; largest element 0.0990, rms 0.0505 Eh/Bohr
+           1 VV10 data builds, 29931 points 0.5 s
+ref#2      gradient    2.4 s; 9 response calls,    1.7 s; 9 f_t calls,    1.6 s; difference from ref max 8.88e-16, rms 3.14e-16 Eh/Bohr
+           no VV10 data builds
+nlc1#2     gradient    1.0 s; 9 response calls,    0.3 s; 9 f_t calls,    0.1 s; difference from ref max 3.98e-08, rms 1.81e-08 Eh/Bohr
+           VV10 response grid 10128 points, 9195 kept; 1 VV10 data builds, 9195 points 0.1 s
+nlc1       difference from ref max 3.98e-08, rms 1.81e-08 Eh/Bohr
+guard: peak RSS about 0 GB

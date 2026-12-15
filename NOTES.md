@@ -12779,6 +12779,121 @@ name and arguments of upstream's and is C alone (with `VXC_vv10nlc_hessian_eval_
 upstream's kernel, and not among the candidates prepared. The GPU change needs the fork's kernel of one density;
 upstream GPU4PySCF has no VV10 in the TD gradients.
 
+## The Z-vector's VV10 response on coarser grids (laptop, node1), 2026-12-14
+The section before left the Z-vector's VV10 response as the largest part of a TD gradient (its "Not done": 93 s of
+caffeine's 175 s at the VV10 grid (50,194)). The user: "Sure check out a smaller Z vector grid". Laptop runs at 6
+threads, one at a time; node1 for the GPU.
+
+What a coarser grid moves: only the response calls of the Z-vector (`gen_response`: its Krylov cycles and the
+response of the solution, which enters the energy-weighted density; caffeine: 22 calls). The excitation energies
+leave VV10 out (`exclude_nlc`), and the gradient's own VV10 terms (`_vv10_terms`: the response of the difference
+density, the derivatives of the ground-state potential, the AO derivatives of the response of the solution) stay on
+`mf.nlcgrids`, as do the semilocal ones on `mf.grids`. The error is that of the solution z of a Z-vector equation
+whose orbital Hessian has its VV10 part on the coarser grid: first order in that part's change, a small part of the
+orbital Hessian.
+- **Trees:** PySCF `perf` at `d5deb5e45` (tag `perf-2026-12-14d`) plus the changes below (the cache key, tests, a
+  docstring; Python only), uncommitted. GPU4PySCF `exp/prim-screen` at `42cbb0e4` (tag `perf-2026-12-14d`) plus
+  the Python changes below, uncommitted, synced to node1 with `node1_gpu4pyscf_tree.sh` (no library changed).
+- **Tools:** `bench/diag/tda/td_zvector_grids.py` (new; PySCF: the reference and the variants from one SCF and TDA,
+  in one process, each gradient building its own ground-state VV10 data; per variant the gradient's time, its
+  response and f_t calls, the builds of that data, the difference) and `bench/diag/tda/gpu_td_zvector_grids.py`
+  (new; GPU4PySCF, by level, in the order given).
+- **Data:** `bench/results/td-zvector-grids/`.
+- **Commits:** pushed 2026-12-15 (the user: "Commit and push it please"): PySCF `perf` d5deb5e45..5106cbbe9, one
+  commit; GPU4PySCF `perf` 1fbb2d4f..fe0b148d, one commit, merged into `exp/prim-screen` as 665aaf24; annotated tags
+  `perf-2026-12-15` (GPU4PySCF: on the merge), pinned in `scripts/pins.txt`. Python only in both trees: nothing to
+  rebuild. Before the commits: the CI lint checks on the changed files (clean, but for an unused variable in
+  `hessian/rks.py`, F841, from an earlier commit of the fork), and the merge's 1023 tracked files equal node1's
+  tested tree by md5.
+
+### What was done
+- **PySCF: the switch was there.** The TD gradients' response already took `mf.second_nlcgrids`
+  (`KohnShamDFT.set_second_nlcgrids`, the Hessians' CPHF switch: `get_vnlc_resp` -> `_vv10_response_grids`), so
+  `mf.set_second_nlcgrids(1)` serves both. New: the tests `test_vv10_second_nlcgrids` (`grad/test/test_tdrks_grad.py`,
+  `test_tduks_grad.py`: water and its cation, wB97M-V/6-31G, level 1 against `mf.nlcgrids`, the difference between
+  1e-12 and 1e-6), and the numbers below in the docstring of `set_second_nlcgrids`.
+- **PySCF: one gradient's VV10 data serve the next** (`hessian/rks.py`, `_vv10_mol_key`). The ground-state VV10 data
+  (`_VV10HessData`: the pair sums on a grid, 46 s on caffeine's default VV10 grid) are kept on the grids object and
+  compared with the molecule's `_atm`, `_bas` and `_env` before reuse. The derivatives of the nuclear attraction set
+  `_env[AS_RINV_ORIG_ATOM]` (slot 17) to each atom in turn and leave it at the last one (upstream's
+  `mol.with_rinv_at_nucleus` does not restore it; its comment: required by ECP gradients). So the data of a
+  molecule's first TD gradient stopped matching, and its second gradient built them again; from the third on the
+  slot stays put. The key now leaves that slot out. Hessians were not affected (their first build comes after their
+  nuclear-attraction terms: a Hessian after a fresh SCF, a second Hessian and a TD gradient after both built the data
+  once in all). Test `test_vv10_data_kept` (`grad/test/test_tdrks_grad.py`: two TD gradients, one build; it failed
+  before). It cost a second TD gradient in one process (another state) one build, and it skewed the first
+  comparison here: run in one process, the variants from the third gradient on found the full grid's data built and
+  came out too fast by about that build (level 1: 150 s, against 193 s below); the script now clears the data
+  before each gradient, and the numbers below are of gradients that each build what they need.
+- **GPU4PySCF: `td_grad.cphf_nlcgrids_level`** (`grad/tdrks.py`, `grad/tduks.py`; None, the default: the full grid),
+  the name of the Hessians' switch. `_zvector_response_scf` gives the Z-vector's response a copy of the SCF object
+  whose `nlcgrids` are `scf.two_level.coarse_grids(mf.nlcgrids, mol, level)`, as the Hessians'
+  `_nlc_response_scf` does, made anew for each gradient (a scanner's next geometry gets its own; the Hessians keep
+  theirs on the Hessian object). The TD object's `gen_response` runs with its `_scf` swapped for the copy, so the
+  solvent models' `gen_response` (which reach `_scf.undo_solvent()` and `_scf.with_solvent`) take it too. Tests:
+  `test_cphf_nlcgrids_level` (`grad/tests/test_tdrks_grad.py`, `test_tduks_grad.py`, as the CPU's). The GPU tree
+  keeps its ground-state VV10 data per gradient (in lists of `grad_elec` and of the response), so nothing carries
+  over between its gradients: level 1 took 225.1 s first in its process and after the reference alike
+  (`gpu_order.out`).
+- **Tests:** the PySCF TD gradient and Hessian suites, 115 passed, 11 skipped (XCFun, dftd3, dftd4 missing; one
+  skipped upstream; `cpu_tests.out`); node1: the TD gradients' VV10, grid-response and `cphf_nlcgrids_level` tests,
+  13 passed, and the wB97M-V central-difference tests, 5 passed (`gpu_tests.out`). Lint clean.
+
+### Measured
+Caffeine wB97M-V/def2-SVP, TDA (3 states), the gradient of state 1 without `grid_response`; the reference and the
+variants from one SCF and TDA in one process, each building its own VV10 data; the largest difference from the
+reference over the atoms (Eh/Bohr):
+
+| VV10 grid of the Z-vector's response | laptop, PySCF, 6 threads | node1, GPU4PySCF |
+|---|---|---|
+| default grids (VV10 grid 294,800 points): the full grid | 477.2 s | 651.3 s |
+| level 2 (209,768 points) | 335.9 s, 7.8e-8 | 416.1 s, 7.8e-8 |
+| **level 1 (97,000 points)** | **192.6 s, 2.1e-7** | **225.1 s, 2.1e-7** |
+| level 0 (21,312 points) | 153.2 s, 2.6e-6 | 169.1 s, 2.6e-6 |
+| VV10 grid (50,194) (157,224 points): the full grid | 180.2 s | 264.8 s |
+| level 1 | 134.8 s, 3.6e-7 | 175.9 s, 3.6e-7 |
+| level 0 | 93.9 s, 3.2e-6 | 119.9 s, 3.2e-6 |
+| the cation (UKS), VV10 grid (50,194): the full grid | 247.4 s | 374.4 s |
+| level 1 | 194.0 s, 1.4e-7 | 262.1 s, 1.4e-7 |
+| level 0 | 144.9 s, 2.6e-6 | 191.9 s, 2.6e-6 |
+
+The two trees give the same differences to the digits shown (their coarse grids are the same; GPU4PySCF pads each to a
+multiple of 256 points, of zero weight). The SG-1 grid (102,384 points; first comparison, `cpu_default_first.out`)
+moved the gradient by 7.3e-7, 3.5 times as much as level 1 at about its size. Water (`cpu_water.out`, def2-SVP,
+default grids): level 1 4.0e-8 (RKS), 1.2e-9 (the cation).
+- **Where the time goes** (laptop, default grids): the 22 f_t calls take 330.1 s on the full grid (273,420 points
+  kept), 35.6 s on level 1 (91,137 kept; (91/273)^2 of the pairs), 1.9 s on level 0. In the reference the full
+  grid's VV10 data (45.8 s) serve the response and the gradient's own VV10 terms; on a coarser grid the gradient
+  still needs them, and the response builds its own besides (level 1: 5.0 s). Of level 1's 193 s, 124 s are the
+  gradient's terms on the full grids (that build among them) and 68 s the response calls (f_t 36 s; J/K, the
+  semilocal response and the coarse grid's data the rest). With the VV10 grid (50,194), level 1 has
+  (91/147)^2 = 0.38 of the pairs, so it gains less (180 -> 135 s): the larger the VV10 grid, the more a coarser
+  response grid gains. On the GPU the reference builds the full grid's data twice (for `grad_elec`'s terms and in
+  the response), and level 1 gains more there (651 -> 225 s; 265 -> 176 s with (50,194)).
+- **Against the other errors of the gradient:** the grid response, which the gradients leave out by default, is
+  up to 6.4e-5 Eh/Bohr here (the section on it); geomeTRIC's default convergence criteria take a largest gradient
+  of 4.5e-4. Level 1's 2-4e-7 is two to three orders below both; level 0's 3e-6 one and two.
+- **The semilocal response on a coarser grid** (`mf.second_grids`, upstream's, level 1, set after the TDA so that the
+  excitation energies stay; first comparison, `cpu_default_first.out`): 4.0e-6, twenty times the VV10 level 1's, for
+  about 7 s (418 s as the sixth gradient, against 425 s for the reference less the 41 s that its build took in that
+  run, by the times outside the response calls); with the VV10 one on level 1 too, 4.2e-6. Its kernel (wB97M-V, a
+  meta-GGA) wants the finer grid, and its response is cheap; not pursued. Set before the TDA, `second_grids` also
+  changes the excitation energies.
+
+### Not done
+- **The defaults:** both switches stay off (the full grid), as the Hessians' are; level 1 is the setting to use
+  (`mf.set_second_nlcgrids(1)` in PySCF, `td_grad.cphf_nlcgrids_level = 1` in GPU4PySCF). PySCF's switch is on the
+  SCF object, so a Hessian and a TD gradient of one SCF share it; GPU4PySCF's are on the Hessian and the gradient
+  objects.
+- **The GPU reference's second build of the full grid's data** (the response could take `grad_elec`'s list when its
+  grid is `mf.nlcgrids`): one pass over the pairs per full-grid gradient, not measured alone; it does not touch the
+  coarser grids.
+- **A semilocal switch for the Z-vector alone** (the above): not worth it here.
+
+### For upstream
+Nothing: the switches and the VV10 data cache are the forks' own (upstream PySCF's TD gradients refuse VV10
+functionals, `_contract_xc_kernel`'s `NotImplementedError`; upstream GPU4PySCF has no `cphf_nlcgrids_level`).
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

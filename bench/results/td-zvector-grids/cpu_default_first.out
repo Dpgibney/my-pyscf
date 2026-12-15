@@ -1,0 +1,16 @@
+caffeine wB97M-V/def2-SVP, threads 6: grids 294800, nlcgrids 294800; SCF 181 s, E -679.5842697041
+TDA 27 s, excitation energies (eV) 4.961551 5.355937 6.015913
+ref        gradient  466.0 s; 22 response calls,  343.6 s; 22 f_t calls,  322.5 s; largest element 0.1225, rms 0.0280 Eh/Bohr
+nlc2       gradient  345.2 s; 22 response calls,  219.5 s; 22 f_t calls,  166.0 s; difference from ref max 7.79e-08, rms 1.26e-08 Eh/Bohr
+           VV10 response grid 209768 points, 194663 kept
+nlc1       gradient  150.4 s; 22 response calls,   69.4 s; 22 f_t calls,   36.2 s; difference from ref max 2.05e-07, rms 5.62e-08 Eh/Bohr
+           VV10 response grid 97000 points, 91137 kept
+nlc0       gradient  109.6 s; 22 response calls,   29.4 s; 22 f_t calls,    2.0 s; difference from ref max 2.64e-06, rms 5.31e-07 Eh/Bohr
+           VV10 response grid 21312 points, 20823 kept
+nlcsg1     gradient  155.5 s; 22 response calls,   75.2 s; 22 f_t calls,   41.1 s; difference from ref max 7.33e-07, rms 1.27e-07 Eh/Bohr
+           VV10 response grid 102384 points, 97362 kept
+xc1        gradient  417.5 s; 22 response calls,  337.1 s; 22 f_t calls,  312.0 s; difference from ref max 3.97e-06, rms 8.09e-07 Eh/Bohr
+           semilocal response grid 97000 points
+xc1+nlc1   gradient  140.9 s; 22 response calls,   61.2 s; 22 f_t calls,   35.1 s; difference from ref max 4.17e-06, rms 8.25e-07 Eh/Bohr
+           VV10 response grid 97000 points, 91137 kept; semilocal response grid 97000 points
+guard: peak RSS about 9 GB
