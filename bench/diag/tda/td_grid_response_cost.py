@@ -11,8 +11,10 @@ Caffeine, the SCF and the TDA (3 states) at the default grids of the functional,
 --parts: after the SCF, time the two parts of the response alone (_grid_response, the semilocal one, and
   _vv10_grid_response), with stand-ins for the difference and transition density matrices (1e-2 of the ground
   state's: their cost does not depend on the values); no TDA, no gradients. The VV10 part is timed as a gradient
-  runs it: with the ground-state record and the response f_t of its fixed-grid VV10 terms (stand-ins of the size of
-  the points) given
+  runs it: with the ground-state record and the response (f_t and S) of its fixed-grid VV10 terms (stand-ins of
+  the size of the points) given. Then the pair kernels alone: the pair motion and the f_t kernel of one density
+  (with S; a gradient runs it twice, in its fixed-grid VV10 terms), each pair once, and for comparison the kernels
+  they replaced (2026-12-14), the pair motion of the Hessians' kernel and the f_t kernel of several densities
 --nlcgrids 50,194: the VV10 grids (default: the functional's, as large as the main grids)
 """
 import argparse
@@ -101,14 +103,14 @@ if args.parts:
             kept = []
             gs = get_nlc_response_ground_state(mf, mol, mf.mo_coeff, mf.mo_occ, kept)
             n_nlc = gs.rho_i.size
-            f_t = (cupy.zeros(n_nlc), cupy.zeros(n_nlc))
+            f_t = (cupy.zeros(n_nlc), cupy.zeros(n_nlc), cupy.zeros(n_nlc))
             vv_args = (kept, f_t)
         else:
             from pyscf.hessian import rks as rks_hess
             dm_total = dm0[0] + dm0[1] if args.uks else dm0
             vv = rks_hess._vv10_hess_data(mf, mol, dm_total, tdg.max_memory)
             n_nlc = vv.ngrids
-            f_t = (np.zeros(n_nlc), np.zeros(n_nlc))
+            f_t = (np.zeros(n_nlc), np.zeros(n_nlc), np.zeros(n_nlc))
             vv_args = (tdg.max_memory, f_t)
         sync()
         print(f'  the ground-state record of the VV10 response: {time.perf_counter() - t0:.1f} s, {n_nlc} points',
@@ -126,30 +128,51 @@ if args.parts:
             line += f', VV10 part {time.perf_counter() - t1:.1f} s'
         print(line, flush=True)
     if mf.do_nlc():
-        # the pieces of the VV10 part: S (the pair kernel over each pair once), the pair motion; and the f_t
-        # kernel, which a gradient no longer runs here (it takes the response of its fixed-grid VV10 terms). The
-        # GPU's kernels run asynchronously: the stream is synchronized before each reading of the clock.
-        sync()
-        t0 = time.perf_counter()
+        # the pair kernels: the pair motion (of the VV10 part) and the f_t kernel of one density (with S; a
+        # gradient runs it in its fixed-grid VV10 terms), each pair once; then the kernels they replaced. The GPU's
+        # kernels run asynchronously: the stream is synchronized before each reading of the clock.
         if args.gpu:
-            tdrks_grad._vv10_f_t_source(gs, gs.rho_i * .01, gs.rho_i * 0 + 1e-3)
-            sync()
-            t1 = time.perf_counter()
+            rho, natm = gs.rho_i, mol.natm
             own = mf.nlcgrids.atm_idx[gs.rho_nonzero_mask]
-            tdrks_grad._vv10_pair_motion(gs, own, [gs.grids_weights] * 3, mol.natm)
-            sync()
-            t2 = time.perf_counter()
-            tdrks_grad._vv10_f_t(gs, gs.rho_i * .01, gs.rho_i * 0 + 1e-3)
-            sync()
+            rw = gs.grids_weights * rho
+            dk, dw = gs.dkappa_drho_i * rho * .01, gs.domega_drho_i * rho * .01
+            kernels = (
+                ('the pair motion', lambda: tdrks_grad._vv10_pair_motion(gs, own, natm, rho * 0 + .51, dk, dw)),
+                ('the f_t kernel of one density, with S',
+                 lambda: tdrks_grad._vv10_f_t_one(gs, rho * .01, rho * 0 + 1e-3)),
+                ('before: the pair motion of the Hessians\' kernel',
+                 lambda: tdrks_grad._vv10_pair_motion_hessian_kernel(gs, own, (rw * .51, rw * dk, rw * dw), natm)),
+                ('before: the f_t kernel of several densities (here one)',
+                 lambda: tdrks_grad._vv10_f_t(gs, rho * .01, rho * 0 + 1e-3)))
         else:
-            tdrks_grad._vv10_f_t_source(vv, vv.rho * .01, vv.rho * 0 + 1e-3)
-            t1 = time.perf_counter()
-            vv.grid_response_pair(mol.natm)
-            t2 = time.perf_counter()
-            vv.f_t((vv.rho * .01)[None], (vv.rho * 0 + 1e-3)[None])
-        t3 = time.perf_counter()
-        print(f'  of the VV10 part: S (each pair once) {t1 - t0:.1f} s, the pair motion {t2 - t1:.1f} s; the f_t '
-              f'kernel, not run here in a gradient: {t3 - t2:.1f} s', flush=True)
+            rho, natm = vv.rho, mol.natm
+            dk, dw = vv.dkappa_drho * rho * .01, vv.domega_drho * rho * .01
+            kernels = (
+                ('the pair motion', lambda: vv.pair_motion(natm, rho * 0 + .51, dk, dw)),
+                ('the f_t kernel of one density, with S', lambda: vv.f_t_one(rho * .01, rho * 0 + 1e-3)),
+                ('before: the pair motion of the Hessians\' kernel (E, U, W [natm*3,ngrids])',
+                 lambda: vv.grid_response_pair(natm)),
+                ('before: the f_t kernel of several densities (here one)',
+                 lambda: vv.f_t((rho * .01)[None], (rho * 0 + 1e-3)[None])))
+        res = []
+        for label, run in kernels:
+            sync()
+            t0 = time.perf_counter()
+            res.append(run())
+            sync()
+            print(f'  {label}: {time.perf_counter() - t0:.1f} s', flush=True)
+        # the new kernels against the old (the Hessians' kernel gives E, U, W on the CPU: contracted here)
+        if args.gpu:
+            pm_ref = res[2]
+        else:
+            E, U, W = res[2]
+            w_rho = vv.weights * rho
+            pm_ref = (E.dot(w_rho * .51) + U.dot(w_rho * dk) + W.dot(w_rho * dw)).reshape(natm, 3)
+            E = U = W = None
+        pm_err = float(abs(res[0] - pm_ref).max() / abs(pm_ref).max())
+        ft_err = max(float(abs(x - r[0]).max() / abs(r).max()) for x, r in zip(res[1][:2], res[3]))
+        print(f'  max differences over the largest values: the pair motion {pm_err:.1e}, f_t {ft_err:.1e}',
+              flush=True)
     sys.exit()
 td = mf.TDA()
 td.nstates = 3

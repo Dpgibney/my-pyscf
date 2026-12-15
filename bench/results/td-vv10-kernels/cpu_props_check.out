@@ -1,0 +1,24 @@
+Initial guess from minao.
+    VV10 pair kernel, 1 density: 13% of the grid after 2 s
+    VV10 pair kernel, 1 density: 27% of the grid after 4 s
+    VV10 pair kernel, 1 density: 41% of the grid after 6 s
+    VV10 pair kernel, 1 density: 55% of the grid after 8 s
+    VV10 pair kernel, 1 density: 69% of the grid after 10 s
+    VV10 pair kernel, 1 density: 82% of the grid after 12 s
+    VV10 pair kernel, 1 density: 96% of the grid after 14 s
+    VV10 pair kernel, 1 density: done in 14 s
+    VV10 pair kernel, motion of the grid points: 9% of the grid after 2 s
+    VV10 pair kernel, motion of the grid points: 19% of the grid after 4 s
+    VV10 pair kernel, motion of the grid points: 29% of the grid after 6 s
+    VV10 pair kernel, motion of the grid points: 40% of the grid after 8 s
+    VV10 pair kernel, motion of the grid points: 50% of the grid after 10 s
+    VV10 pair kernel, motion of the grid points: 60% of the grid after 12 s
+    VV10 pair kernel, motion of the grid points: 70% of the grid after 14 s
+    VV10 pair kernel, motion of the grid points: 80% of the grid after 16 s
+    VV10 pair kernel, motion of the grid points: 90% of the grid after 18 s
+    VV10 pair kernel, motion of the grid points: done in 19 s
+f_t of one density and the pair motion: 275681 points, 34.4 s (6 threads)
+48991 points, 1 threads against 6: f_rho_t, f_gamma_t, S, pair motion bitwise equal: [True, True, True, True]
+48991 points, 2 threads against 6: f_rho_t, f_gamma_t, S, pair motion bitwise equal: [True, True, True, True]
+48991 points, 3 threads against 6: f_rho_t, f_gamma_t, S, pair motion bitwise equal: [True, True, True, True]
+guard: peak RSS about 0 GB

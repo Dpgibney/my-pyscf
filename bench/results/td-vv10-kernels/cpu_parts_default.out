@@ -1,0 +1,12 @@
+pyscf from /home/danny/Chemistry/my-pyscf/pyscf/pyscf/__init__.py threads 6
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294800, nlcgrids 294800; SCF 182 s
+  the ground-state record of the VV10 response: 46.7 s, 273420 points
+  call 1: semilocal part 4.0 s, VV10 part 22.6 s
+  call 2: semilocal part 4.0 s, VV10 part 23.1 s
+  the pair motion: 20.5 s
+  the f_t kernel of one density, with S: 15.3 s
+  before: the pair motion of the Hessians' kernel (E, U, W [natm*3,ngrids]): 45.0 s
+  before: the f_t kernel of several densities (here one): 35.8 s
+  max differences over the largest values: the pair motion 1.3e-14, f_t 1.4e-16
+guard: peak RSS about 7 GB

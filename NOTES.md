@@ -12465,6 +12465,137 @@ trial slots per thread, no tiles) and takes twice the laptop's time. The respons
 - The TD gradients' `cphf_max_cycle` = 20 (upstream PySCF; GPU4PySCF has 50): caffeine's first singlet,
   wB97M-V/def2-SVP TDA, needs 21 Krylov cycles to the default 1e-8 and stops with "Krylov solver failed to converge".
 
+## The TD gradients' VV10 pair kernels: f_t of one density and the pair motion, each pair once (laptop, node1), 2026-12-14
+The follow-ups section above left the two largest VV10 costs of the TD gradients (its "Not done"): the f_t kernel,
+which the fixed-grid VV10 terms run twice per gradient with or without `grid_response` (2 x 37.0 s laptop, 2 x 69.4 s
+node1 at caffeine's default grids), and the pair motion of the grid response (46.8 s of 58.3 s, 39.8 s of 54.4 s).
+The user: "Let's commit and push these then get started on the other 2 large VV10 costs you noted". Laptop runs at
+6 threads, one at a time.
+- **Trees:** PySCF `perf` at `9d65c5790` (tag `perf-2026-12-14b`) plus the changes below, uncommitted, libdft
+  rebuilt; GPU4PySCF `exp/prim-screen` at `627ac5a6` (tag `perf-2026-12-14b`) plus the changes below, uncommitted,
+  synced to node1 with `node1_gpu4pyscf_tree.sh` (libgdft rebuilt there).
+- **Tools:** `td_grid_response_cost.py --parts` now times the new kernels and, in the same run, the kernels they
+  replace.
+- **Data:** `bench/results/td-vv10-kernels/`.
+- **Commits:** pushed 2026-12-14 (the user, asked whether to commit and push: "Yes"): PySCF `perf`
+  9d65c5790..e2fecb57d, one commit; GPU4PySCF `perf` ee314b57..dd3f6a5e (the Python, with the fallbacks below) and
+  on `exp/prim-screen` bb5a38f6 (the kernels, in `vv10.cu`), merged as fd04a4f8; annotated tags `perf-2026-12-14c`
+  (GPU4PySCF: on the merge), pinned in `scripts/pins.txt`. Both libraries changed (`nr_numint.c`, `vv10.cu`):
+  rebuild. Before the commits: the CI lint checks on the changed files, and the merge's 901 source files equal
+  node1's tested tree by md5.
+
+### What was done
+- **f_t of one density, each pair once** (CPU `VXC_vv10nlc_hessian_eval_f_t_one` in `nr_numint.c`, GPU
+  `VXC_vv10nlc_hess_eval_f_t_one` in `vv10.cu`). With g_ij = omega_i r_ij^2 + kappa_i, g_t = g_ij + g_ji and
+  Phi_ij = -1.5 / (g_ij g_ji g_t), the f_t kernel's sums over the pairs reduce to three per point:
+
+      f_rho_t,i   = X0_i + rho_i (omega_rho,i X2_i + kappa_rho,i X1_i) + local terms,
+      f_gamma_t,i = rho_i omega_gamma,i X2_i + local terms,
+      X0_i = sum_j Phi_ij [a_j - dg_j (1/g_ji + 1/g_t)],
+      X1_i = sum_j Phi_ij [-a_j (1/g_ij + 1/g_t) + 2 dg_j (1/g_t^2 + 1/(g_ij g_ji))],   X2_i: X1_i with r_ij^2,
+      a = w rho_t,  dg_j = r_ij^2 b_j + c_j,  b = w rho (omega_rho rho_t + omega_gamma gamma_t),  c = w rho kappa_rho rho_t,
+
+  and one reciprocal per pair, d = 1/(g_ij g_ji g_t), gives every inverse for both points (1/g_ij = g_ji g_t d,
+  1/g_t = g_ij g_ji d). The kernel goes over each pair once and adds to the sums of both points; the old kernel
+  (the Hessians', `VXC_vv10nlc_hessian_eval_f_t`, several trial densities) goes over the ordered pairs, n^2 instead
+  of n^2/2, with its full terms. X0 is the S of the follow-ups (S = rho X0): the kernel returns it, so the
+  separate S kernel (`VXC_vv10nlc_hessian_eval_f_t_source`, GPU `VXC_vv10nlc_hess_eval_f_t_source`) is gone and
+  the grid response takes f_t and S from the two `_vv10_terms` calls (`f_t_kept` now keeps (f_rho_t, f_gamma_t,
+  S)). `_vv10_terms` uses it for one density (the calls of `grad_elec`); several densities still go to the old
+  kernel, as the Hessians.
+- **The pair motion, each pair once** (CPU `VXC_vv10nlc_hessian_eval_pair_motion`, GPU
+  `VXC_vv10nlc_hess_eval_pair_motion`): the grid response's sum_g w_g [(rho_g/2 + rho_P,g) dE_g + rho_g (dkappa_g
+  dU_g + domega_g dW_g)] over the motion of the points, contracted inside the kernel. With rw = w rho,
+  al = 1/2 + rho_P/rho, dk = kappa_rho rho_P, dw = omega_rho rho_P + omega_gamma gamma_P:
+
+      de_B = sum_{p on B} V_p,   V_p = sum_{q: atom(q) != atom(p)} K_pq (r_p - r_q),
+      K_pq = -3 d^2 rw_p rw_q [d ((dk_p + r^2 dw_p) h_p + (dk_q + r^2 dw_q) h_q) - (al_p + al_q) o
+                               - (dw_p f_p + dw_q f_q)],
+      o = omega_p g_qp g_t + omega_q g_pq g_t + (omega_p + omega_q) g_pq g_qp,   f_p = g_pq g_qp + g_qp g_t,
+      h_p = o f_p + omega_p (g_qp g_t)^2 + (omega_p + omega_q) (g_pq g_qp)^2,
+
+  derived from the Hessians' E, U, W derivatives (`VXC_vv10nlc_hessian_grid_response_sorted`, GPU
+  `VXC_vv10nlc_hess_eval_EUW_grid_response_offdiagonal`), which give dE, dU, dW [natm*3, ngrids] over the ordered
+  pairs for the contraction after them; K is symmetric, so each pair adds K (r_p - r_q) to one point and its
+  negative to the other. The two points of a pair on one atom move together and keep their distance: the kernel
+  leaves those pairs out by the atom index.
+- **The code, as the ground state's and the follow-ups' kernels:** CPU: 128-point blocks, 8 lanes, the round-robin
+  rounds of `VXC_vv10nlc_sym` (in a macro, `VV10_ROUND_ROBIN`, which both new kernels use; the sums in the same
+  order for any number of threads), the Hessian kernels' progress counter (`_VV10HessData.f_t_one`, `.pair_motion`:
+  "VV10 pair kernel, 1 density", "VV10 pair kernel, motion of the grid points"). The atom test of the pair motion
+  is a min of doubles, min(|atom_p - atom_q|, 1), because gcc did not vectorize the loop with the comparison
+  ("unsupported control flow in loop") and does with the min (32-byte vectors, `-fopt-info-vec`). GPU: part 33's
+  lean kernel (`vv10_fock_eval_UWE_lean_kernel`): 128-point tiles in shared memory packed as double2 (four for
+  f_t: x,y | z,omega | kappa,a | b,c; five for the motion: x,y | z,omega | kappa,rw | al,dk | dw,atom), the Newton
+  reciprocal, the j-side sums carried round the warp by shuffles (three each), atomics, then a kernel for the local
+  terms and S (f_t) or the factor -3 rw (motion). The kernels are on `exp/prim-screen`; the Python on `perf` falls
+  back where a compiled library lacks them (`hasattr(libgdft, ...)`): f_t to the Hessians' kernel with S from the two
+  copies (`_vv10_f_t_source_two_copies`), the motion to the Hessians' kernel on chunks of atoms
+  (`_vv10_pair_motion_hessian_kernel`, the old `_vv10_pair_motion`).
+
+### Checks
+- **The kernels against those they replace:** unit tests `test_vv10_f_t_one` (f_rho_t, f_gamma_t against the
+  Hessians' kernel; S against that kernel on two copies of the points) and `test_vv10_pair_motion` (against E, U,
+  W of the Hessians' kernel, contracted after it), PySCF `grad/test/test_tdrks_grad.py` and GPU4PySCF
+  `grad/tests/test_tdrks_grad.py` (random trial densities and coefficients there): relative 1e-12. At caffeine's
+  default grids (`--parts`, the stand-in densities): the pair motion 1.3e-14 of its largest value on the laptop,
+  5.8e-15 on node1 (on (50,194): 7.1e-15, 3.1e-15); f_t 1.4e-16, 1.7e-16 (1.3e-16, 1.9e-16).
+- **End to end** (`cpu_kernel_check.py`, `gpu_kernel_check.py`): the wB97M-V/6-31G TDA gradient of water (RKS) and
+  its cation (UKS), VV10 grids (26,110), through the new kernels and through the old ones (CPU: patched in on
+  `_VV10HessData`; GPU: the kernels hidden from `libgdft`, so the fallbacks), the same states: laptop 8.9e-16 and
+  6.7e-16 Eh/Bohr without `grid_response`, 1.3e-15 and 1.3e-15 with it; node1 8.9e-16 and 8.9e-16 without,
+  5.5e-15 and 1.0e-14 with it (the GPU kernels add with atomics, in no fixed order: the sums over the atoms of
+  the two gradients themselves differ by as much, 8.9e-15 and 3.2e-15 for the cation).
+- **The CPU kernels' progress lines and threads** (`cpu_props_check.py`): forced with `PROGRESS_AFTER` 0 at
+  caffeine's default VV10 grid (275,681 points): "VV10 pair kernel, 1 density: 13% of the grid after 2 s" ... "done
+  in 14 s", "VV10 pair kernel, motion of the grid points: 9% of the grid after 2 s" ... "done in 19 s"; the results
+  at 1, 2 and 3 threads bitwise equal to those at 6 (48,991 points).
+- **Unit tests, PySCF:** the TD gradient suites (`test_tdrks_grad`, `test_tduks_grad`, `test_tdrhf_grad`,
+  `test_tduhf_grad`, `test_ddcosmo_tdscf_grad`, `test_pcm_tdscf`) and `hessian/test/test_vv10_hessian`: 64 passed,
+  2 skipped, 7 deselected (slow). Lint (the CI's ruff and flake8) clean on the changed files but for an unused
+  variable in `hessian.rks`, there since 2026-11-07. gcc builds `nr_numint.c` with the one warning it had before
+  (`SIMDD` redefined, from `gto/grid_ao_drv.h`); nvcc builds `vv10.cu` without warnings, the two pair kernels
+  without spills (64 and 88 registers; the ground state's lean kernel 62).
+- **Unit tests, GPU4PySCF** (node1, rebuilt libgdft): `-k "vv10 or grid_response"` in `test_tdrks_grad`,
+  `test_tduks_grad` (the two new kernel tests with them): 11 passed; `-k "wb97mv or vv10"` with
+  `tdscf/tests/test_tdrks_vv10.py` (the central-difference tests of the fixed-grid VV10 terms: wB97M-V RKS TDA
+  singlet and triplet, TDDFT; UKS TDA, TDDFT): 17 passed.
+
+### Cost (`td_grid_response_cost.py`)
+Caffeine, wB97M-V/def2-SVP, as in the sections above. `--parts`: the VV10 part of the response as a gradient runs it
+(the second of two calls; before: the follow-ups' runs), then each kernel alone, the new ones and those they
+replaced in the same run:
+
+| | laptop, PySCF, 6 threads | node1, GPU4PySCF |
+|---|---|---|
+| VV10 grids (50,194) (157,224 points, 147,247 kept; GPU 157,440, 139,624 kept): VV10 part, before -> now | 18.1 s -> 7.2 s | 16.5 s -> 8.6 s |
+| pair motion, before -> now | 13.6 s -> 6.0 s | 11.7 s -> 7.5 s |
+| f_t of one density, before -> now (with S, which took 2.9 s, GPU 3.7 s, more before) | 10.3 s -> 4.4 s | 20.4 s -> 5.9 s |
+| the default grids (294,800 points, 273,420 kept; GPU 294,912, 256,671 kept): VV10 part, before -> now | 58.3 s -> 23.1 s | 54.4 s -> 27.6 s |
+| pair motion, before -> now | 45.0 s -> 20.5 s | 39.8 s -> 25.5 s |
+| f_t of one density, before -> now (with S, which took 10.2 s, GPU 12.5 s, more before) | 35.8 s -> 15.3 s | 69.4 s -> 20.0 s |
+| gradient without `grid_response`, before -> now | 982.7 s -> 942.4 s | 1823.5 s -> 1738.5 s |
+| gradient with `grid_response`, before -> now | 1047.1 s -> 971.7 s | 1880.2 s -> 1769.6 s |
+| the grid response's cost in the gradient | +29.3 s, +3.1% (was +64.4 s, +6.6%; +196.1 s, +20%, at its first version) | +31.1 s, +1.8% (was +56.7 s, +3.1%; +321.5 s, +17.5%) |
+
+Both gradients gain the two f_t calls of the fixed-grid VV10 terms (laptop 2 x 20.5 s, measured -40.3 s; node1
+2 x 49.4 s, measured -85.0 s); the one with `grid_response` also the S kernel and the pair motion. The response is
+the same as before (max 6.41e-5, rms 1.65e-5 Eh/Bohr on both; the sums over the atoms 2.2e-12 laptop, 4.6e-12
+node1). The GPU kernels run at the FP64 rate of the GTX 1650 Super: by count the f_t kernel does about 43 FP64
+operations per pair and the motion kernel about 53, which at its ~69 G FP64 FMA/s give 20.5 s and 25 s for the
+default grid's 3.3e10 pairs, the times measured. The CPU kernels at 6 threads take 2.5 and 3.3 ns per pair and
+thread, about 11 and 15 cycles of a ~4.5 GHz core.
+
+### Not done
+- The Hessians' f_t of several densities (`_VV10HessData.f_t`, GPU `_vv10_f_t`, the CPHF's VV10 response) still
+  goes over the ordered pairs with its full terms. The same three sums per point and density, each pair once,
+  would apply there, with the pair's reciprocal and its factors shared by the densities; not measured.
+- Fewer operations per pair on the GPU (the kernels are at the card's FP64 rate): not tried.
+
+### For upstream
+Nothing new: upstream PySCF raises for VV10 in the TD gradients (`exclude_nlc` has to be set) and upstream
+GPU4PySCF has no VV10 there, so the kernels serve the forks' code alone.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

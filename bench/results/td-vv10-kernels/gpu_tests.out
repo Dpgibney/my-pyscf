@@ -1,0 +1,34 @@
+== node1: pytest -v -k "vv10 or grid_response" gpu4pyscf/grad/tests/test_tdrks_grad.py gpu4pyscf/grad/tests/test_tduks_grad.py
+platform linux -- Python 3.12.13, pytest-9.2.0, pluggy-1.7.0 -- ~/Chemistry/my-pyscf/.venv-gpu/bin/python
+rootdir: ~/Chemistry/my-pyscf/gpu4pyscf
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grad_vv10_kernel_not_implemented PASSED [  9%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tda_singlet PASSED [ 18%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tda_triplet PASSED [ 27%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_tddft PASSED [ 36%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_vv10 PASSED [ 45%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_vv10_f_t_one PASSED [ 54%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_vv10_pair_motion PASSED [ 63%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_tda PASSED [ 72%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_tddft_mgga PASSED [ 81%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_vv10 PASSED [ 90%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_vv10_kernel_follows_exclude_nlc PASSED [100%]
+========== 11 passed, 17 deselected, 132 warnings in 86.29s (0:01:26) ==========
+== node1: pytest -v -k "wb97mv or vv10" gpu4pyscf/grad/tests/test_tdrks_grad.py gpu4pyscf/grad/tests/test_tduks_grad.py gpu4pyscf/tdscf/tests/test_tdrks_vv10.py
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grad_vv10_kernel_not_implemented PASSED [  5%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grad_wb97mv_tda_singlet_numerical PASSED [ 11%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grad_wb97mv_tda_triplet_numerical PASSED [ 17%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grad_wb97mv_tddft_singlet_numerical PASSED [ 23%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_grid_response_vv10 PASSED [ 29%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_vv10_f_t_one PASSED [ 35%]
+gpu4pyscf/grad/tests/test_tdrks_grad.py::KnownValues::test_vv10_pair_motion PASSED [ 41%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grad_wb97mv_tda_spinconserving_numerical PASSED [ 47%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grad_wb97mv_tddft_spinconserving_numerical PASSED [ 52%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_grid_response_vv10 PASSED [ 58%]
+gpu4pyscf/grad/tests/test_tduks_grad.py::KnownValues::test_vv10_kernel_follows_exclude_nlc PASSED [ 64%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_tda PASSED [ 70%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_tda_triplet PASSED [ 76%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_tddft PASSED [ 82%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_tddft_triplet PASSED [ 88%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_unrestricted_tda PASSED [ 94%]
+gpu4pyscf/tdscf/tests/test_tdrks_vv10.py::KnownValues::test_wb97xv_unrestricted_tddft PASSED [100%]
+========= 17 passed, 17 deselected, 138 warnings in 359.78s (0:05:59) ==========

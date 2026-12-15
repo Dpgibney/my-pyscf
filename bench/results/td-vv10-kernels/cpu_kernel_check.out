@@ -1,0 +1,5 @@
+water, RKS, grid_response False: max |g(new kernels) - g(before)| 8.88e-16 of max |g| 1.169e-01; sum over the atoms 8.1e-05 and 8.1e-05
+water, RKS, grid_response True: max |g(new kernels) - g(before)| 1.33e-15 of max |g| 1.168e-01; sum over the atoms 9.2e-16 and 4.4e-16
+water cation, UKS, grid_response False: max |g(new kernels) - g(before)| 6.66e-16 of max |g| 8.664e-02; sum over the atoms 1.9e-03 and 1.9e-03
+water cation, UKS, grid_response True: max |g(new kernels) - g(before)| 1.33e-15 of max |g| 8.666e-02; sum over the atoms 2.6e-15 and 2.5e-15
+guard: peak RSS about 0 GB

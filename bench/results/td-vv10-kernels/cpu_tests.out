@@ -1,0 +1,4 @@
+== pytest -q -m 'not slow' pyscf/grad/test/test_tdrks_grad.py pyscf/grad/test/test_tduks_grad.py pyscf/grad/test/test_tdrhf_grad.py pyscf/grad/test/test_tduhf_grad.py pyscf/solvent/test/test_ddcosmo_tdscf_grad.py pyscf/solvent/test/test_pcm_tdscf.py pyscf/hessian/test/test_vv10_hessian.py (6 threads)
+.......s.....................s....................................       [100%]
+64 passed, 2 skipped, 7 deselected in 49.88s
+guard: peak RSS about 1 GB

@@ -1,0 +1,5 @@
+== node1: .venv-gpu/bin/python gpu_kernel_check.py
+water, RKS, grid_response False: max |g(new kernels) - g(before)| 8.88e-16 of max |g| 1.169e-01; sum over the atoms 8.1e-05 and 8.1e-05
+water, RKS, grid_response True: max |g(new kernels) - g(before)| 5.51e-15 of max |g| 1.168e-01; sum over the atoms 6.4e-15 and 6.7e-15
+water cation, UKS, grid_response False: max |g(new kernels) - g(before)| 8.88e-16 of max |g| 8.664e-02; sum over the atoms 1.9e-03 and 1.9e-03
+water cation, UKS, grid_response True: max |g(new kernels) - g(before)| 1.02e-14 of max |g| 8.666e-02; sum over the atoms 8.9e-15 and 3.2e-15

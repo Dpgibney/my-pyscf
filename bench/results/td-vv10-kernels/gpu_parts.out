@@ -1,0 +1,22 @@
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 157440; SCF 102 s
+  the ground-state record of the VV10 response: 7.9 s, 139624 points
+  call 1: semilocal part 4.7 s, VV10 part 8.6 s
+  call 2: semilocal part 3.7 s, VV10 part 8.6 s
+  the pair motion: 7.5 s
+  the f_t kernel of one density, with S: 5.9 s
+  before: the pair motion of the Hessians' kernel: 11.7 s
+  before: the f_t kernel of several densities (here one): 20.4 s
+  max differences over the largest values: the pair motion 3.1e-15, f_t 1.9e-16
+gpu4pyscf from /home/danny/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+output file: /dev/null
+caffeine wb97m-v/def2-svp: nao 246, grids 294912, nlcgrids 294912; SCF 261 s
+  the ground-state record of the VV10 response: 27.1 s, 256671 points
+  call 1: semilocal part 4.8 s, VV10 part 27.6 s
+  call 2: semilocal part 3.7 s, VV10 part 27.6 s
+  the pair motion: 25.5 s
+  the f_t kernel of one density, with S: 20.0 s
+  before: the pair motion of the Hessians' kernel: 39.8 s
+  before: the f_t kernel of several densities (here one): 69.4 s
+  max differences over the largest values: the pair motion 5.8e-15, f_t 1.7e-16
