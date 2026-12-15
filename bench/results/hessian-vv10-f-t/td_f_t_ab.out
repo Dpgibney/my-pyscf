@@ -1,0 +1,6 @@
+threads 6
+SCF E -679.5842681213, TDA excitation energies (eV) 4.961557 5.355947 6.015916
+gradient of state 1, f_t through this library: 175.1 s; 22 f_t calls of [1] densities, 93.1 s
+gradient of state 1, f_t through the other library: 316.8 s; 22 f_t calls of [1] densities, 222.1 s
+max |difference| of the gradients 1.95e-14 Eh/Bohr (largest element 0.1225)
+guard: peak RSS about 8 GB

@@ -12596,6 +12596,189 @@ thread, about 11 and 15 cycles of a ~4.5 GHz core.
 Nothing new: upstream PySCF raises for VV10 in the TD gradients (`exclude_nlc` has to be set) and upstream
 GPU4PySCF has no VV10 there, so the kernels serve the forks' code alone.
 
+## The VV10 f_t kernel of several densities, each pair once; one density to the kernel of one (laptop, node1), 2026-12-14
+The TD gradients' VV10 pair kernels section left the Hessians' f_t kernel of several densities (its "Not done"):
+`VXC_vv10nlc_hessian_eval_f_t`, which the energy's second derivative (3 natm densities), the Fock derivative (when
+the energy term's are not kept) and every CPHF response (the perturbations left) call, went over the ordered pairs
+with three divisions each. The user: "Continue with the hessians f_t". Laptop runs at 6 threads, one at a time;
+node1 for the GPU.
+
+In a Hessian the new kernel gains little: its calls carry many densities, and the part per density is the dgemm's,
+as before. The larger effect turned up in the log of the calls. The Z-vector of a TDA/TDDFT gradient calls the
+kernel with one density in every Krylov cycle (caffeine: 22 calls, 93 s of the gradient's 175 s), and one density
+now goes to the kernel of one density (each pair once; CPU in C, GPU in `nr_rks_fnlc_mo`, which went to a pass of
+its wide kernel): caffeine's TDA gradient at the VV10 grid (50,194) 316.8 s -> 175.1 s on the laptop,
+587.2 s -> 264.8 s on node1; at the default grids 942.4 s -> 465.6 s and 1738.5 s -> 651.4 s (without
+`grid_response`).
+- **Trees:** PySCF `perf` at `e2fecb57d` (tag `perf-2026-12-14c`) plus the changes below, uncommitted, libdft
+  rebuilt. GPU4PySCF `exp/prim-screen` at `fd04a4f8` (tag `perf-2026-12-14c`) plus the Python changes below,
+  uncommitted, synced to node1 with `node1_gpu4pyscf_tree.sh` (no library changed).
+- **Tools:** `bench/diag/vv10_f_t_cost.py` (new): the kernel's time against the number of densities; with
+  `--compare-lib PATH` also the kernel of another build of libdft, on the same densities in the same run (here the
+  library of tag `perf-2026-12-14c`: its `nr_numint.c` compiled with the build's flags and linked with the other
+  objects of the current build into a copy). In the data folder: `td_f_t_calls.py` (the f_t calls of a TDA
+  gradient, logged), `td_f_t_ab.py` (a TDA gradient with f_t through this library and through the copy, one
+  process), `gpu_td_ab.py` (node1: a TDA gradient with the response of one density through either GPU kernel).
+- **Data:** `bench/results/hessian-vv10-f-t/`.
+- **Commits:** pushed 2026-12-14 (the user, asked whether to commit and push: "Yes"): PySCF `perf`
+  e2fecb57d..d5deb5e45, one commit; GPU4PySCF `perf` dd3f6a5e..1fbb2d4f, one commit (Python only), merged into
+  `exp/prim-screen` as 42cbb0e4; annotated tags `perf-2026-12-14d` (GPU4PySCF: on the merge), pinned in
+  `scripts/pins.txt`. PySCF's library changed (`nr_numint.c`): rebuild; GPU4PySCF's did not. Before the commits:
+  the CI lint checks on the changed files, and the merge's 1023 tracked files equal node1's tested tree by md5.
+
+### What was done
+- **One symmetric matrix per pair of blocks** (`VXC_vv10nlc_hessian_eval_f_t` in `nr_numint.c`). The kernel's four
+  pair kernels are -1.5 times
+
+      M_rr,ij = s_i (s_j e - h2) - s_j h1 + d,    M_rg,ij = t_j (s_i e - h1),
+      M_gr,ij = t_i (s_j e - h2),                 M_gg,ij = t_i t_j e,
+      s = rho (r_ij^2 omega_rho + kappa_rho),  t = rho omega_gamma r_ij^2,  d = 1/(g_ij g_ji g_t),
+      h1 = d (1/g_ji + 1/g_t) = d^2 g_ij (g_ji + g_t),  h2 = d (1/g_ij + 1/g_t),  e = d (2/g_t^2 + 2/(g_ij g_ji)),
+
+  one division per pair, as in f_t_one. They are symmetric (M_rr,ji = M_rr,ij, M_rg,ji = M_gr,ij), so a pair of
+  128-point blocks A, B gives one matrix M [256, 256] (rows: f_rho, then f_gamma, at the points of A; columns:
+  w rho_t, then w gamma_t, at those of B), and the trial densities of both blocks go through it in dgemm: those of B
+  to the sums of A (NN), those of A through its transpose to the sums of B (TN). The weights go with the trial
+  densities (a weighted copy of each block's, per tile and thread); the factor -1.5 and the local terms come after
+  the pairs. The dgemm work per density is what it was (8 multiply-adds per pair, 4 per ordered pair). What changes
+  is the cost of the pairs themselves: n^2/2 pairs with one division instead of n^2 ordered pairs with three.
+- **The code, as the TD gradients' kernels:** `VV10TrialPoints` (f_t_one's padded points), the rounds of
+  `VV10_ROUND_ROBIN` (each block once per round, so the sums of a block come in the same order for any number of
+  threads), the progress counter ("VV10 pair kernel, N densities"), one buffer per thread (the matrix, 512 kB, and
+  two weighted blocks, 4 kB per density). The function keeps its name and arguments, so the Python changed only in
+  docstrings; the old kernel is gone. Two comments in `nr_numint.c` brought up to date: the blocks of `VV10_BI` x
+  `VV10_BJ` serve `eval_EUW_with_weight1` alone now, and the progress counter counts blocks and pairs of blocks for
+  the round-robin kernels (stale since the TD kernels).
+- **One density to the kernel of one density.** CPU: `VXC_vv10nlc_hessian_eval_f_t` sends one density to
+  `VXC_vv10nlc_hessian_eval_f_t_one` (S = NULL), so every caller gains, above all the TD gradients' Z-vector
+  (`get_vnlc_resp` -> `_VV10HessData.f_t`, one density per Krylov cycle). GPU (`nr_rks_fnlc_mo` in
+  `hessian/rks.py`, the VV10 response): a batch of one density goes to `grad.tdrks._vv10_f_t_one` (the TD
+  gradients' kernel of one density, tag `perf-2026-12-14c`; new argument `with_s`, False passing S = NULL, which the
+  kernel already took) instead of a pass of `VXC_vv10nlc_hess_eval_f_t`, which serves up to 36 densities and costs
+  about as much for one. A library without the kernel keeps the wide one. Python only.
+- **Tried and not kept:**
+  - the rounds under `schedule(dynamic, 1)`, for the laptop's cores of two speeds (`ab_variants.py`, one process,
+    the least of two calls): f_t of 72 densities 57.6 s against 59.2 s static, of 8 densities 9.6 s against 8.8 s;
+    f_t_one and the pair motion, which use the same rounds, 5.0 s against 4.3 s and 6.5 s against 5.4 s. Static
+    kept;
+  - each side's two outputs from one dgemm (m = 256) into a buffer of the thread, then added to the outputs:
+    64.3 s at 72 densities against 59.9 s (separate runs, `dev_cmp_stacked.out`);
+  - the old loop order (the outputs of a block of rows kept while all the blocks of columns go through it) with the
+    new pair kernels: 12.5 s at 8 densities (the old kernel 13.5 s, each pair once 8.8 s), 60.2 s at 72 (59.9 s,
+    59.2 s). The ordered pairs are twice the pairs, whatever their divisions cost.
+
+### Checks
+- **The kernel:** against the old kernel (development library, `dev_f_t_check.out`) within 2.2e-16 of the largest
+  value at 1, 2, 5 and 33 densities, on water at (14,50) and (26,110) and caffeine at (14,50) (2469, 5897 and
+  20,404 points; last blocks of 37, 9 and 52). Against f_t_one of each density within 3.3e-16 (the library
+  committed, `cpu_f_t_check.out`). At caffeine's (50,194) within 3.1e-16 of the tag's kernel (`cost50.out`), at
+  171 densities 1.7e-16 (`cost50_171.out`).
+- **On the trial densities of whole Hessians** (`cpu_hess_check.py`): every f_t call of a water RKS and a cation
+  UKS wB97M-V/def2-SVP Hessian ((26,110); 7 calls each, of 4 to 9 densities) through both kernels: within 8.0e-16.
+- **Whole Hessians** through each kernel alone: 4.4e-16 to 1.5e-11 Eh/Bohr^2 apart. That spread is not the
+  kernel's. Hessians of one SCF, repeated in one process, land on one of a few values (2.4e-12 and 5.0e-12 apart
+  for this RKS, 1.5e-11 for the UKS), through either kernel and with the same f_t calls (`hess_repeat.out`: the
+  new kernel twice gave 5.0e-12 and 1.5e-11 in two runs of three, 4e-15 and 2e-16 in the third). Not investigated
+  ("Not done").
+- **TDA gradients through either path** (caffeine at (50,194), one process): laptop 1.95e-14 Eh/Bohr apart
+  (largest element 0.1225), node1 2.4e-13 (the GPU's sums with atomics).
+- **Threads and progress:** 33 densities at 1, 2 and 3 threads bitwise equal to 6 (the three grids). Forced
+  progress lines at caffeine's default VV10 grid (275,681 points, 24 densities): "VV10 pair kernel, 24 densities:
+  2% of the grid after 2 s" ... "done in 83 s".
+- **Unit tests, PySCF:** `test_vv10_f_t_many` (new, `hessian/test/test_vv10_hessian.py`: 3 densities against
+  f_t_one of each, 1e-12, a partial last block). `test_vv10_f_t_one` (`grad/test/test_tdrks_grad.py`) now compares
+  f_t_one with f_t of two copies of the density, and S with f_t on two copies of the points through two densities,
+  since f_t of one density is f_t_one itself. With the TD gradient suites, the RKS, UKS and VV10 Hessians,
+  `test_cphf_memory`, `test_sgx_response`, `tdscf/test/test_tdrks_vv10.py` and `scf/test/test_response_function.py`:
+  121 passed, 4 skipped, 26 deselected (slow). Lint (the CI's ruff and flake8) clean on the changed files but for
+  the unused variable in `hessian.rks`, there since 2026-11-07. gcc builds `nr_numint.c` with its one warning
+  (`SIMDD` redefined); the matrix loop is vectorized (32-byte vectors).
+- **Unit tests, GPU4PySCF** (node1, `gpu_tests.out`): `test_vv10_response_from_orbitals`
+  (`hessian/tests/test_vv10_hessian.py`) now also takes the response of one density (two of its five, one at a
+  time) against the five through the wide kernel, 1e-12. With `-k "vv10 or grid_response"` in `test_tdrks_grad`
+  and `test_tduks_grad`, and `-k "wb97mv or vv10"` there and in `tdscf/tests/test_tdrks_vv10.py` (the
+  central-difference tests of the TD gradients, whose Z-vectors now take the kernel of one density): 1 + 11 + 17
+  passed. Lint clean (ruff; flake8 with the counts of before on the test file).
+
+### Cost: the TD gradients
+The f_t calls of caffeine's TDA gradient (`td_f_t_calls.out`; wB97M-V/def2-SVP, VV10 grid (50,194), 3 states, the
+gradient of state 1, without `grid_response`): 22 calls of one density (the Z-vector's right-hand side and its 21
+Krylov cycles) and 2 of `f_t_one` (the fixed-grid VV10 terms), 102 s of the gradient's 176 s. The same gradient
+with each path in turn, in one process (`td_f_t_ab.out`, `gpu_td_ab50.out`), and this morning's runs of
+`td_grid_response_cost.py` at the default grids (the VV10 grid as large as the main one) again (`cpu_td_cost.out`,
+`gpu_td_cost.out`; before: the TD VV10 pair kernels' runs):
+
+| caffeine TDA gradient | laptop, PySCF, 6 threads | node1, GPU4PySCF |
+|---|---|---|
+| VV10 grid (50,194): gradient, before -> now | 316.8 s -> 175.1 s | 587.2 s -> 264.8 s |
+| its responses of one density, before -> now | 22 x 10.1 s -> 22 x 4.2 s | 22 x 20.6 s -> 22 x 5.9 s |
+| default grids: gradient without `grid_response`, before -> now | 942.4 s -> 465.6 s | 1738.5 s -> 651.4 s |
+| gradient with `grid_response`, before -> now | 971.7 s -> 488.5 s | 1769.6 s -> 682.5 s |
+
+Per call the response of one density took 10.1 s -> 4.2 s on the laptop (the kernel alone in `cost50.out`:
+8.85 s -> 4.08 s) and 20.6 s -> 5.9 s on node1, where a pass of the wide kernel costs about as much for one
+density as for 36. The rest of the gradient is as before. At the default grids the 22 calls took about 36 s
+(laptop) and 69 s (node1) each before, this morning's f_t of one density, and about 15 s and 20 s now: the
+gradients lose 477 s and 1087 s (22 x 49.4 s on node1, as counted). The grid response adds 22.9 s (4.9%) on the
+laptop and 31.1 s (4.8%) on node1, the seconds of before in a smaller gradient; its values are those of before
+(max 6.41e-5, rms 1.65e-5 Eh/Bohr; the sums over the atoms 2.4e-12 laptop, 4.7e-12 node1). node1's SCF and TDA
+took the seconds of the run before (261 s, 106 s); the laptop's SCF 166 s against 179 s, so part of its gain at
+the default grids is the machine's (the comparison in one process, at (50,194), is the clean one).
+
+### Cost: the kernel and the Hessians (`vv10_f_t_cost.py --compare-lib`, `cost50.out`, `cost50_171.out`)
+Caffeine wB97M-V/def2-SVP at the VV10 grid (50,194) (148,515 points kept), random trial densities; the kernel of
+tag `perf-2026-12-14c` and the new one on the same densities, the least of two calls each, in turn (171: one call
+each):
+
+| densities | perf-2026-12-14c | now | |
+|---|---|---|---|
+| 1 | 8.85 s | 4.08 s | 2.17x |
+| 2 | 9.85 s | 6.47 s | 1.52x |
+| 4 | 11.02 s | 6.78 s | 1.63x |
+| 8 | 13.95 s | 9.63 s | 1.45x |
+| 16 | 19.23 s | 17.20 s | 1.12x |
+| 32 | 33.99 s | 30.60 s | 1.11x |
+| 72 | 61.19 s | 59.36 s | 1.03x |
+| 171 | 137.23 s | 139.14 s | 0.99x |
+| fit over 2 to 72 densities | 8.27 s + 0.744 s per density | 4.45 s + 0.771 s per density | |
+
+The fixed part of a call (the pairs) halves, 8.3 s -> 4.5 s; the part per density is the dgemm's in both (the
+fits' 0.744 and 0.771 s are within the laptop's noise of each other: the separate runs of `dev_cmp_*.out` scatter
+by up to 8%). At 171 densities, the energy term of the 57-atom Hessian of the UKS audit, the two are equal within
+that noise. At 6 threads the dgemm runs at about 230 GFLOP/s, ~38 per thread, against ~60 (Zen 5 core) and ~42
+(Zen 5c core) for one thread at these shapes.
+
+For a Hessian this is small. The fixed part scales with the square of the points and is paid once per call: about
+8 calls in the small UKS transition-state Hessian of the audit (the energy term's 48 densities on its 105,136 VV10
+points, and the 7 CPHF responses of 48 down to 6 densities on the level-1 response grid, `set_second_nlcgrids(1)`),
+a few seconds of its 443 s. Calls with few densities, such as a CPHF's last cycles, gain up to 2x, and those with
+many gain nothing.
+
+### Not done
+- **GPU4PySCF's f_t of several densities:** no new kernel. Its wide f_t kernel (part 29) evaluates each ordered
+  pair's kernels once for up to 36 trial densities per thread, about 50 FP64 operations per ordered pair plus 4 per
+  density. All f_t calls of the last GPU Hessian log took about 75 s of 2326 s. A kernel over each pair once would
+  halve the fixed operations but hold fewer densities per pass; by count about 1.2x at 36 densities and more, 1.7x
+  at 6: some 15 s per Hessian. Batches of two to five densities, rare, still take a pass of the wide kernel (two
+  calls of the kernel of one would be faster for two).
+- **The Z-vector's VV10 response is still the largest part of the TD gradient** (93 s of 175 s on the laptop at
+  (50,194)). The CPU's response takes `mf.second_nlcgrids` when set (`set_second_nlcgrids`, as the TS workflow's
+  Hessians do for the CPHF), and a TD gradient's Z-vector would too; the error that brings to the gradient is not
+  measured. GPU4PySCF has no such grid.
+- **The Hessians that land on one of a few values** (the whole-Hessian checks above): with the same f_t calls, so
+  something else in the Hessian takes one of a few paths. A block size or a keep decision that follows the memory
+  in use, in a screened part (the J/K of `make_h1` screens at `MAKE_H1_TOL` 1e-12), would do it. Not investigated.
+- **The part per density** is the dgemm's (8 multiply-adds per pair and density, before and now); fewer would need
+  another form of the kernel (a low-rank form of the far pairs, say). Not tried.
+
+### For upstream
+Upstream PySCF's `VXC_vv10nlc_hessian_eval_f_t` (master `87b2425e3`, 2026-12-13) is still the scalar kernel that
+the fork replaced on 2026-11-07 (all ordered pairs once per group of 6 trial densities). The new kernel keeps the
+name and arguments of upstream's and is C alone (with `VXC_vv10nlc_hessian_eval_f_t_one`, `VV10TrialPoints`,
+`VV10_ROUND_ROBIN` and the progress counter, which upstream's Python would not read). Not measured against
+upstream's kernel, and not among the candidates prepared. The GPU change needs the fork's kernel of one density;
+upstream GPU4PySCF has no VV10 in the TD gradients.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

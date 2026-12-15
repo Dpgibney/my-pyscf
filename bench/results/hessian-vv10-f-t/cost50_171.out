@@ -1,0 +1,4 @@
+threads 6
+VV10 grid (50, 194): 157224 points, 148515 kept; ground-state data 13.0 s
+ 171 densities:   139.14 s,   0.814 s per density; the other library   137.23 s (0.99x); differences f_rho_t 1.5e-16, f_gamma_t 1.7e-16
+guard: peak RSS about 1 GB

@@ -1,0 +1,19 @@
+water (14, 50): 2469 points (37 in the last block)
+    1 densities: against the ordered pairs f_rho_t 1.5e-16 f_gamma_t 8.0e-17; against f_t_one 0.0e+00 0.0e+00
+    2 densities: against the ordered pairs f_rho_t 2.2e-16 f_gamma_t 1.6e-16; against f_t_one 1.4e-16 1.6e-16
+    5 densities: against the ordered pairs f_rho_t 1.1e-16 f_gamma_t 1.6e-16; against f_t_one 1.6e-16 1.6e-16
+   33 densities: against the ordered pairs f_rho_t 1.8e-16 f_gamma_t 1.0e-16; against f_t_one 1.8e-16 1.0e-16
+  33 densities at 1, 2, 3 threads bitwise those at 6: [True, True, True]
+water (26, 110): 5897 points (9 in the last block)
+    1 densities: against the ordered pairs f_rho_t 2.0e-16 f_gamma_t 2.2e-16; against f_t_one 0.0e+00 0.0e+00
+    2 densities: against the ordered pairs f_rho_t 1.8e-16 f_gamma_t 9.3e-17; against f_t_one 1.0e-16 9.3e-17
+    5 densities: against the ordered pairs f_rho_t 2.0e-16 f_gamma_t 1.6e-16; against f_t_one 2.0e-16 8.1e-17
+   33 densities: against the ordered pairs f_rho_t 1.6e-16 f_gamma_t 2.0e-16; against f_t_one 1.6e-16 1.0e-16
+  33 densities at 1, 2, 3 threads bitwise those at 6: [True, True, True]
+caffeine (14, 50): 20404 points (52 in the last block)
+    1 densities: against the ordered pairs f_rho_t 2.1e-16 f_gamma_t 1.7e-16; against f_t_one 0.0e+00 0.0e+00
+    2 densities: against the ordered pairs f_rho_t 1.3e-16 f_gamma_t 1.0e-16; against f_t_one 2.8e-16 1.0e-16
+    5 densities: against the ordered pairs f_rho_t 2.3e-16 f_gamma_t 1.2e-16; against f_t_one 2.3e-16 1.5e-16
+   33 densities: against the ordered pairs f_rho_t 1.9e-16 f_gamma_t 2.1e-16; against f_t_one 3.2e-16 1.2e-16
+  33 densities at 1, 2, 3 threads bitwise those at 6: [True, True, True]
+guard: peak RSS about 0 GB

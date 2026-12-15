@@ -1,0 +1,30 @@
+6 threads; the kernel over the ordered pairs in the library: False
+water (14, 50): 2469 points (37 in the last block of 128)
+   2 densities: against f_t_one f_rho_t 1.6e-16, f_gamma_t 1.3e-16
+   5 densities: against f_t_one f_rho_t 2.2e-16, f_gamma_t 1.6e-16
+  33 densities: against f_t_one f_rho_t 1.8e-16, f_gamma_t 1.0e-16
+  33 densities at 1, 2, 3 threads bitwise equal to those at 6: [True, True, True]
+water (26, 110): 5897 points (9 in the last block of 128)
+   2 densities: against f_t_one f_rho_t 1.1e-16, f_gamma_t 1.2e-16
+   5 densities: against f_t_one f_rho_t 2.1e-16, f_gamma_t 8.2e-17
+  33 densities: against f_t_one f_rho_t 1.6e-16, f_gamma_t 5.1e-17
+  33 densities at 1, 2, 3 threads bitwise equal to those at 6: [True, True, True]
+caffeine (14, 50): 20404 points (52 in the last block of 128)
+   2 densities: against f_t_one f_rho_t 2.2e-16, f_gamma_t 1.6e-16
+   5 densities: against f_t_one f_rho_t 2.3e-16, f_gamma_t 1.1e-16
+  33 densities: against f_t_one f_rho_t 3.3e-16, f_gamma_t 1.2e-16
+  33 densities at 1, 2, 3 threads bitwise equal to those at 6: [True, True, True]
+Initial guess from minao.
+    VV10 pair kernel, 24 densities: 2% of the grid after 2 s
+    VV10 pair kernel, 24 densities: 12% of the grid after 10 s
+    VV10 pair kernel, 24 densities: 21% of the grid after 18 s
+    VV10 pair kernel, 24 densities: 31% of the grid after 26 s
+    VV10 pair kernel, 24 densities: 40% of the grid after 34 s
+    VV10 pair kernel, 24 densities: 50% of the grid after 42 s
+    VV10 pair kernel, 24 densities: 62% of the grid after 52 s
+    VV10 pair kernel, 24 densities: 71% of the grid after 60 s
+    VV10 pair kernel, 24 densities: 81% of the grid after 68 s
+    VV10 pair kernel, 24 densities: 91% of the grid after 76 s
+    VV10 pair kernel, 24 densities: done in 83 s
+f_t of 24 densities at the default VV10 grid: 275681 points, 83.3 s
+guard: peak RSS about 0 GB

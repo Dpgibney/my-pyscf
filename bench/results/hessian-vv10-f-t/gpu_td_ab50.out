@@ -1,0 +1,6 @@
+gpu4pyscf from ~/Chemistry/my-pyscf/gpu4pyscf/gpu4pyscf/__init__.py
+SCF 103.0 s, E -679.5842680914; grids 294912, VV10 grids 157440
+TDA excitation energies (eV) 4.961558 5.355945 6.015914
+gradient of state 1, the response of one density through the kernel of one density: 264.8 s; 22 such calls, 130.0 s (5.91 to 5.91 s each)
+gradient of state 1, the response of one density through the kernel of several (before): 587.2 s; 22 such calls, 452.4 s (20.56 to 20.57 s each)
+max |difference| of the gradients 2.36e-13 Eh/Bohr (largest element 0.1225)

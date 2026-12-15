@@ -1,0 +1,54 @@
+threads 6
+148515 points
+  nt   8 rep 0: pair once, static       8.82 s  (difference 0.0e+00)
+  nt   8 rep 0: pair once, dynamic     10.04 s  (difference 0.0e+00)
+  nt   8 rep 0: rows, one division     12.54 s  (difference 1.6e-16)
+  nt   8 rep 0: old, ordered pairs     13.79 s  (difference 1.6e-16)
+  nt   8 rep 1: pair once, dynamic      9.59 s  (difference 0.0e+00)
+  nt   8 rep 1: rows, one division     13.32 s  (difference 1.6e-16)
+  nt   8 rep 1: old, ordered pairs     13.49 s  (difference 1.6e-16)
+  nt   8 rep 1: pair once, static       9.67 s  (difference 0.0e+00)
+nt   8: pair once, static      8.82   9.67  min   8.82 s
+nt   8: pair once, dynamic    10.04   9.59  min   9.59 s
+nt   8: rows, one division    12.54  13.32  min  12.54 s
+nt   8: old, ordered pairs    13.79  13.49  min  13.49 s
+  nt  72 rep 0: pair once, static      59.62 s  (difference 0.0e+00)
+  nt  72 rep 0: pair once, dynamic     57.56 s  (difference 0.0e+00)
+  nt  72 rep 0: rows, one division     60.19 s  (difference 1.7e-16)
+  nt  72 rep 0: old, ordered pairs     61.28 s  (difference 1.7e-16)
+  nt  72 rep 1: pair once, dynamic     58.85 s  (difference 0.0e+00)
+  nt  72 rep 1: rows, one division     60.29 s  (difference 1.7e-16)
+  nt  72 rep 1: old, ordered pairs     59.94 s  (difference 1.7e-16)
+  nt  72 rep 1: pair once, static      59.19 s  (difference 0.0e+00)
+nt  72: pair once, static     59.62  59.19  min  59.19 s
+nt  72: pair once, dynamic    57.56  58.85  min  57.56 s
+nt  72: rows, one division    60.19  60.29  min  60.19 s
+nt  72: old, ordered pairs    61.28  59.94  min  59.94 s
+  f_t_one rep 0 static: 4.36 s
+  f_t_one rep 0 dynamic: 5.02 s
+  f_t_one rep 1 dynamic: 6.08 s
+  f_t_one rep 1 static: 4.26 s
+f_t_one      static     4.36   4.26  min   4.26 s
+f_t_one      dynamic    5.02   6.08  min   5.02 s
+  pair motion rep 0 static: 5.43 s
+  pair motion rep 0 dynamic: 6.53 s
+  pair motion rep 1 dynamic: 7.89 s
+  pair motion rep 1 static: 5.69 s
+pair motion  static     5.43   5.69  min   5.43 s
+pair motion  dynamic    6.53   7.89  min   6.53 s
+SUMMARY
+nt   8: pair once, static      8.82   9.67  min   8.82 s
+nt   8: pair once, dynamic    10.04   9.59  min   9.59 s
+nt   8: rows, one division    12.54  13.32  min  12.54 s
+nt   8: old, ordered pairs    13.79  13.49  min  13.49 s
+nt  72: pair once, static     59.62  59.19  min  59.19 s
+nt  72: pair once, dynamic    57.56  58.85  min  57.56 s
+nt  72: rows, one division    60.19  60.29  min  60.19 s
+nt  72: old, ordered pairs    61.28  59.94  min  59.94 s
+f_t_one      static     4.36   4.26  min   4.26 s
+f_t_one      dynamic    5.02   6.08  min   5.02 s
+f_t_one: static and dynamic bitwise equal: True
+pair motion  static     5.43   5.69  min   5.43 s
+pair motion  dynamic    6.53   7.89  min   6.53 s
+pair motion: static and dynamic bitwise equal: True
+guard: peak RSS about 0 GB

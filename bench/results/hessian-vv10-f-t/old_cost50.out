@@ -1,0 +1,9 @@
+threads 6
+VV10 grid (50, 194): 157224 points, 148515 kept; ground-state data 13.0 s
+   1 densities:     8.54 s,   8.539 s per density
+   2 densities:     9.56 s,   4.781 s per density
+   6 densities:    12.53 s,   2.088 s per density
+  24 densities:    24.24 s,   1.010 s per density
+  72 densities:    63.59 s,   0.883 s per density
+fit: 7.48 s + 0.772 s per density; the fixed part equals 9.7 densities
+guard: peak RSS about 0 GB

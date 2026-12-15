@@ -1,0 +1,15 @@
+== pytest -q -m 'not slow' pyscf/grad/test/test_tdrks_grad.py pyscf/grad/test/test_tduks_grad.py pyscf/grad/test/test_tdrhf_grad.py pyscf/grad/test/test_tduhf_grad.py pyscf/solvent/test/test_ddcosmo_tdscf_grad.py pyscf/solvent/test/test_pcm_tdscf.py pyscf/hessian/test/test_vv10_hessian.py pyscf/hessian/test/test_rks.py pyscf/hessian/test/test_uks.py pyscf/hessian/test/test_cphf_memory.py pyscf/hessian/test/test_sgx_response.py pyscf/tdscf/test/test_tdrks_vv10.py pyscf/scf/test/test_response_function.py (6 threads)
+.......s.....................s......................................s.s. [ 57%]
+.....................................................             [100%]
+=============================== warnings summary ===============================
+pyscf/grad/test/test_tdrhf_grad.py::KnownValues::test_symmetrize
+  /home/danny/Chemistry/my-pyscf/pyscf/pyscf/gto/mole.py:4449: DeprecationWarning: The API mol.RHF.run is deprecated and will be removed in a future release. Please use mol.RHF().run instead.
+    warnings.warn(
+
+pyscf/solvent/test/test_ddcosmo_tdscf_grad.py::KnownValues::test_scanner
+  /home/danny/Chemistry/my-pyscf/pyscf/pyscf/solvent/ddpcm.py:38: UserWarning: Module ddPCM is under testing
+    warnings.warn('Module ddPCM is under testing')
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+121 passed, 4 skipped, 26 deselected, 2 warnings, 7 subtests passed in 138.48s (0:02:18)
+guard: peak RSS about 1 GB

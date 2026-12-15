@@ -1,0 +1,32 @@
+threads 6
+SCF 58.4 s, E -679.5842681213; VV10 grid 157224 points
+TDA 27.0 s, excitation energies (eV) 4.961557 5.355947 6.015916
+gradient of state 1: 175.6 s, max |g| 1.224730e-01
+    f_t_one    1 densities   4.29 s
+    f_t        1 densities   4.22 s
+    f_t        1 densities   4.23 s
+    f_t        1 densities   4.24 s
+    f_t        1 densities   4.25 s
+    f_t        1 densities   4.25 s
+    f_t        1 densities   4.37 s
+    f_t        1 densities   4.42 s
+    f_t        1 densities   4.40 s
+    f_t        1 densities   4.39 s
+    f_t        1 densities   4.38 s
+    f_t        1 densities   4.39 s
+    f_t        1 densities   4.19 s
+    f_t        1 densities   4.15 s
+    f_t        1 densities   4.15 s
+    f_t        1 densities   4.15 s
+    f_t        1 densities   4.17 s
+    f_t        1 densities   4.25 s
+    f_t        1 densities   4.21 s
+    f_t        1 densities   4.24 s
+    f_t        1 densities   4.26 s
+    f_t        1 densities   4.25 s
+    f_t        1 densities   4.09 s
+    f_t_one    1 densities   4.14 s
+f_t of 1 densities: 22 calls, 93.6 s
+f_t_one of 1 densities: 2 calls, 8.4 s
+all f_t calls of the gradient: 102.1 s of 175.6 s
+guard: peak RSS about 8 GB

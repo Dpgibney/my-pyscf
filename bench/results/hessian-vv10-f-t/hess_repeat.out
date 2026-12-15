@@ -1,0 +1,36 @@
+== run 1
+water, RKS: Hessian through the kernel each pair once: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.01), (9, 0.02), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: Hessian through the kernel ordered pairs: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (6, 0.02), (6, 0.02), (4, 0.01)
+water, RKS: Hessian through the kernel each pair once again: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.01), (9, 0.01), (9, 0.01), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: the new kernel twice: max |difference| 4.00e-15
+water, RKS: max |difference| 7.22e-16 Eh/Bohr^2 (largest element 0.716)
+water cation, UKS: Hessian through the kernel each pair once: 0.6 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: Hessian through the kernel ordered pairs: 0.7 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (8, 0.02), (6, 0.02), (6, 0.02)
+water cation, UKS: Hessian through the kernel each pair once again: 0.7 s; f_t calls (densities, s): (9, 0.02), (9, 0.01), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: the new kernel twice: max |difference| 2.22e-16
+water cation, UKS: max |difference| 1.78e-15 Eh/Bohr^2 (largest element 0.711)
+guard: peak RSS about 0 GB
+== run 2
+water, RKS: Hessian through the kernel each pair once: 0.4 s; f_t calls (densities, s): (9, 0.01), (9, 0.02), (9, 0.01), (9, 0.01), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: Hessian through the kernel ordered pairs: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (6, 0.02), (6, 0.02), (4, 0.01)
+water, RKS: Hessian through the kernel each pair once again: 0.4 s; f_t calls (densities, s): (9, 0.01), (9, 0.01), (9, 0.02), (9, 0.01), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: the new kernel twice: max |difference| 5.01e-12
+water, RKS: max |difference| 5.01e-12 Eh/Bohr^2 (largest element 0.716)
+water cation, UKS: Hessian through the kernel each pair once: 0.6 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: Hessian through the kernel ordered pairs: 0.7 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (8, 0.02), (6, 0.02), (6, 0.02)
+water cation, UKS: Hessian through the kernel each pair once again: 0.6 s; f_t calls (densities, s): (9, 0.02), (9, 0.01), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: the new kernel twice: max |difference| 1.52e-11
+water cation, UKS: max |difference| 1.52e-11 Eh/Bohr^2 (largest element 0.711)
+guard: peak RSS about 0 GB
+== run 3
+water, RKS: Hessian through the kernel each pair once: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.01), (9, 0.01), (9, 0.01), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: Hessian through the kernel ordered pairs: 0.4 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (6, 0.02), (6, 0.02), (4, 0.01)
+water, RKS: Hessian through the kernel each pair once again: 0.4 s; f_t calls (densities, s): (9, 0.01), (9, 0.02), (9, 0.01), (9, 0.01), (6, 0.01), (6, 0.01), (4, 0.01)
+water, RKS: the new kernel twice: max |difference| 5.01e-12
+water, RKS: max |difference| 5.01e-12 Eh/Bohr^2 (largest element 0.716)
+water cation, UKS: Hessian through the kernel each pair once: 0.6 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: Hessian through the kernel ordered pairs: 0.7 s; f_t calls (densities, s): (9, 0.02), (9, 0.02), (9, 0.02), (9, 0.02), (8, 0.02), (6, 0.02), (6, 0.02)
+water cation, UKS: Hessian through the kernel each pair once again: 0.7 s; f_t calls (densities, s): (9, 0.01), (9, 0.02), (9, 0.01), (9, 0.01), (8, 0.01), (6, 0.01), (6, 0.01)
+water cation, UKS: the new kernel twice: max |difference| 1.52e-11
+water cation, UKS: max |difference| 1.52e-11 Eh/Bohr^2 (largest element 0.711)
+guard: peak RSS about 0 GB

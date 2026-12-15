@@ -1,0 +1,10 @@
+threads 6
+VV10 grid (50, 194): 157224 points, 148515 kept; ground-state data 12.9 s
+   1 densities:     4.06 s,   4.060 s per density; over the ordered pairs     9.41 s (2.32x); differences f_rho_t 2.1e-16, f_gamma_t 1.5e-16
+   2 densities:     5.01 s,   2.507 s per density; over the ordered pairs    10.14 s (2.02x); differences f_rho_t 1.9e-16, f_gamma_t 1.7e-16
+   6 densities:     8.66 s,   1.443 s per density; over the ordered pairs    13.12 s (1.52x); differences f_rho_t 1.4e-16, f_gamma_t 1.9e-16
+  24 densities:    24.59 s,   1.025 s per density; over the ordered pairs    24.75 s (1.01x); differences f_rho_t 1.6e-16, f_gamma_t 1.0e-16
+  72 densities:    59.94 s,   0.832 s per density; over the ordered pairs    62.60 s (1.04x); differences f_rho_t 1.6e-16, f_gamma_t 1.7e-16
+fit, each pair once: 3.96 s + 0.785 s per density; the fixed part equals 5.0 densities
+fit, over the ordered pairs: 8.30 s + 0.748 s per density; the fixed part equals 11.1 densities
+guard: peak RSS about 0 GB
