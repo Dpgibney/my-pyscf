@@ -1,0 +1,205 @@
+output file: wb97mv_tda.out
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+geometric-optimize called with the following command line:
+wb97mv_tda_rpa.py
+
+                                        ())))))))))))))))/                     
+                                    ())))))))))))))))))))))))),                
+                                *)))))))))))))))))))))))))))))))))             
+                        #,    ()))))))))/                .)))))))))),          
+                      #%%%%,  ())))))                        .))))))))*        
+                      *%%%%%%,  ))              ..              ,))))))).      
+                        *%%%%%%,         ***************/.        .)))))))     
+                #%%/      (%%%%%%,    /*********************.       )))))))    
+              .%%%%%%#      *%%%%%%,  *******/,     **********,      .))))))   
+                .%%%%%%/      *%%%%%%,  **              ********      .))))))  
+          ##      .%%%%%%/      (%%%%%%,                  ,******      /)))))  
+        %%%%%%      .%%%%%%#      *%%%%%%,    ,/////.       ******      )))))) 
+      #%      %%      .%%%%%%/      *%%%%%%,  ////////,      *****/     ,))))) 
+    #%%  %%%  %%%#      .%%%%%%/      (%%%%%%,  ///////.     /*****      ))))).
+  #%%%%.      %%%%%#      /%%%%%%*      #%%%%%%   /////)     ******      ))))),
+    #%%%%##%  %%%#      .%%%%%%/      (%%%%%%,  ///////.     /*****      ))))).
+      ##     %%%      .%%%%%%/      *%%%%%%,  ////////.      *****/     ,))))) 
+        #%%%%#      /%%%%%%/      (%%%%%%      /)/)//       ******      )))))) 
+          ##      .%%%%%%/      (%%%%%%,                  *******      ))))))  
+                .%%%%%%/      *%%%%%%,  **.             /*******      .))))))  
+              *%%%%%%/      (%%%%%%   ********/*..,*/*********       *))))))   
+                #%%/      (%%%%%%,    *********************/        )))))))    
+                        *%%%%%%,         ,**************/         ,))))))/     
+                      (%%%%%%   ()                              ))))))))       
+                      #%%%%,  ())))))                        ,)))))))),        
+                        #,    ())))))))))                ,)))))))))).          
+                                 ()))))))))))))))))))))))))))))))/             
+                                    ())))))))))))))))))))))))).                
+                                         ())))))))))))))),                     
+
+-=#  geomeTRIC started. Version: 1.1.1  #=-
+Current date and time: 2026-12-15 06:16:39
+#========================================================#
+#|     Arguments passed to driver run_optimizer():      |#
+#========================================================#
+convergence_dmax          0.0018 
+convergence_drms          0.0012 
+convergence_energy        1e-06 
+convergence_gmax          0.00045 
+convergence_grms          0.0003 
+customengine              <pyscf.geomopt.geometric_solver.PySCFEngine object at 0x7fac90681f40> 
+input                     /tmp/tmpddc7qpgp/43a0de21-1215-439a-be81-cdbd9ce62dcd 
+logIni                    /home/danny/Chemistry/my-pyscf/pyscf/pyscf/geomopt/log.ini 
+maxiter                   100 
+----------------------------------------------------------
+Custom engine selected.
+Bonds will be generated from interatomic distances less than 1.20 times sum of covalent radii
+12 internal coordinates being used (instead of 12 Cartesians)
+Internal coordinate system (atoms numbered from 1):
+Distance 1-2
+Distance 1-3
+Distance 1-4
+Angle 2-1-4
+Angle 3-1-4
+Out-of-Plane 1-2-3-4
+Translation-X 1-4
+Translation-Y 1-4
+Translation-Z 1-4
+Rotation-A 1-4
+Rotation-B 1-4
+Rotation-C 1-4
+<class 'geometric.internal.Distance'> : 3
+<class 'geometric.internal.Angle'> : 2
+<class 'geometric.internal.OutOfPlane'> : 1
+<class 'geometric.internal.TranslationX'> : 1
+<class 'geometric.internal.TranslationY'> : 1
+<class 'geometric.internal.TranslationZ'> : 1
+<class 'geometric.internal.RotationA'> : 1
+<class 'geometric.internal.RotationB'> : 1
+<class 'geometric.internal.RotationC'> : 1
+> ===== Optimization Info: ====
+> Job type: Energy minimization
+> Maximum number of optimization cycles: 100
+> Initial / maximum trust radius (Angstrom): 0.100 / 0.300
+> Convergence Criteria:
+> Will converge when all 5 criteria are reached:
+>  |Delta-E| < 1.00e-06
+>  RMS-Grad  < 3.00e-04
+>  Max-Grad  < 4.50e-04
+>  RMS-Disp  < 1.20e-03
+>  Max-Disp  < 1.80e-03
+> === End Optimization Info ===
+WARN: Mole.unit (angstrom) is changed to Bohr
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    0 : Gradient = 4.926e-02/6.717e-02 (rms/max) Energy = -114.3656934390
+Hessian Eigenvalues: 4.50000e-02 5.00000e-02 5.00000e-02 ... 3.33833e-01 4.15957e-01 9.17211e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    1 : Displace = 3.230e-02/3.582e-02 (rms/max) Trust = 1.000e-01 (=) Grad = 1.227e-02/1.842e-02 (rms/max) E (change) = -114.3708918906 (-5.198e-03) Quality = 1.108
+Hessian Eigenvalues: 4.49033e-02 5.00000e-02 5.00000e-02 ... 3.26250e-01 4.34532e-01 7.77059e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    2 : Displace = 7.420e-03/1.190e-02 (rms/max) Trust = 1.414e-01 (+) Grad = 2.984e-03/4.768e-03 (rms/max) E (change) = -114.3711620281 (-2.701e-04) Quality = 1.205
+Hessian Eigenvalues: 3.93972e-02 5.00000e-02 5.00000e-02 ... 3.42779e-01 4.43418e-01 6.59344e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    3 : Displace = 9.799e-03/1.669e-02 (rms/max) Trust = 2.000e-01 (+) Grad = 1.482e-03/2.508e-03 (rms/max) E (change) = -114.3712271099 (-6.508e-05) Quality = 1.738
+Hessian Eigenvalues: 4.52594e-03 5.00000e-02 5.00000e-02 ... 3.60526e-01 4.40694e-01 1.34254e+00
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    4 : Displace = 1.750e-01/2.341e-01 (rms/max) Trust = 2.828e-01 (+) Grad = 3.581e-02/5.522e-02 (rms/max) E (change) = -114.3580857764 (+1.314e-02) Quality = -46.573
+Rejecting step - quality is lower than -1.0
+Hessian Eigenvalues: 4.52594e-03 5.00000e-02 5.00000e-02 ... 3.60526e-01 4.40694e-01 1.34254e+00
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    5 : Displace = 8.810e-02/1.363e-01 (rms/max) Trust = 8.749e-02 (x) Grad = 2.032e-02/3.377e-02 (rms/max) E (change) = -114.3695209723 (+1.706e-03) Quality = -6.582
+Rejecting step - quality is lower than -1.0
+Hessian Eigenvalues: 4.52594e-03 5.00000e-02 5.00000e-02 ... 3.60526e-01 4.40694e-01 1.34254e+00
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    6 : Displace = 4.447e-02/7.366e-02 (rms/max) Trust = 4.374e-02 (x) Grad = 1.127e-02/1.853e-02 (rms/max) E (change) = -114.3712071007 (+2.001e-05) Quality = -0.104
+Hessian Eigenvalues: 2.71965e-02 5.00000e-02 5.00000e-02 ... 3.58004e-01 4.50714e-01 1.48802e+00
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    7 : Displace = 2.188e-02/2.724e-02 (rms/max) Trust = 2.187e-02 (-) Grad = 7.544e-03/1.155e-02 (rms/max) E (change) = -114.3713977203 (-1.906e-04) Quality = 0.706
+Hessian Eigenvalues: 3.41981e-02 5.00000e-02 5.00000e-02 ... 3.66943e-01 4.53206e-01 1.08822e+00
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    8 : Displace = 4.432e-03/6.441e-03 (rms/max) Trust = 2.187e-02 (=) Grad = 5.087e-03/7.954e-03 (rms/max) E (change) = -114.3714902044 (-9.248e-05) Quality = 1.689
+Hessian Eigenvalues: 1.75394e-02 5.00000e-02 5.00000e-02 ... 3.99803e-01 4.64655e-01 6.29257e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    9 : Displace = 2.933e-02/4.835e-02 (rms/max) Trust = 3.093e-02 (+) Grad = 1.789e-03/2.395e-03 (rms/max) E (change) = -114.3716808182 (-1.906e-04) Quality = 0.816
+Hessian Eigenvalues: 2.71617e-02 5.00000e-02 5.00000e-02 ... 4.08456e-01 4.48668e-01 7.28974e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step   10 : Displace = 9.558e-03/1.141e-02 (rms/max) Trust = 4.374e-02 (+) Grad = 1.116e-03/1.659e-03 (rms/max) E (change) = -114.3717164074 (-3.559e-05) Quality = 0.785
+Hessian Eigenvalues: 3.00910e-02 5.00000e-02 5.00000e-02 ... 4.08129e-01 5.32559e-01 6.17956e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step   11 : Displace = 5.891e-03/9.693e-03 (rms/max) Trust = 6.186e-02 (+) Grad = 3.925e-04/5.851e-04 (rms/max) E (change) = -114.3717302371 (-1.383e-05) Quality = 1.205
+Hessian Eigenvalues: 2.80727e-02 5.00000e-02 5.00000e-02 ... 4.08250e-01 4.94063e-01 6.11764e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step   12 : Displace = 1.330e-03/2.020e-03 (rms/max) Trust = 8.749e-02 (+) Grad = 7.120e-05/1.095e-04 (rms/max) E (change) = -114.3717308625 (-6.254e-07) Quality = 0.758
+Hessian Eigenvalues: 3.14410e-02 4.99992e-02 5.00000e-02 ... 4.07655e-01 5.11875e-01 6.07493e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step   13 : Displace = 2.591e-04/3.601e-04 (rms/max) Trust = 1.237e-01 (+) Grad = 1.567e-05/2.597e-05 (rms/max) E (change) = -114.3717310722 (-2.097e-07) Quality = 4.264
+Hessian Eigenvalues: 3.14410e-02 4.99992e-02 5.00000e-02 ... 4.07655e-01 5.11875e-01 6.07493e-01
+Converged! =D
+
+    #==========================================================================#
+    #| If this code has benefited your research, please support us by citing: |#
+    #|                                                                        |#
+    #| Wang, L.-P.; Song, C.C. (2016) "Geometry optimization made simple with |#
+    #| translation and rotation coordinates", J. Chem, Phys. 144, 214108.     |#
+    #| http://dx.doi.org/10.1063/1.4952956                                    |#
+    #==========================================================================#
+    Time elapsed since start of run_optimizer: 173.992 seconds
+vertical excitations at the geometry above:
+   1    3.9618 eV    312.9 nm  f = 0.0000
+   2    6.8004 eV    182.3 nm  f = 0.0142
+   3    8.0006 eV    155.0 nm  f = 0.0656
+   4    8.0115 eV    154.8 nm  f = 0.0614
+   5    8.2706 eV    149.9 nm  f = 0.0000
+state 1: largest gradient component there 1.12e-01 Eh/Bohr
+optimization of state 1 converged: True
+vertical excitations at its minimum:
+   1    3.2160 eV    385.5 nm  f = 0.0004
+   2    6.9008 eV    179.7 nm  f = 0.0050
+   3    7.7464 eV    160.1 nm  f = 0.0389
+   4    8.0950 eV    153.2 nm  f = 0.0541
+   5    8.1204 eV    152.7 nm  f = 0.0788
+state 1 at its minimum: E = -114.3717310722 Eh; emission (vertical) 3.2160 eV, 385.5 nm, f = 0.0004
+  absorption - emission: 0.7459 eV
+  E(state 1 at its minimum) - E(ground state at the geometry above): 3.7275 eV, the adiabatic excitation energy if that geometry is the ground state's minimum (no zero-point energies)
+guard: peak RSS about 4 GB

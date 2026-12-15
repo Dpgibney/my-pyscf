@@ -12894,6 +12894,77 @@ default grids): level 1 4.0e-8 (RKS), 1.2e-9 (the cation).
 Nothing: the switches and the VV10 data cache are the forks' own (upstream PySCF's TD gradients refuse VV10
 functionals, `_contract_xc_kernel`'s `NotImplementedError`; upstream GPU4PySCF has no `cphf_nlcgrids_level`).
 
+## An excited-state example: `examples/wb97mv_tda.py` (laptop), 2026-12-15
+The user: "Could you create an example file for doing a single point excited state calculation, along with an excited
+state geometry optimization?" A CPU example in the manner of `examples/wb97mv_ts.py`, with the settings of the TD work
+of 2026-12-13/15. Laptop runs at 6 threads, one at a time.
+- **Tree:** PySCF `perf` at `5106cbbe9` (tag `perf-2026-12-15`), unchanged. geomeTRIC 1.1.1 with networkx 3.6.1 and
+  six, copied from the uv cache into a scratch directory on `PYTHONPATH`, as for the earlier geomeTRIC runs (it is
+  not in the venv, and `cpu_setup.sh` does not install it). The runs: the user's environment (`scripts/pyscf-env.sh`)
+  with `OMP_NUM_THREADS=6` and `PYSCF_MAX_MEMORY=8000`, under `guard.sh` (16 GB).
+- **Data:** `bench/results/tda-example/` (its README lists the files).
+
+### What the example does
+1. **The single point:** wB97M-V/def2-TZVPD with the grids of the other examples ((99,590), VV10 (50,194)) and the
+   two-level SCF; `NSTATES = 5` TDA states (`TDA = False`: full TDDFT) from `td.two_level`'s guess, their orbital
+   transitions in the output (`td.analyze()`) and their energies, wavelengths and oscillator strengths on the screen;
+   the gradient of `STATE` with `grid_response = True` and the Z-vector's VV10 response on level 1
+   (`mf.set_second_nlcgrids(1)`). Unrestricted orbitals and UKS TDA when `mol.spin` is set.
+2. **The optimization:** PySCF's TD gradient scanner (`tdg.as_scanner(state=STATE)`, put at the start with
+   `g_scanner.reset(mol_start)`, so that its first SCF starts from the single point's density) and geomeTRIC's default
+   thresholds, from the geometry above displaced at random by up to `START_DISPLACEMENT = 0.05` A in each coordinate
+   (`numpy.random.default_rng(1)`: the same displacement in every run). At the end, from the scanner's TDA at the last
+   geometry (the returned `mol_min`): the excitation energies there, the vertical emission energy and its oscillator
+   strength, absorption minus emission, and the state's energy there minus the ground state's at the geometry above
+   (the adiabatic excitation energy when both are minima; no zero-point energies). It warns when another state lies
+   within 0.1 eV of `STATE` at either end, and says so when the optimization did not converge.
+3. **Formaldehyde as the molecule,** at its ground-state minimum at this level (geomeTRIC with tight thresholds, 5
+   steps, 7.7 s; `s0_and_td_checks.out`): r(CO) 1.1981 A, r(CH) 1.1048 A, HCH 116.40 deg.
+
+### Measured (formaldehyde, def2-TZVPD, 95 functions, 6 threads)
+- **The settings, at the ground-state minimum** (`s0_and_td_checks.out`): the TDA of 5 singlets 1.0-1.4 s, the S1
+  gradient with `grid_response` 6-7 s; 3.99685, 6.80747, 8.01075, 8.02598, 8.27135 eV, f 0, 0.0156, 0.0726, 0.0657, 0
+  (S1, n -> pi*, symmetry-forbidden). Against the TDA at `conv_tol` 1e-8 from the plain guess the S1 gradient moved by
+  4.0e-8 Eh/Bohr at the default `conv_tol` (1e-5), by 8.3e-8 with the Z-vector's VV10 response on level 1 as well,
+  and by 8.0e-7 with `td.two_level`'s guess as well (the energies within 2.2e-9 eV): all far below geomeTRIC's 4.5e-4.
+- **The optimizations of S1:**
+
+  | run | steps | time | emission at the end, f | adiabatic | CO out of the HCH plane | r(CO) |
+  |---|---|---|---|---|---|---|
+  | the example (TDA; `example.out`) | 12 | 132 s | 3.3077 eV, 0.0005 | 3.7687 eV | 25.4 deg | 1.2798 A |
+  | from the planar geometry (`planar.out`) | 7 | 78 s | 3.5250 eV, 0.0000 | 3.7793 eV | 0 | 1.2820 A |
+  | full TDDFT (`TDA = False`; `rpa.out`) | 14 | 186 s | 3.2160 eV, 0.0004 | 3.7275 eV | 28.1 deg | 1.2793 A |
+
+  The vertical absorption is 3.9969 eV (TDA) and 3.9618 eV (full TDDFT). From the planar geometry the optimization
+  ends at the planar stationary point, the top of S1's inversion barrier: 3.90e-4 Eh (0.0106 eV, 86 cm^-1) above the
+  pyramidal minimum, but with an emission energy 0.22 eV higher and symmetry-forbidden. Peak RSS (guard.sh) 2 GB for
+  the TDA runs, 4 GB for full TDDFT. Full TDDFT took one step that overshot (its energy up 0.013 Eh, S1 at 2.41 eV),
+  which geomeTRIC rejected and recovered from.
+- **UKS** (`uks.out`: the cation, `charge=1`, `spin=1`, the optimization cut at 4 steps to run the code): 99 s, the
+  excitation energies, gradient, optimization steps and closing lines as for RKS (D1 3.7056 -> 2.7928 eV in 4 steps,
+  not converged, as asked). A run cut at 2 steps checked the closing lines of an optimization that did not converge
+  (`uks_unconverged.out`).
+
+### Found on the way
+- **PySCF's TD gradients refuse PCM and SMD** (`TDSCFWithSolvent.nuc_grad_method`: `NotImplementedError('PCM-TDDFT
+  Gradients')`; ddCOSMO has TD gradients) **and density fitting or RIJCOSX** (`tdrhf.Gradients.__init__`: 'Nuclear
+  Gradients for DF-TDDFT'). The example runs in the gas phase with exact J and K; its docstring says how to solvate
+  the vertical excitations alone (`mf.SMD()`, non-equilibrium, the audit's case). `mf.two_level` and `td.two_level`
+  are unaffected: their cheap models only steer, and the gradients are of the exact model.
+- **The TD scanner follows the state by its number** (upstream's `# TODO: Check root flip` in `grad/tdrhf.py`), and
+  its TDA starts each geometry from the plain guess (or `td.two_level`'s), not from the previous geometry's vectors.
+- **`ulimit -v` and the TD gradient:** the first run of the checks, under an 18 GB address-space cap, stopped in the
+  gradient's J/K (`malloc(399329120) failed in CVHFallocate_JKArray`) at about 1 GB resident: PySCF's direct J/K
+  reserves 3.2 GB of address space per thread (400e6 doubles split among its J/K arrays, `nr_direct.c`), as noted in
+  the section on test memory. The runs above used `guard.sh` instead.
+
+### Not done
+- **A GPU version.** GPU4PySCF has TD gradients with PCM in equilibrium solvation (`solvent/tdscf/pcm.py`, with its
+  tests; not run here with wB97M-V), which PySCF lacks; its switch for the Z-vector's VV10 grid is
+  `td_grad.cphf_nlcgrids_level = 1`.
+- **Following the state by the overlap of its transition density between steps,** or starting each step's TDA from the
+  previous vectors (the scanner's TDA of formaldehyde takes 1-1.4 s here; caffeine's 20 min).
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

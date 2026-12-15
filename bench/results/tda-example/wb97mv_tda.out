@@ -1,0 +1,3287 @@
+#INFO: **** input file is /home/danny/Chemistry/my-pyscf/examples/wb97mv_tda.py ****
+#!/usr/bin/env python
+'''
+wB97M-V/def2-TZVPD excited states with this workspace's PySCF: the vertical excitation energies and oscillator
+strengths at a geometry (TDA, the Tamm-Dancoff approximation of TDDFT), the nuclear gradient of one excited state
+there, and the optimization of that state's geometry, with its emission energy at the minimum.
+
+The optimizer, geomeTRIC, is not installed by scripts/cpu_setup.sh (examples/wb97mv_geomopt.py says how). Then, from
+any directory:
+
+    source /path/to/my-pyscf/scripts/pyscf-env.sh
+    python /path/to/my-pyscf/examples/wb97mv_tda.py
+
+Writes wb97mv_tda.out (the SCF, TDA and gradient output, with the orbital transitions of each state at the start and
+at the minimum) and wb97mv_tda_opt.xyz (the minimum) to the current directory, and prints the excitation energies, the
+gradient of the state at the start and, at its minimum, its energy and emission energy. Formaldehyde as here takes 2.3
+minutes on 6 cores of a laptop, 12 steps of the optimization. Each step solves the SCF, the TDA and the gradient anew:
+for caffeine (24 atoms, 614 functions in def2-TZVPD) the TDA of 5 singlets alone takes 20 minutes on those cores.
+
+The state is followed by its number (STATE: 1 is the lowest excited state of its spin), as PySCF's scanners do: the
+TDA is solved anew at every step of the optimization and the gradient is that of root STATE. Where two states cross on
+the way, the optimization goes on along the other one (a root flip). The script warns when another state lies within
+0.1 eV of it at the start or at the minimum; the transitions of each state in wb97mv_tda.out tell whether it kept its
+character.
+
+Solvent: PySCF's TDA/TDDFT gradients have no PCM or SMD terms (td.Gradients() raises NotImplementedError), so all of
+this is in the gas phase. For solvated vertical excitations alone, add mf = mf.SMD(); mf.with_solvent.solvent = 'water'
+after the grids and leave out the gradient and the optimization: td = mf.TDA() then takes the solvent's response with
+its optical dielectric constant (non-equilibrium solvation).
+'''
+import numpy
+from pyscf import gto, dft
+from pyscf import grad, tdscf  # noqa: F401 (they give dft.RKS its TDA() and the TDA its Gradients())
+from pyscf.data import nist
+from pyscf.geomopt import geometric_solver
+
+# Formaldehyde at its ground-state minimum at this level (examples/wb97mv_geomopt.py with the basis and grids below), so
+# that the excitation energies there are the vertical absorption
+mol = gto.M(
+    atom='''
+    C   0.000000   0.000000   0.003334
+    O   0.000000   0.000000   1.201462
+    H   0.000000   0.938980  -0.578821
+    H   0.000000  -0.938980  -0.578821
+    ''',                            # or atom='minimum.xyz'
+    basis='def2-tzvpd',             # with diffuse functions (D): excited states reach further out than the ground state
+    charge=0,
+    spin=0,                         # 2S: 1 for a doublet (unrestricted orbitals and UKS TDA then)
+    verbose=4,
+    output='wb97mv_tda.out',
+)
+
+# The excited state whose gradient is computed and whose geometry is optimized: 1 is the lowest
+STATE = 1
+# The number of excited states solved for at every geometry: STATE and a few above it, which show how close the next
+# one is
+NSTATES = 5
+# False: full TDDFT (the random-phase approximation) instead of the TDA. Caffeine/def2-TZVPD, 5 singlets, 6 threads:
+# 5459 s against 2114 s for the TDA (both from the plain guess).
+TDA = True
+# Where the optimization starts: the geometry above with each coordinate of each atom moved at random by up to this
+# much (Angstrom; the same in every run). An optimization keeps the symmetry of its start, since the gradient at a
+# symmetric geometry has that symmetry too, and an excited state's minimum often has less symmetry than the ground
+# state's: formaldehyde's n -> pi* singlet is pyramidal (its CO 25 degrees out of the HCH plane), and from the planar
+# geometry its optimization ends at the planar saddle point, 0.011 eV above the minimum but with an emission energy
+# 0.22 eV higher (3.53 against 3.31 eV). 0: from the geometry above.
+START_DISPLACEMENT = 0.05
+
+mf = (dft.UKS if mol.spin else dft.RKS)(mol, xc='wb97m-v')
+# XC grid and VV10 grid, as in examples/wb97mv_hessian.py. The excitation energies leave VV10's kernel out (PySCF's
+# td.exclude_nlc); the gradients have all of VV10's terms.
+mf.grids.atom_grid = (99, 590)
+mf.nlcgrids.atom_grid = (50, 194)
+# The SCF solution from 2-3 of this model's Fock builds (examples/wb97mv_hessian.py)
+mf.two_level = True
+# The VV10 part of the response in the gradient's Z-vector equations on the coarser grid of level 1. That response is
+# most of the Z-vector's cost: caffeine's S1 gradient (def2-SVP, PySCF's default grids, 6 threads) 193 s against 477 s,
+# and 2.1e-7 Eh/Bohr off at most; formaldehyde's 8e-8. The excitation energies and the gradient's own terms keep the
+# grids above.
+mf.set_second_nlcgrids(1)
+# Not here: mf.small_rho_cutoff of examples/wb97mv_ts.py, which was measured on ground states only (the transition
+# density of a diffuse state reaches where the ground state's density is small); RIJCOSX and density fitting, with
+# which PySCF has no TDA/TDDFT gradients.
+
+mf.kernel()
+
+td = mf.TDA() if TDA else mf.TDDFT()
+td.nstates = NSTATES
+# The Davidson solver starts from the excitations of a cheap model of the SCF (RI-J and seminumerical K, coarser
+# grids), solved to 1e-4: caffeine/def2-TZVPD, 5 singlets, 1190 s against 2114 s (6 threads), the same energies to
+# 1e-8 eV. It then converges to td.conv_tol = 1e-5 (the residual). Formaldehyde's S1 gradient came within 4e-8 Eh/Bohr
+# of that at conv_tol 1e-8 from the plain guess, and within 8e-7 from this guess.
+td.two_level = True
+td.kernel()
+td.analyze()                        # the orbital transitions of each state, in wb97mv_tda.out
+osc = td.oscillator_strength()
+
+tdg = td.Gradients()
+# The derivatives of the grid points and weights, which PySCF leaves out by default: up to 6.4e-5 Eh/Bohr in caffeine's
+# S1 gradient (def2-SVP, PySCF's default grids; 23 s of its 489 s on 6 threads) and 3.3e-4 in the first state of the
+# water cation. With them the gradient is that of the energy the optimization minimizes.
+tdg.grid_response = True
+gradient = tdg.kernel(state=STATE)  # Eh/Bohr, one row per atom
+
+# The optimization (geomeTRIC's default thresholds, shown so that they can be edited)
+conv_params = {
+    'convergence_energy': 1e-6,     # Eh
+    'convergence_grms': 3e-4,       # Eh/Bohr
+    'convergence_gmax': 4.5e-4,     # Eh/Bohr
+    'convergence_drms': 1.2e-3,     # Angstrom
+    'convergence_dmax': 1.8e-3,     # Angstrom
+}
+rng = numpy.random.default_rng(1)
+coords = mol.atom_coords(unit='Angstrom') + rng.uniform(-START_DISPLACEMENT, START_DISPLACEMENT, (mol.natm, 3))
+mol_start = mol.set_geom_(coords, unit='Angstrom', inplace=False)
+# The scanner solves the SCF, the TDA and the gradient at each geometry; each SCF starts from the density of the one
+# before it, the first from that of the SCF above
+g_scanner = tdg.as_scanner(state=STATE)
+g_scanner.reset(mol_start)
+conv, mol_min = geometric_solver.kernel(g_scanner, maxsteps=100, **conv_params)
+mol_min.tofile('wb97mv_tda_opt.xyz')
+
+# At the minimum: the scanner's TDA is that of the optimization's last geometry, mol_min
+td_min = g_scanner.base
+td_min.analyze()
+osc_min = td_min.oscillator_strength()
+
+
+def wavelength(e):
+    '''The wavelength (nm) of a photon of energy e (Eh)'''
+    return 1e9 * nist.PLANCK * nist.LIGHT_SPEED_SI / (e * nist.HARTREE2J)
+
+
+def print_excitations(td, osc):
+    for i, (e, f) in enumerate(zip(td.e, osc)):
+        note = '' if td.converged[i] else '  (not converged)'
+        print('  %2d %9.4f eV %8.1f nm  f = %.4f%s' % (i + 1, e * nist.HARTREE2EV, wavelength(e), f, note))
+
+
+def warn_if_close(td, where):
+    '''A warning if another state lies within 0.1 eV of state STATE'''
+    close = [i + 1 for i, e in enumerate(td.e)
+             if i != STATE - 1 and abs(e - td.e[STATE - 1]) * nist.HARTREE2EV < 0.1]
+    if close:
+        print('  warning: state(s) %s within 0.1 eV of state %d %s: the states may have changed order on the way '
+              '(compare their transitions in wb97mv_tda.out)' % (', '.join(map(str, close)), STATE, where))
+
+
+e_abs, e_em = td.e[STATE - 1], td_min.e[STATE - 1]
+at = 'at its minimum' if conv else 'at the last geometry of the optimization, which did not converge'
+print('vertical excitations at the geometry above:')
+print_excitations(td, osc)
+warn_if_close(td, 'there')
+print('state %d: largest gradient component there %.2e Eh/Bohr' % (STATE, abs(gradient).max()))
+print('optimization of state %d converged: %s' % (STATE, conv))
+print('vertical excitations %s:' % at)
+print_excitations(td_min, osc_min)
+warn_if_close(td_min, at)
+print('state %d %s: E = %.10f Eh; emission (vertical) %.4f eV, %.1f nm, f = %.4f' % (
+    STATE, at, td_min.e_tot[STATE - 1], e_em * nist.HARTREE2EV, wavelength(e_em), osc_min[STATE - 1]))
+print('  absorption - emission: %.4f eV' % ((e_abs - e_em) * nist.HARTREE2EV))
+print('  E(state %d there) - E(ground state at the geometry above): %.4f eV, the adiabatic excitation energy if these '
+      'are the two minima (no zero-point energies)' % (STATE, (td_min.e_tot[STATE - 1] - mf.e_tot) * nist.HARTREE2EV))
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='laptop', release='7.0.0-44-generic', version='#44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026', machine='x86_64')  Threads 6
+Python 3.12.8 (main, Dec 19 2024, 14:33:20) [Clang 18.1.8 ]
+numpy 2.5.4  scipy 1.18.1  h5py 3.16.0
+Date: Tue Dec 15 06:22:15 2026
+PySCF version 2.14.0
+PySCF path  /home/danny/Chemistry/my-pyscf/pyscf
+GIT ORIG_HEAD 5106cbbe9e99270632d132d287c6329d7d1c7d25
+GIT HEAD (branch perf) 5106cbbe9e99270632d132d287c6329d7d1c7d25
+
+[ENV] PYSCF_MAX_MEMORY 8000
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 4
+[INPUT] num. electrons = 16
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 C      0.000000000000   0.000000000000   0.003334000000 AA    0.000000000000   0.000000000000   0.006300346899 Bohr   0.0
+[INPUT]  2 O      0.000000000000   0.000000000000   1.201462000000 AA    0.000000000000   0.000000000000   2.270434129072 Bohr   0.0
+[INPUT]  3 H      0.000000000000   0.938980000000  -0.578821000000 AA    0.000000000000   1.774415036444  -1.093813165147 Bohr   0.0
+[INPUT]  4 H      0.000000000000  -0.938980000000  -0.578821000000 AA    0.000000000000  -1.774415036444  -1.093813165147 Bohr   0.0
+
+nuclear repulsion = 31.4363312098083
+number of shells = 37
+number of NR pGTOs = 129
+number of NR cGTOs = 95
+basis = def2-tzvpd
+ecp = {}
+CPU time:         0.32
+
+
+******** <class 'pyscf.dft.rks.RKS'> ********
+method = RKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 125 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS'> ********
+method = SGXRKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 130 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+Initial guess from minao.
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419f33230> for omega=0.3
+init E= -114.606902323022
+  HOMO = -0.320830686309669  LUMO = -0.0683632213324472  gap/eV = 6.86999
+cycle= 1 E= -114.386814971131  delta_E= 0.22  |g|= 0.761  |ddm|= 1.41
+  HOMO = -0.240488996670873  LUMO = 0.0212713875820256  gap/eV = 7.12286
+cycle= 2 E= -114.259599268013  delta_E= 0.127  |g|= 1.19  |ddm|= 0.918
+  HOMO = -0.374966127952053  LUMO = 0.0219929013731841  gap/eV = 10.80181
+cycle= 3 E= -114.508283521202  delta_E= -0.249  |g|= 0.0418  |ddm|= 0.508
+  HOMO = -0.374620231498486  LUMO = 0.0343223736757675  gap/eV = 11.12790
+cycle= 4 E= -114.508670201528  delta_E= -0.000387  |g|= 0.0156  |ddm|= 0.0325
+  HOMO = -0.377934530751205  LUMO = 0.033212357789079  gap/eV = 11.18788
+tot grids = 5864
+cycle= 5 E= -114.50867812489  delta_E= -7.92e-06  |g|= 0.00514  |ddm|= 0.0121
+  HOMO = -0.377661514004043  LUMO = 0.0338920539111579  gap/eV = 11.19894
+cycle= 6 E= -114.508687372551  delta_E= -9.25e-06  |g|= 0.00122  |ddm|= 0.00926
+  HOMO = -0.377942888396984  LUMO = 0.0336869331738452  gap/eV = 11.20102
+cycle= 7 E= -114.50868822622  delta_E= -8.54e-07  |g|= 0.000218  |ddm|= 0.00369
+  HOMO = -0.377942545260176  LUMO = 0.033730666823022  gap/eV = 11.20220
+cycle= 8 E= -114.508688245798  delta_E= -1.96e-08  |g|= 5.28e-05  |ddm|= 0.000597
+converged SCF energy = -114.508688245798
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246677 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.508712394266  |g|= 0.000386  (2 |g|^2/gap= 7.25e-07)
+  HOMO = -0.377965551718678  LUMO = 0.0337240935511966  gap/eV = 11.20265
+  HOMO = -0.377943688819723  LUMO = 0.0337478215258983  gap/eV = 11.20270
+  HOMO = -0.377954185532285  LUMO = 0.0337376179055463  gap/eV = 11.20270
+  HOMO = -0.377953748750851  LUMO = 0.0337381829437062  gap/eV = 11.20271
+reference 2  E= -114.508712420006  E - predicted= 4.55e-12  |g|= 1.83e-06  (2 |g|^2/gap= 1.63e-11, 5 cheap builds)
+  HOMO = -0.377954116713791  LUMO = 0.0337382071732134  gap/eV = 11.20272
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+converged SCF energy = -114.508712420006
+
+
+******** <class 'pyscf.tdscf.rks.TDA'> for <class 'pyscf.dft.rks.RKS'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 459 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419f33230> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.99695349 6.80648891 8.00911958 8.02713944 8.27087181]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.99685324 6.80747447 8.010752   8.02597503 8.27135099]
+
+** Singlet excitation energies and oscillator strengths **
+Excited State   1:      3.99685 eV    310.20 nm  f=0.0000
+       8 -> 9         0.69211
+Excited State   2:      6.80747 eV    182.13 nm  f=0.0156
+       8 -> 10        0.68431
+       8 -> 14        0.13157
+Excited State   3:      8.01075 eV    154.77 nm  f=0.0726
+       8 -> 11        0.69786
+Excited State   4:      8.02598 eV    154.48 nm  f=0.0657
+       8 -> 12        0.65678
+       8 -> 14       -0.21832
+Excited State   5:      8.27135 eV    149.90 nm  f=0.0000
+       8 -> 9         0.10246
+       8 -> 13        0.69214
+
+** Transition electric dipole moments (AU) **
+state          X           Y           Z        Dip. S.      Osc.
+  1         0.0000     -0.0000      0.0000      0.0000      0.0000
+  2         0.0000     -0.3059      0.0000      0.0936      0.0156
+  3        -0.0000      0.0000     -0.6082      0.3699      0.0726
+  4         0.0000     -0.5780     -0.0000      0.3341      0.0657
+  5         0.0000     -0.0000     -0.0000      0.0000      0.0000
+
+** Transition velocity dipole moments (imaginary part, AU) **
+state          X           Y           Z        Dip. S.      Osc.
+  1         0.0000     -0.0000      0.0000      0.0000      0.0000
+  2         0.0000     -0.0632      0.0000      0.0040      0.0106
+  3        -0.0000      0.0000     -0.1555      0.0242      0.0548
+  4         0.0000     -0.1669     -0.0000      0.0278      0.0629
+  5         0.0000     -0.0000      0.0000      0.0000      0.0000
+
+** Transition magnetic dipole moments (imaginary part, AU) **
+state          X           Y           Z
+  1        -0.0000      0.0000     -1.1992
+  2         0.6031      0.0000     -0.0000
+  3         0.0000      0.0000      0.0000
+  4        -0.4805     -0.0000     -0.0000
+  5        -0.0000     -0.0000      0.0090
+
+
+******** LR <class 'pyscf.tdscf.rks.TDA'> gradients for <class 'pyscf.dft.rks.RKS'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 636 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA gradients for state 1 ----------
+         x                y                z
+0 C     0.0000000000    -0.0000000000     0.1117106504
+1 O    -0.0000000000     0.0000000000    -0.1086008821
+2 H     0.0000000000     0.0021558699    -0.0015548841
+3 H    -0.0000000000    -0.0021558699    -0.0015548841
+----------------------------------------------
+New geometry
+   1 C      0.001182162470   0.045046369633  -0.032250038728 AA    0.002233963303   0.085125301512  -0.060943740703 Bohr
+   2 O      0.044864944714  -0.018816854799   1.193794644897 AA    0.084782458103  -0.035558702096   2.255944927828 Bohr
+   3 H      0.032770259382   0.929899913637  -0.573861631233 AA    0.061926815263   1.757256160030  -1.084441316426 Bohr
+   4 H     -0.047244088676  -0.913628689133  -0.575006668678 AA   -0.089278388602  -1.726508002006  -1.086605123600 Bohr
+Create scanner for <class 'pyscf.grad.tdrks.Gradients'>
+Set <class 'pyscf.tdscf.rks.TDA'> as a scanner
+Create scanner for <class 'pyscf.dft.rks.RKS'>
+
+Geometry optimization cycle 1
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C   0.001182   0.045046  -0.032250    0.000000 -0.000000  0.000000
+   O   0.044865  -0.018817   1.193795    0.000000  0.000000 -0.000000
+   H   0.032770   0.929900  -0.573862    0.000000  0.000000  0.000000
+   H  -0.047244  -0.913629  -0.575007    0.000000  0.000000  0.000000
+
+WARN: Mole.unit (angstrom) is changed to Bohr
+
+New geometry
+   1 C      0.001182162470   0.045046369633  -0.032250038728 AA    0.002233963303   0.085125301512  -0.060943740703 Bohr
+   2 O      0.044864944714  -0.018816854799   1.193794644897 AA    0.084782458103  -0.035558702096   2.255944927828 Bohr
+   3 H      0.032770259382   0.929899913637  -0.573861631233 AA    0.061926815263   1.757256160030  -1.084441316426 Bohr
+   4 H     -0.047244088676  -0.913628689133  -0.575006668678 AA   -0.089278388602  -1.726508002006  -1.086605123600 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 592 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 592 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b4c80> for omega=0.3
+init E= -114.497162782248
+  HOMO = -0.38295871736787  LUMO = 0.0273294464296485  gap/eV = 11.16451
+cycle= 1 E= -114.503101426807  delta_E= -0.00594  |g|= 0.0531  |ddm|= 0.241
+  HOMO = -0.370939661674715  LUMO = 0.0289828196696176  gap/eV = 10.88245
+cycle= 2 E= -114.50327045295  delta_E= -0.000169  |g|= 0.0635  |ddm|= 0.059
+  HOMO = -0.380070846303067  LUMO = 0.0266534336911489  gap/eV = 11.06753
+cycle= 3 E= -114.503949817483  delta_E= -0.000679  |g|= 0.0091  |ddm|= 0.0333
+  HOMO = -0.379943211841738  LUMO = 0.0265948194765413  gap/eV = 11.06246
+tot grids = 5864
+cycle= 4 E= -114.503942475615  delta_E= 7.34e-06  |g|= 0.00341  |ddm|= 0.0166
+  HOMO = -0.37975133393309  LUMO = 0.0270629974510788  gap/eV = 11.06998
+cycle= 5 E= -114.503956960907  delta_E= -1.45e-05  |g|= 0.00147  |ddm|= 0.0221
+  HOMO = -0.379897449231446  LUMO = 0.0268691443908441  gap/eV = 11.06868
+cycle= 6 E= -114.503960479992  delta_E= -3.52e-06  |g|= 0.000718  |ddm|= 0.00568
+  HOMO = -0.379844343314474  LUMO = 0.0269410872158329  gap/eV = 11.06920
+cycle= 7 E= -114.503961632191  delta_E= -1.15e-06  |g|= 0.000273  |ddm|= 0.00284
+  HOMO = -0.379876152818778  LUMO = 0.0269099937690245  gap/eV = 11.06921
+cycle= 8 E= -114.503961803093  delta_E= -1.71e-07  |g|= 6.96e-05  |ddm|= 0.0014
+  HOMO = -0.379866537607633  LUMO = 0.0269128420086276  gap/eV = 11.06903
+cycle= 9 E= -114.503961809712  delta_E= -6.62e-09  |g|= 1.61e-05  |ddm|= 0.00034
+converged SCF energy = -114.503961809712
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246667 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.503985463009  |g|= 0.000397  (2 |g|^2/gap= 7.76e-07)
+  HOMO = -0.379872656871115  LUMO = 0.0269086479006474  gap/eV = 11.06908
+  HOMO = -0.37986995361873  LUMO = 0.0269264495818459  gap/eV = 11.06949
+  HOMO = -0.379863691029957  LUMO = 0.0269223180505415  gap/eV = 11.06921
+  HOMO = -0.379868515562826  LUMO = 0.0269190694179825  gap/eV = 11.06925
+reference 2  E= -114.503985486388  E - predicted= -2.21e-10  |g|= 3.59e-06  (2 |g|^2/gap= 6.35e-11, 5 cheap builds)
+  HOMO = -0.379867434325877  LUMO = 0.0269199706313367  gap/eV = 11.06925
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 9 cycles
+converged SCF energy = -114.503985486388
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 738 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419f33230> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.79878337 6.86265519 8.02592781 8.10326551 8.32337458]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.79859912 6.86383928 8.02735498 8.10290304 8.32376881]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 863 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0041755190     0.0376782723     0.0454619155
+1 O    -0.0026149159     0.0000176347    -0.0668363757
+2 H    -0.0014618435    -0.0357043461     0.0198877656
+3 H    -0.0000987597    -0.0019915610     0.0014866946
+----------------------------------------------
+cycle 1: E = -114.364389543  dE = -114.364  norm(grad) = 0.0982673
+
+Geometry optimization cycle 2
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.005305   0.015979  -0.040386   -0.006487 -0.029067 -0.008136
+   O   0.048067  -0.002300   1.225380    0.003202  0.016517  0.031585
+   H   0.036117   0.963366  -0.577660    0.003347  0.033466 -0.003799
+   H  -0.047306  -0.934544  -0.594658   -0.000061 -0.020915 -0.019651
+New geometry
+   1 C     -0.005304702413   0.015979472532  -0.040385753117 AA   -0.010024434733   0.030196826700  -0.076318012725 Bohr
+   2 O      0.048066658583  -0.002300300856   1.225379989473 AA    0.090832820445  -0.004346938623   2.315632578626 Bohr
+   3 H      0.036116858608   0.963365533765  -0.577660391801 AA    0.068250971248   1.820497016662  -1.091619933513 Bohr
+   4 H     -0.047305536888  -0.934543966101  -0.594657538297 AA   -0.089394508894  -1.766032147296  -1.123739885289 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 603 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 603 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199633b0> for omega=0.3
+init E= -114.460233979729
+  HOMO = -0.401386268493045  LUMO = 0.000581385964999015  gap/eV = 10.93810
+cycle= 1 E= -114.501698050854  delta_E= -0.0415  |g|= 0.0409  |ddm|= 0.173
+  HOMO = -0.378858661056938  LUMO = 0.0227687261860046  gap/eV = 10.92884
+cycle= 2 E= -114.50200449767  delta_E= -0.000306  |g|= 0.0249  |ddm|= 0.0405
+  HOMO = -0.381092619001542  LUMO = 0.0182801795853322  gap/eV = 10.86749
+tot grids = 5864
+cycle= 3 E= -114.502069825774  delta_E= -6.53e-05  |g|= 0.00927  |ddm|= 0.0175
+  HOMO = -0.382789092415834  LUMO = 0.0177516302471012  gap/eV = 10.89927
+cycle= 4 E= -114.50208431323  delta_E= -1.45e-05  |g|= 0.003  |ddm|= 0.00819
+  HOMO = -0.382367415077823  LUMO = 0.0179742115100012  gap/eV = 10.89385
+cycle= 5 E= -114.502086271673  delta_E= -1.96e-06  |g|= 0.000426  |ddm|= 0.00556
+  HOMO = -0.382455246231153  LUMO = 0.0178839599638287  gap/eV = 10.89378
+cycle= 6 E= -114.502086383192  delta_E= -1.12e-07  |g|= 9.04e-05  |ddm|= 0.00186
+  HOMO = -0.382432086979733  LUMO = 0.0179054569019037  gap/eV = 10.89374
+cycle= 7 E= -114.502086388472  delta_E= -5.28e-09  |g|= 2.63e-05  |ddm|= 0.000399
+converged SCF energy = -114.502086388472
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246637 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.502106569816  |g|= 0.00044  (2 |g|^2/gap= 9.67e-07)
+  HOMO = -0.382436873695799  LUMO = 0.0179009927368341  gap/eV = 10.89375
+  HOMO = -0.382437030662881  LUMO = 0.0179224087257985  gap/eV = 10.89434
+  HOMO = -0.382426993060186  LUMO = 0.0179177463104949  gap/eV = 10.89394
+  HOMO = -0.382432859980277  LUMO = 0.0179133734528527  gap/eV = 10.89398
+  HOMO = -0.382432081221388  LUMO = 0.0179138996568149  gap/eV = 10.89397
+reference 2  E= -114.502106597532  E - predicted= -2.38e-10  |g|= 1.03e-06  (2 |g|^2/gap= 5.25e-12, 6 cheap builds)
+  HOMO = -0.382431983801329  LUMO = 0.0179138717404754  gap/eV = 10.89397
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -114.502106597532
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 844 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b7a70> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.60682335 6.92620105 8.1102014  8.11703456 8.40827879]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.60662302 6.92734228 8.111274   8.11655748 8.40793396]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1008 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0014380084     0.0057475651     0.0173257566
+1 O    -0.0008123107     0.0000109412    -0.0152545822
+2 H    -0.0002540261    -0.0013664340     0.0004926176
+3 H    -0.0003716715    -0.0043920724    -0.0025637920
+----------------------------------------------
+cycle 2: E = -114.369565645  dE = -0.0051761  norm(grad) = 0.0244299
+
+Geometry optimization cycle 3
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.012893   0.011145  -0.044952   -0.007588 -0.004834 -0.004566
+   O   0.050535  -0.001306   1.231604    0.002468  0.000994  0.006224
+   H   0.038821   0.963845  -0.578778    0.002704  0.000479 -0.001117
+   H  -0.044890  -0.931183  -0.595198    0.002416  0.003361 -0.000540
+New geometry
+   1 C     -0.012893018057   0.011145060429  -0.044951933426 AA   -0.024364273047   0.021061111852  -0.084946842945 Bohr
+   2 O      0.050535027912  -0.001305846184   1.231603750041 AA    0.095497362451  -0.002467691649   2.327393781565 Bohr
+   3 H      0.038820815590   0.963844882274  -0.578777758173 AA    0.073360709397   1.821402854062  -1.093731449936 Bohr
+   4 H     -0.044889547554  -0.931183357181  -0.595197752254 AA   -0.084828950732  -1.759681516826  -1.124760741716 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 756 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 756 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419a17fe0> for omega=0.3
+init E= -114.493545073193
+  HOMO = -0.385775013612761  LUMO = 0.0135215387198286  gap/eV = 10.86541
+cycle= 1 E= -114.499977102278  delta_E= -0.00643  |g|= 0.0101  |ddm|= 0.0363
+  HOMO = -0.381311144706824  LUMO = 0.016102167684199  gap/eV = 10.81417
+tot grids = 5864
+cycle= 2 E= -114.49994764444  delta_E= 2.95e-05  |g|= 0.00858  |ddm|= 0.01
+  HOMO = -0.383275628194657  LUMO = 0.0152043343937756  gap/eV = 10.84319
+cycle= 3 E= -114.499958942  delta_E= -1.13e-05  |g|= 0.0031  |ddm|= 0.00911
+  HOMO = -0.383055962490012  LUMO = 0.0151420084911216  gap/eV = 10.83552
+cycle= 4 E= -114.499960667155  delta_E= -1.73e-06  |g|= 0.000679  |ddm|= 0.00466
+  HOMO = -0.38304533553222  LUMO = 0.0152422926288587  gap/eV = 10.83796
+cycle= 5 E= -114.499960840468  delta_E= -1.73e-07  |g|= 0.000187  |ddm|= 0.0038
+  HOMO = -0.383065281785875  LUMO = 0.0152111086515312  gap/eV = 10.83765
+cycle= 6 E= -114.499960857137  delta_E= -1.67e-08  |g|= 3.72e-05  |ddm|= 0.00071
+converged SCF energy = -114.499960857137
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246624 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.499980370664  |g|= 0.00044  (2 |g|^2/gap= 9.71e-07)
+  HOMO = -0.383070775154032  LUMO = 0.0152112646244156  gap/eV = 10.83781
+  HOMO = -0.383070868755873  LUMO = 0.0152305682064018  gap/eV = 10.83833
+  HOMO = -0.383062345890142  LUMO = 0.0152260058224272  gap/eV = 10.83798
+  HOMO = -0.383068215325345  LUMO = 0.0152219481127389  gap/eV = 10.83803
+  HOMO = -0.383067475510178  LUMO = 0.0152226313697028  gap/eV = 10.83803
+reference 2  E= -114.499980397954  E - predicted= 5.67e-12  |g|= 1.2e-06  (2 |g|^2/gap= 7.2e-12, 6 cheap builds)
+  HOMO = -0.383067473338155  LUMO = 0.0152226070124222  gap/eV = 10.83803
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 6 cycles
+converged SCF energy = -114.499980397954
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 996 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b4fe0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.54192186 6.94454326 8.12299676 8.12635628 8.27176931]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.541716   6.94569022 8.12201126 8.12796285 8.27142034]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1165 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0008976856    -0.0009991752     0.0045613021
+1 O    -0.0003982042     0.0001181602    -0.0032983060
+2 H    -0.0002308519     0.0007134066    -0.0008197520
+3 H    -0.0002686295     0.0001676084    -0.0004432441
+----------------------------------------------
+cycle 3: E = -114.369824735  dE = -0.00025909  norm(grad) = 0.00593228
+
+Geometry optimization cycle 4
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.024836   0.010073  -0.047832   -0.011943 -0.001073 -0.002880
+   O   0.054268   0.000958   1.231635    0.003733  0.002263  0.000031
+   H   0.043332   0.964191  -0.575439    0.004512  0.000346  0.003339
+   H  -0.041190  -0.932720  -0.595688    0.003699 -0.001537 -0.000490
+New geometry
+   1 C     -0.024836456883   0.010072521559  -0.047832202211 AA   -0.046934101413   0.019034307129  -0.090389762114 Bohr
+   2 O      0.054267602251   0.000957589777   1.231635181201 AA    0.102550905692   0.001809582419   2.327453177849 Bohr
+   3 H      0.043332483808   0.964190793219  -0.575438670361 AA    0.081886526695   1.822056531012  -1.087421488467 Bohr
+   4 H     -0.041190351287  -0.932720165210  -0.595688002465 AA   -0.077838482908  -1.762585663106  -1.125687180348 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 977 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 977 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b5f10> for omega=0.3
+init E= -114.496230120407
+  HOMO = -0.384356443329015  LUMO = 0.0132198355958444  gap/eV = 10.81860
+tot grids = 5864
+cycle= 1 E= -114.498877084082  delta_E= -0.00265  |g|= 0.00536  |ddm|= 0.0242
+  HOMO = -0.382361306949687  LUMO = 0.0145133030298865  gap/eV = 10.79951
+cycle= 2 E= -114.498886542908  delta_E= -9.46e-06  |g|= 0.00399  |ddm|= 0.011
+  HOMO = -0.383308857416242  LUMO = 0.0140757505051887  gap/eV = 10.81339
+cycle= 3 E= -114.498889052972  delta_E= -2.51e-06  |g|= 0.00184  |ddm|= 0.00294
+  HOMO = -0.383137594540148  LUMO = 0.014059304204924  gap/eV = 10.80828
+cycle= 4 E= -114.498889841821  delta_E= -7.89e-07  |g|= 0.000623  |ddm|= 0.00137
+  HOMO = -0.383135327971694  LUMO = 0.014130527490515  gap/eV = 10.81015
+cycle= 5 E= -114.498889994951  delta_E= -1.53e-07  |g|= 0.000125  |ddm|= 0.000877
+  HOMO = -0.383151685758328  LUMO = 0.0141061171978158  gap/eV = 10.80994
+cycle= 6 E= -114.498890004477  delta_E= -9.53e-09  |g|= 4.06e-05  |ddm|= 0.000152
+converged SCF energy = -114.498890004477
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246619 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.498908383654  |g|= 0.000439  (2 |g|^2/gap= 9.72e-07)
+  HOMO = -0.38315727943127  LUMO = 0.0141075247351168  gap/eV = 10.81013
+  HOMO = -0.383155376827986  LUMO = 0.014126489990165  gap/eV = 10.81059
+  HOMO = -0.383148114274597  LUMO = 0.014121671890603  gap/eV = 10.81026
+  HOMO = -0.383153925410049  LUMO = 0.0141177750702717  gap/eV = 10.81031
+  HOMO = -0.383153108614835  LUMO = 0.0141184684088209  gap/eV = 10.81031
+reference 2  E= -114.498908410935  E - predicted= 4.82e-12  |g|= 1.41e-06  (2 |g|^2/gap= 9.95e-12, 6 cheap builds)
+  HOMO = -0.38315309412091  LUMO = 0.0141184332093012  gap/eV = 10.81031
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 6 cycles
+converged SCF energy = -114.498908410935
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1217 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b6930> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.51163429 6.94664145 8.12255378 8.12791176 8.21070284]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.51142478 6.94780736 8.12285426 8.12822509 8.21038987]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1326 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0010458726    -0.0014686489    -0.0000657764
+1 O    -0.0003013002     0.0004708165     0.0002141525
+2 H    -0.0003370758     0.0005336035    -0.0000375913
+3 H    -0.0004074966     0.0004642289    -0.0001107848
+----------------------------------------------
+cycle 4: E = -114.369865929  dE = -4.11946e-05  norm(grad) = 0.00209929
+
+Geometry optimization cycle 5
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.073638   0.009267  -0.054877   -0.048801 -0.000805 -0.007045
+   O   0.069266   0.005405   1.227357    0.014999  0.004447 -0.004279
+   H   0.061610   0.962778  -0.565674    0.018278 -0.001413  0.009765
+   H  -0.025665  -0.934949  -0.594130    0.015525 -0.002229  0.001558
+New geometry
+   1 C     -0.073637681904   0.009267174460  -0.054876735055 AA   -0.139155051247   0.017512421678  -0.103701999864 Bohr
+   2 O      0.069266305493   0.005404617209   1.227356609970 AA    0.130894347043   0.010213246333   2.319367850017 Bohr
+   3 H      0.061610057879   0.962778112284  -0.565673885512 AA    0.116426135910   1.819386950943  -1.068968719437 Bohr
+   4 H     -0.025665403585  -0.934949164605  -0.594129683390 AA   -0.048500583652  -1.766797861494  -1.122742384081 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1128 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1128 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419a16c90> for omega=0.3
+init E= -114.4831339048
+  HOMO = -0.388672963625766  LUMO = 0.00443776257517214  gap/eV = 10.69709
+cycle= 1 E= -114.494268015224  delta_E= -0.0111  |g|= 0.0201  |ddm|= 0.0743
+  HOMO = -0.380108254828361  LUMO = 0.011508801662039  gap/eV = 10.65644
+tot grids = 5864
+cycle= 2 E= -114.494381622704  delta_E= -0.000114  |g|= 0.0128  |ddm|= 0.0225
+  HOMO = -0.383648597799223  LUMO = 0.00943901322667529  gap/eV = 10.69646
+cycle= 3 E= -114.494410707094  delta_E= -2.91e-05  |g|= 0.00628  |ddm|= 0.0121
+  HOMO = -0.382873497104267  LUMO = 0.00947603483178128  gap/eV = 10.67637
+cycle= 4 E= -114.49442002806  delta_E= -9.32e-06  |g|= 0.00313  |ddm|= 0.00578
+  HOMO = -0.383010817316286  LUMO = 0.00970818096238801  gap/eV = 10.68643
+cycle= 5 E= -114.494423063961  delta_E= -3.04e-06  |g|= 0.000503  |ddm|= 0.00359
+  HOMO = -0.383053820397805  LUMO = 0.00962915180595658  gap/eV = 10.68545
+cycle= 6 E= -114.494423229488  delta_E= -1.66e-07  |g|= 0.000178  |ddm|= 0.000799
+  HOMO = -0.383051395414629  LUMO = 0.00964630536770628  gap/eV = 10.68585
+cycle= 7 E= -114.494423260394  delta_E= -3.09e-08  |g|= 2.98e-05  |ddm|= 0.000441
+converged SCF energy = -114.494423260394
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246604 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.494437593966  |g|= 0.000451  (2 |g|^2/gap= 1.03e-06)
+  HOMO = -0.383065586622443  LUMO = 0.00963937123052006  gap/eV = 10.68605
+  HOMO = -0.383061513684304  LUMO = 0.00966220871135803  gap/eV = 10.68656
+  HOMO = -0.383053545612803  LUMO = 0.00965650182294908  gap/eV = 10.68618
+  HOMO = -0.383059871662795  LUMO = 0.00965226075643599  gap/eV = 10.68624
+  HOMO = -0.383059220044561  LUMO = 0.00965274939582628  gap/eV = 10.68624
+reference 2  E= -114.4944376214  E - predicted= 4.16e-12  |g|= 1.27e-06  (2 |g|^2/gap= 8.27e-12, 6 cheap builds)
+  HOMO = -0.383059149666035  LUMO = 0.00965272522028826  gap/eV = 10.68623
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -114.4944376214
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1367 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419962240> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.38831266 6.94123586 7.98424453 8.12226104 8.13670493]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.38808385 6.94238503 7.9840052  8.12275701 8.13693703]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1470 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0006874384    -0.0020762539    -0.0113463809
+1 O     0.0006164612     0.0012512733     0.0075090444
+2 H    -0.0005475294    -0.0003322176     0.0025309075
+3 H    -0.0007563703     0.0011571982     0.0013064290
+----------------------------------------------
+cycle 5: E = -114.369927835  dE = -6.19061e-05  norm(grad) = 0.0142228
+
+Geometry optimization cycle 6
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.069391   0.013739  -0.051112    0.004247  0.004472  0.003765
+   O   0.067798  -0.001537   1.229596   -0.001469 -0.006942  0.002240
+   H   0.059849   0.962021  -0.574069   -0.001761 -0.000757 -0.008395
+   H  -0.026682  -0.931722  -0.591739   -0.001017  0.003227  0.002391
+New geometry
+   1 C     -0.069390963039   0.013739029727  -0.051111964122 AA   -0.131129915664   0.025963003401  -0.096587613879 Bohr
+   2 O      0.067797530423  -0.001537398137   1.229596490562 AA    0.128118764422  -0.002905261423   2.323600610888 Bohr
+   3 H      0.059849150773   0.962021229821  -0.574069354260 AA    0.113098503749   1.817956650379  -1.084833856057 Bohr
+   4 H     -0.026682440272  -0.931722122053  -0.591738866123 AA   -0.050422504448  -1.760699634878  -1.118224394233 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1193 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1193 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b6d80> for omega=0.3
+init E= -114.496470315905
+  HOMO = -0.382648420978974  LUMO = 0.0106702103574001  gap/eV = 10.70275
+tot grids = 5864
+cycle= 1 E= -114.495287055982  delta_E= 0.00118  |g|= 0.00365  |ddm|= 0.0204
+  HOMO = -0.383702482265807  LUMO = 0.0100165531408116  gap/eV = 10.71364
+cycle= 2 E= -114.495290735298  delta_E= -3.68e-06  |g|= 0.00285  |ddm|= 0.0118
+  HOMO = -0.383044022466574  LUMO = 0.0102869590736248  gap/eV = 10.70308
+cycle= 3 E= -114.495291931075  delta_E= -1.2e-06  |g|= 0.0013  |ddm|= 0.00195
+  HOMO = -0.383149622093526  LUMO = 0.0103058317006557  gap/eV = 10.70647
+cycle= 4 E= -114.495292301309  delta_E= -3.7e-07  |g|= 0.000364  |ddm|= 0.00131
+  HOMO = -0.383161041078441  LUMO = 0.0102536517866163  gap/eV = 10.70536
+cycle= 5 E= -114.495292344966  delta_E= -4.37e-08  |g|= 7.08e-05  |ddm|= 0.000456
+converged SCF energy = -114.495292344966
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246608 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.495306629064  |g|= 0.000431  (2 |g|^2/gap= 9.43e-07)
+  HOMO = -0.383156391651582  LUMO = 0.0102700749659199  gap/eV = 10.70568
+  HOMO = -0.383153586953568  LUMO = 0.0102803453515428  gap/eV = 10.70588
+  HOMO = -0.383149521741281  LUMO = 0.0102767314353649  gap/eV = 10.70567
+  HOMO = -0.383154053083384  LUMO = 0.0102737939351911  gap/eV = 10.70572
+  HOMO = -0.383152281035503  LUMO = 0.0102748917024087  gap/eV = 10.70570
+reference 2  E= -114.495306656355  E - predicted= 8.67e-13  |g|= 3.01e-06  (2 |g|^2/gap= 4.62e-11, 6 cheap builds)
+  HOMO = -0.383152224983832  LUMO = 0.0102747132695882  gap/eV = 10.70569
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 5 cycles
+converged SCF energy = -114.495306656355
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1365 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725414874bc0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.41011059 6.94446415 8.02779764 8.1301034  8.13623079]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.40988782 6.94559089 8.02763723 8.12918808 8.13774621]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1507 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0010462308    -0.0004921643    -0.0082287374
+1 O     0.0002591189     0.0001113328     0.0062059524
+2 H    -0.0006511964    -0.0004019744     0.0010231494
+3 H    -0.0006541533     0.0007828058     0.0009996356
+----------------------------------------------
+cycle 6: E = -114.369995589  dE = -6.77537e-05  norm(grad) = 0.0105506
+
+Geometry optimization cycle 7
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.110489   0.018345  -0.047754   -0.041098  0.004606  0.003358
+   O   0.080131  -0.004409   1.223044    0.012334 -0.002871 -0.006553
+   H   0.074979   0.956341  -0.574077    0.015130 -0.005681 -0.000008
+   H  -0.013047  -0.927776  -0.588536    0.013635  0.003946  0.003203
+New geometry
+   1 C     -0.110489065641   0.018344593252  -0.047754212769 AA   -0.208794073821   0.034666257112  -0.090242383427 Bohr
+   2 O      0.080131079104  -0.004408673318   1.223043955688 AA    0.151425793572  -0.008331185143   2.311218114555 Bohr
+   3 H      0.074978675373   0.956340600108  -0.574077413985 AA    0.141689161637   1.807221816007  -1.084849086731 Bohr
+   4 H     -0.013047410946  -0.927775780654  -0.588536022815 AA   -0.024656033323  -1.753242130440  -1.112171897561 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1247 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1247 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725414877590> for omega=0.3
+init E= -114.486357297118
+  HOMO = -0.385640286673212  LUMO = 0.00283299022035877  gap/eV = 10.57090
+cycle= 1 E= -114.49198117487  delta_E= -0.00562  |g|= 0.0148  |ddm|= 0.0705
+  HOMO = -0.382165105261901  LUMO = 0.00774274334875358  gap/eV = 10.60993
+tot grids = 5864
+cycle= 2 E= -114.492044773467  delta_E= -6.36e-05  |g|= 0.00809  |ddm|= 0.0191
+  HOMO = -0.382004029653046  LUMO = 0.00682725610747426  gap/eV = 10.58064
+cycle= 3 E= -114.492059073865  delta_E= -1.43e-05  |g|= 0.00573  |ddm|= 0.01
+  HOMO = -0.382891888699319  LUMO = 0.00665109295704625  gap/eV = 10.60000
+cycle= 4 E= -114.492066691471  delta_E= -7.62e-06  |g|= 0.00205  |ddm|= 0.00552
+  HOMO = -0.382499490183331  LUMO = 0.00691414483865316  gap/eV = 10.59648
+cycle= 5 E= -114.492068301723  delta_E= -1.61e-06  |g|= 0.000451  |ddm|= 0.00225
+  HOMO = -0.382595143415365  LUMO = 0.00683357858807199  gap/eV = 10.59690
+cycle= 6 E= -114.492068423374  delta_E= -1.22e-07  |g|= 0.000155  |ddm|= 0.000864
+  HOMO = -0.382588015631619  LUMO = 0.00685145064331039  gap/eV = 10.59719
+cycle= 7 E= -114.492068449357  delta_E= -2.6e-08  |g|= 2.96e-05  |ddm|= 0.000458
+converged SCF energy = -114.492068449357
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246616 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.492081916866  |g|= 0.000447  (2 |g|^2/gap= 1.03e-06)
+  HOMO = -0.3825988646627  LUMO = 0.0068462430534808  gap/eV = 10.59734
+  HOMO = -0.382599817588829  LUMO = 0.00686699092157639  gap/eV = 10.59793
+  HOMO = -0.382589308512507  LUMO = 0.00686243034826717  gap/eV = 10.59752
+  HOMO = -0.382595415035055  LUMO = 0.00685798799170811  gap/eV = 10.59757
+  HOMO = -0.382594672638241  LUMO = 0.00685860645221936  gap/eV = 10.59756
+reference 2  E= -114.492081944304  E - predicted= 3.01e-12  |g|= 3.49e-06  (2 |g|^2/gap= 6.25e-11, 6 cheap builds)
+  HOMO = -0.382594638252368  LUMO = 0.00685854788114781  gap/eV = 10.59756
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -114.492081944304
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1486 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725414875c70> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.31792726 6.92435786 7.9246545  8.12375932 8.13041732]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.31768762 6.92538452 7.92442828 8.12306289 8.13194082]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1642 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0000230750     0.0016755074    -0.0063790628
+1 O     0.0006146510    -0.0002974559     0.0039867737
+2 H    -0.0004565608    -0.0009100357     0.0014377407
+3 H    -0.0001811653    -0.0004680158     0.0009545483
+----------------------------------------------
+cycle 7: E = -114.370159172  dE = -0.000163583  norm(grad) = 0.00800798
+
+Geometry optimization cycle 8
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.124239   0.018482  -0.040436   -0.013750  0.000137  0.007318
+   O   0.084301  -0.003653   1.219841    0.004170  0.000756 -0.003203
+   H   0.079922   0.951380  -0.575613    0.004943 -0.004960 -0.001536
+   H  -0.008410  -0.923708  -0.591115    0.004637  0.004068 -0.002579
+New geometry
+   1 C     -0.124238974761   0.018481770703  -0.040436229702 AA   -0.234777636295   0.034925484927  -0.076413399646 Bohr
+   2 O      0.084300586765  -0.003653140872   1.219840912069 AA    0.159305021126  -0.006903435743   2.305165239351 Bohr
+   3 H      0.079921735513   0.951380337704  -0.575613062792 AA    0.151030191519   1.797848278557  -1.087751042400 Bohr
+   4 H     -0.008410069627  -0.923708228120  -0.591115313359 AA   -0.015892728283  -1.745555570153  -1.117046050286 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1454 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1454 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254148775f0> for omega=0.3
+init E= -114.493551723381
+  HOMO = -0.381533050116669  LUMO = 0.00615199434573199  gap/eV = 10.54945
+cycle= 1 E= -114.491921717108  delta_E= 0.00163  |g|= 0.00841  |ddm|= 0.0309
+  HOMO = -0.383309375840064  LUMO = 0.00632219014111257  gap/eV = 10.60241
+tot grids = 5864
+cycle= 2 E= -114.491884442594  delta_E= 3.73e-05  |g|= 0.00934  |ddm|= 0.0103
+  HOMO = -0.381910451246096  LUMO = 0.00666833839964553  gap/eV = 10.57377
+cycle= 3 E= -114.491899145073  delta_E= -1.47e-05  |g|= 0.0022  |ddm|= 0.0068
+  HOMO = -0.382038011911675  LUMO = 0.00667413449277987  gap/eV = 10.57740
+cycle= 4 E= -114.491900571131  delta_E= -1.43e-06  |g|= 0.000552  |ddm|= 0.00677
+  HOMO = -0.382078062597326  LUMO = 0.00659401811870097  gap/eV = 10.57631
+cycle= 5 E= -114.491900817825  delta_E= -2.47e-07  |g|= 0.0002  |ddm|= 0.00221
+  HOMO = -0.382052833756109  LUMO = 0.00663295575712297  gap/eV = 10.57668
+cycle= 6 E= -114.491900836881  delta_E= -1.91e-08  |g|= 6.32e-05  |ddm|= 0.000484
+converged SCF energy = -114.491900836881
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246628 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.491914793943  |g|= 0.000448  (2 |g|^2/gap= 1.03e-06)
+  HOMO = -0.382071791573921  LUMO = 0.00662150109068804  gap/eV = 10.57688
+  HOMO = -0.382065490491939  LUMO = 0.00664661287149926  gap/eV = 10.57740
+  HOMO = -0.38205864738692  LUMO = 0.00664011654986041  gap/eV = 10.57703
+  HOMO = -0.382065459656008  LUMO = 0.00663570887132181  gap/eV = 10.57710
+  HOMO = -0.38206460495347  LUMO = 0.00663650857810794  gap/eV = 10.57710
+reference 2  E= -114.491914823429  E - predicted= 2.54e-12  |g|= 2.44e-06  (2 |g|^2/gap= 3.07e-11, 6 cheap builds)
+  HOMO = -0.382064625079941  LUMO = 0.00663648274607809  gap/eV = 10.57710
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 6 cycles
+converged SCF energy = -114.491914823429
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1693 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419a161e0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.3121467  6.90744559 7.9626725  8.11368226 8.12937849]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.31190407 6.90840737 7.96254354 8.11275653 8.13104718]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1803 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0002395854     0.0014566127     0.0019859067
+1 O    -0.0002996261    -0.0000572758    -0.0025455471
+2 H    -0.0000789918    -0.0002739858     0.0006217362
+3 H     0.0001390325    -0.0011253510    -0.0000620958
+----------------------------------------------
+cycle 8: E = -114.370204593  dE = -4.54209e-05  norm(grad) = 0.00380175
+
+Geometry optimization cycle 9
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.120075   0.018090  -0.040358    0.004164 -0.000392  0.000079
+   O   0.083078  -0.004474   1.222597   -0.001222 -0.000821  0.002756
+   H   0.078293   0.951298  -0.577905   -0.001628 -0.000083 -0.002292
+   H  -0.009723  -0.922413  -0.591658   -0.001313  0.001295 -0.000543
+New geometry
+   1 C     -0.120074949533   0.018090143534  -0.040357562991 AA   -0.226908769039   0.034185416834  -0.076264741108 Bohr
+   2 O      0.083078119987  -0.004474276436   1.222597238677 AA    0.156994893719  -0.008455157069   2.310373941749 Bohr
+   3 H      0.078293445087   0.951297696907  -0.577904990153 AA    0.147953168563   1.797692110084  -1.092082157409 Bohr
+   4 H     -0.009723337651  -0.922412824592  -0.591658379379 AA   -0.018374445176  -1.743107612266  -1.118072296330 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1615 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1615 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254148b7c80> for omega=0.3
+init E= -114.491733913636
+  HOMO = -0.38245783089474  LUMO = 0.00686169935631753  gap/eV = 10.59392
+tot grids = 5864
+cycle= 1 E= -114.492109688713  delta_E= -0.000376  |g|= 0.00221  |ddm|= 0.0207
+  HOMO = -0.38212810633857  LUMO = 0.00672201531070371  gap/eV = 10.58115
+cycle= 2 E= -114.492111230939  delta_E= -1.54e-06  |g|= 0.00165  |ddm|= 0.0119
+  HOMO = -0.382414062565569  LUMO = 0.00666751708078905  gap/eV = 10.58745
+cycle= 3 E= -114.4921116709  delta_E= -4.4e-07  |g|= 0.000921  |ddm|= 0.00157
+  HOMO = -0.382303453680844  LUMO = 0.00669290755263319  gap/eV = 10.58513
+cycle= 4 E= -114.492111858672  delta_E= -1.88e-07  |g|= 0.000144  |ddm|= 0.00101
+  HOMO = -0.382291455381679  LUMO = 0.0067034150469425  gap/eV = 10.58509
+cycle= 5 E= -114.492111880719  delta_E= -2.2e-08  |g|= 4.59e-05  |ddm|= 0.000526
+converged SCF energy = -114.492111880719
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246625 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.492125622594  |g|= 0.00045  (2 |g|^2/gap= 1.04e-06)
+  HOMO = -0.382300906466284  LUMO = 0.00669508514346617  gap/eV = 10.58512
+  HOMO = -0.382304487706833  LUMO = 0.0067167833260271  gap/eV = 10.58581
+  HOMO = -0.382291463739097  LUMO = 0.00671247900838878  gap/eV = 10.58534
+  HOMO = -0.382297544986596  LUMO = 0.00670763725427292  gap/eV = 10.58537
+  HOMO = -0.382296579440588  LUMO = 0.00670823037593138  gap/eV = 10.58536
+reference 2  E= -114.492125650564  E - predicted= 3.42e-12  |g|= 1.62e-06  (2 |g|^2/gap= 1.35e-11, 6 cheap builds)
+  HOMO = -0.382296420387274  LUMO = 0.00670818113970029  gap/eV = 10.58535
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 5 cycles
+converged SCF energy = -114.492125650564
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1854 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b5b80> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.31763942 6.91479848 7.96313553 8.11546696 8.13506295]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.31739948 6.91576149 7.96298919 8.11453893 8.1367274 ]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1957 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C     0.0002477747     0.0005152307     0.0004265795
+1 O    -0.0001282229    -0.0001997069    -0.0005456129
+2 H    -0.0001052640    -0.0000803527     0.0000111897
+3 H    -0.0000142878    -0.0002351712     0.0001078437
+----------------------------------------------
+cycle 9: E = -114.370213467  dE = -8.87457e-06  norm(grad) = 0.00097347
+
+Geometry optimization cycle 10
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.125599   0.016818  -0.040715   -0.005524 -0.001272 -0.000357
+   O   0.084836  -0.002769   1.222417    0.001757  0.001705 -0.000180
+   H   0.080303   0.949965  -0.576395    0.002009 -0.001333  0.001510
+   H  -0.007966  -0.921512  -0.592631    0.001757  0.000900 -0.000972
+New geometry
+   1 C     -0.125599138134   0.016817803718  -0.040714649731 AA   -0.237347972554   0.031781043043  -0.076939537250 Bohr
+   2 O      0.084835531214  -0.002769497679   1.222417043039 AA    0.160315919626  -0.005233592116   2.310033421345 Bohr
+   3 H      0.080302831684   0.949964927254  -0.576395439448 AA    0.151750358910   1.795173540453  -1.089229520005 Bohr
+   4 H     -0.007965946872  -0.921512493874  -0.592630647780 AA   -0.015053457910  -1.741406233787  -1.119909617329 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1693 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1693 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x72541a0c3e60> for omega=0.3
+init E= -114.489751775628
+  HOMO = -0.382963769610896  LUMO = 0.00506032352608798  gap/eV = 10.55867
+tot grids = 5864
+cycle= 1 E= -114.491175677567  delta_E= -0.00142  |g|= 0.00252  |ddm|= 0.016
+  HOMO = -0.38207706632268  LUMO = 0.00593069571699445  gap/eV = 10.55823
+cycle= 2 E= -114.491178146239  delta_E= -2.47e-06  |g|= 0.00108  |ddm|= 0.0114
+  HOMO = -0.382314452757068  LUMO = 0.0056843118826464  gap/eV = 10.55798
+cycle= 3 E= -114.491178482242  delta_E= -3.36e-07  |g|= 0.000356  |ddm|= 0.00148
+  HOMO = -0.38229937165147  LUMO = 0.00574328385329537  gap/eV = 10.55918
+cycle= 4 E= -114.491178555387  delta_E= -7.31e-08  |g|= 0.000169  |ddm|= 0.000834
+converged SCF energy = -114.491178555387
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246624 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.491192638694  |g|= 0.000508  (2 |g|^2/gap= 1.33e-06)
+  HOMO = -0.382281016578478  LUMO = 0.00572987514966528  gap/eV = 10.55831
+  HOMO = -0.382344216762878  LUMO = 0.00574835880915359  gap/eV = 10.56054
+  HOMO = -0.382293849537195  LUMO = 0.00574972225560799  gap/eV = 10.55920
+  HOMO = -0.382301245298265  LUMO = 0.00574313090617196  gap/eV = 10.55923
+  HOMO = -0.382300870518559  LUMO = 0.00574412565688931  gap/eV = 10.55924
+reference 2  E= -114.491192680421  E - predicted= 2.77e-12  |g|= 1.95e-06  (2 |g|^2/gap= 1.96e-11, 6 cheap builds)
+  HOMO = -0.382300944715166  LUMO = 0.0057441300471659  gap/eV = 10.55924
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 4 cycles
+converged SCF energy = -114.491192680421
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1865 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b44a0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.29227509 6.91421449 7.92680531 8.11546507 8.1340976 ]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.2920316  6.91516647 7.92661133 8.11450525 8.13587154]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 1982 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C    -0.0003853468    -0.0003174994    -0.0012482722
+1 O     0.0002476835     0.0000531430     0.0008252600
+2 H     0.0000938808    -0.0000106614     0.0001788766
+3 H     0.0000437825     0.0002750179     0.0002441355
+----------------------------------------------
+cycle 10: E = -114.370212749  dE = 7.17928e-07  norm(grad) = 0.00165251
+
+Geometry optimization cycle 11
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.122649   0.017199  -0.040035    0.002951  0.000381  0.000680
+   O   0.083934  -0.003270   1.222845   -0.000902 -0.000500  0.000428
+   H   0.079202   0.950302  -0.577331   -0.001101  0.000337 -0.000936
+   H  -0.008914  -0.921730  -0.592803   -0.000948 -0.000218 -0.000172
+New geometry
+   1 C     -0.122648520764   0.017198524354  -0.040034583800 AA   -0.231772113827   0.032500500776  -0.075654398893 Bohr
+   2 O      0.083933975121  -0.003269704842   1.222844915827 AA    0.158612225524  -0.006178846660   2.310841983729 Bohr
+   3 H      0.079201792680   0.950302398134  -0.577331078184 AA    0.149669696739   1.795811267991  -1.090997620968 Bohr
+   4 H     -0.008913969145  -0.921730478229  -0.592802947763 AA   -0.016844960366  -1.741818164517  -1.120235217107 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1727 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1727 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199b5cd0> for omega=0.3
+init E= -114.492528093566
+  HOMO = -0.381996640661793  LUMO = 0.00662226505065533  gap/eV = 10.57486
+tot grids = 5864
+cycle= 1 E= -114.491717224402  delta_E= 0.000811  |g|= 0.00159  |ddm|= 0.0176
+  HOMO = -0.382484486810043  LUMO = 0.00612976850757008  gap/eV = 10.57473
+cycle= 2 E= -114.491718053286  delta_E= -8.29e-07  |g|= 0.000684  |ddm|= 0.0107
+  HOMO = -0.382270551006624  LUMO = 0.00629951457678501  gap/eV = 10.57353
+cycle= 3 E= -114.491718167661  delta_E= -1.14e-07  |g|= 0.000247  |ddm|= 0.00139
+  HOMO = -0.382325352988595  LUMO = 0.00626038572081811  gap/eV = 10.57396
+cycle= 4 E= -114.491718188721  delta_E= -2.11e-08  |g|= 0.000176  |ddm|= 0.000663
+converged SCF energy = -114.491718188721
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246625 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.491732100729  |g|= 0.000495  (2 |g|^2/gap= 1.26e-06)
+  HOMO = -0.382281411649437  LUMO = 0.00626891609305957  gap/eV = 10.57299
+  HOMO = -0.382355472988543  LUMO = 0.00627359302362862  gap/eV = 10.57514
+  HOMO = -0.382302186942233  LUMO = 0.00627792247017211  gap/eV = 10.57380
+  HOMO = -0.382306427716546  LUMO = 0.00627306432467378  gap/eV = 10.57379
+  HOMO = -0.382305079890862  LUMO = 0.00627391902821728  gap/eV = 10.57377
+reference 2  E= -114.491732136396  E - predicted= 2.1e-12  |g|= 2.01e-06  (2 |g|^2/gap= 2.08e-11, 6 cheap builds)
+  HOMO = -0.382304859539268  LUMO = 0.00627385277044112  gap/eV = 10.57377
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 4 cycles
+converged SCF energy = -114.491732136396
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1855 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x725419962de0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.30688673 6.91470994 7.94930895 8.11509859 8.13541151]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.30664545 6.91566431 7.94914189 8.11413766 8.13713963]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 2017 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C    -0.0000240892     0.0000080785    -0.0000526765
+1 O     0.0000116921    -0.0000187119     0.0000372974
+2 H     0.0000052366     0.0000030222    -0.0000072572
+3 H     0.0000071604     0.0000076112     0.0000226363
+----------------------------------------------
+cycle 11: E = -114.370215157  dE = -2.40715e-06  norm(grad) = 7.75185e-05
+
+Geometry optimization cycle 12
+Cartesian coordinates (Angstrom)
+ Atom        New coordinates             dX        dY        dZ
+   C  -0.122406   0.017119  -0.040019    0.000243 -0.000080  0.000016
+   O   0.083876  -0.003141   1.222880   -0.000058  0.000129  0.000035
+   H   0.079104   0.950313  -0.577273   -0.000098  0.000010  0.000058
+   H  -0.009002  -0.921790  -0.592912   -0.000088 -0.000059 -0.000109
+New geometry
+   1 C     -0.122405820405   0.017118608691  -0.040018993324 AA   -0.231313476619   0.032349482060  -0.075624937164 Bohr
+   2 O      0.083876438603  -0.003141025193   1.222880059614 AA    0.158503497264  -0.005935677366   2.310908395862 Bohr
+   3 H      0.079104264649   0.950312797524  -0.577273029964 AA    0.149485395471   1.795830919989  -1.090887925729 Bohr
+   4 H     -0.009001604953  -0.921789641605  -0.592911730244 AA   -0.017010568043  -1.741929967095  -1.120440786202 Bohr
+
+
+******** <class 'pyscf.scf.hf.RKS_Scanner'> ********
+method = RKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-09
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+two_level = True
+chkfile to save SCF result = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 1764 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (99, 590)
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 3
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+User specified grid scheme (50, 194)
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+Set gradient conv threshold to 3.16228e-05
+
+
+******** <class 'pyscf.sgx.sgx.SGXRKS_Scanner'> ********
+method = SGXRKS_Scanner
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-07
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+semi_direct = True
+max_memory 8000 MB (current use 1764 MB)
+XC library pyscf.dft.libxc version 7.1.2
+    S. Lehtola, C. Steigemann, M. J. T. Oliveira, and M. A. L. Marques,  SoftwareX 7, 1–5 (2018)
+XC functionals = wb97m-v
+    N. Mardirossian and M. Head-Gordon,  J. Chem. Phys. 144, 214110 (2016)
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+** Following is NLC and NLC Grids **
+NLC functional = wb97m-v
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 0
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+small_rho_cutoff = 0
+** Secondary NLC grids for response functions **
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x72541c908360>
+grids dens level: 1
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x72541c908860>
+tot grids = 3080
+Set gradient conv threshold to 0.000316228
+tot grids = 15304
+tot grids = 3416
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x72541a403d40> for omega=0.3
+init E= -114.491852580397
+  HOMO = -0.382305966158594  LUMO = 0.00634477817203916  gap/eV = 10.57573
+tot grids = 5864
+cycle= 1 E= -114.491755389794  delta_E= 9.72e-05  |g|= 0.000838  |ddm|= 0.0158
+  HOMO = -0.382321907108444  LUMO = 0.0062796454747982  gap/eV = 10.57439
+cycle= 2 E= -114.491755508487  delta_E= -1.19e-07  |g|= 0.000169  |ddm|= 0.0107
+  HOMO = -0.382319311141764  LUMO = 0.00630714438445423  gap/eV = 10.57506
+cycle= 3 E= -114.491755507269  delta_E= 1.22e-09  |g|= 0.000212  |ddm|= 0.00164
+converged SCF energy = -114.491755507269
+tot grids = 128904
+tot grids = 26288
+semi-direct: up to 89 MB for the ERIs of 246625 shell quartets (all of those that pass the Schwarz test)
+reference 1  E= -114.491769411729  |g|= 0.000528  (2 |g|^2/gap= 1.43e-06)
+  HOMO = -0.382279361755714  LUMO = 0.00630034675562641  gap/eV = 10.57379
+  HOMO = -0.382366496310876  LUMO = 0.0063121918926683  gap/eV = 10.57649
+  HOMO = -0.382301866648284  LUMO = 0.00631648057586887  gap/eV = 10.57484
+  HOMO = -0.382307478454091  LUMO = 0.00631074082707173  gap/eV = 10.57484
+reference 2  E= -114.491769450248  E - predicted= 2.23e-12  |g|= 3.22e-06  (2 |g|^2/gap= 5.35e-11, 5 cheap builds)
+  HOMO = -0.382306691696137  LUMO = 0.00631136212982852  gap/eV = 10.57484
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 3 cycles
+converged SCF energy = -114.491769450248
+
+
+******** <class 'pyscf.tdscf.rhf.TDA_Scanner'> for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+nstates = 5 singlet
+deg_eia_thresh = 1.000e-03
+wfnsym = None
+conv_tol = 1e-05
+eigh lindep = 1e-12
+eigh level_shift = 0
+eigh max_cycle = 100
+two_level = True, two_level_conv_tol = 0.0001
+chkfile = /tmp/tmplyuvgkke
+max_memory 8000 MB (current use 2004 MB)
+
+
+ETB for C: l = 0, exps = 0.09695080274 * 2^n , n = 0..15
+ETB for C: l = 1, exps = 0.1396436269879928 * 2^n , n = 0..11
+ETB for C: l = 2, exps = 0.13282395419408172 * 2^n , n = 0..9
+ETB for C: l = 3, exps = 0.19131371984912965 * 2^n , n = 0..6
+ETB for C: l = 4, exps = 0.181970672848 * 2^n , n = 0..3
+ETB for O: l = 0, exps = 0.14057605254 * 2^n , n = 0..15
+ETB for O: l = 1, exps = 0.11987683701057777 * 2^n , n = 0..13
+ETB for O: l = 2, exps = 0.102225491412 * 2^n , n = 0..10
+ETB for O: l = 3, exps = 0.1733409715424882 * 2^n , n = 0..7
+ETB for O: l = 4, exps = 0.29392954732 * 2^n , n = 0..4
+ETB for H: l = 0, exps = 0.20614482 * 2^n , n = 0..8
+ETB for H: l = 1, exps = 0.1987125598126364 * 2^n , n = 0..5
+ETB for H: l = 2, exps = 0.191548259264 * 2^n , n = 0..3
+tot grids = 3080
+tot grids = 5864
+two-level TDDFT: the excitations of the cheap model SGXRKS_Scanner
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+tot grids = 15304
+
+WARN: NLC contribution in gen_response is NOT included
+
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7254199630e0> for omega=0.3
+two-level TDDFT: excitation energies of the cheap model (eV) [3.30790597 6.91479766 7.95069215 8.11511505 8.13549626]
+
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+
+
+WARN: NLC contribution in gen_response is NOT included
+
+Excitation energies (eV)
+[3.30766482 6.91575244 7.95052689 8.11415197 8.13722379]
+
+
+******** LR <class 'pyscf.tdscf.rhf.TDA_Scanner'> gradients for <class 'pyscf.scf.hf.RKS_Scanner'> ********
+cphf_conv_tol = 1e-08
+cphf_max_cycle = 50
+chkfile = /tmp/tmplyuvgkke
+State ID = 1
+max_memory 8000 MB (current use 2175 MB)
+
+
+grid_response = True
+tot grids = 15304
+--------- TDA_Scanner gradients for state 1 ----------
+         x                y                z
+0 C    -0.0000017166     0.0000002760    -0.0000034381
+1 O     0.0000004982    -0.0000004663     0.0000050063
+2 H     0.0000009022     0.0000031914    -0.0000006991
+3 H     0.0000003162    -0.0000030012    -0.0000008692
+----------------------------------------------
+cycle 12: E = -114.370215009  dE = 1.47592e-07  norm(grad) = 7.85636e-06
+
+** Singlet excitation energies and oscillator strengths **
+Excited State   1:      3.30766 eV    374.84 nm  f=0.0005
+       8 -> 9         0.69720
+Excited State   2:      6.91575 eV    179.28 nm  f=0.0053
+       8 -> 10       -0.67608
+       8 -> 14       -0.14749
+Excited State   3:      7.95053 eV    155.94 nm  f=0.0283
+       6 -> 9         0.61651
+       7 -> 9        -0.26634
+       8 -> 11       -0.17082
+Excited State   4:      8.11415 eV    152.80 nm  f=0.0580
+       8 -> 10        0.13367
+       8 -> 12        0.65906
+       8 -> 14       -0.18056
+Excited State   5:      8.13722 eV    152.37 nm  f=0.0722
+       6 -> 9        -0.20175
+       8 -> 11       -0.66721
+
+** Transition electric dipole moments (AU) **
+state          X           Y           Z        Dip. S.      Osc.
+  1        -0.0036     -0.0759     -0.0006      0.0058      0.0005
+  2         0.0083      0.1772      0.0015      0.0315      0.0053
+  3         0.0567     -0.0058      0.3767      0.1452      0.0283
+  4        -0.0254     -0.5396     -0.0045      0.2919      0.0580
+  5         0.0441     -0.0070      0.6003      0.3624      0.0722
+
+** Transition velocity dipole moments (imaginary part, AU) **
+state          X           Y           Z        Dip. S.      Osc.
+  1         0.0000      0.0008      0.0000      0.0000      0.0000
+  2         0.0017      0.0367      0.0003      0.0014      0.0036
+  3         0.0396     -0.0021      0.0261      0.0023      0.0051
+  4        -0.0078     -0.1648     -0.0014      0.0272      0.0608
+  5        -0.0025     -0.0011      0.1508      0.0227      0.0507
+
+** Transition magnetic dipole moments (imaginary part, AU) **
+state          X           Y           Z
+  1        -0.1347      0.0159     -1.1434
+  2        -0.6288      0.0289      0.0793
+  3         0.0613      1.3029      0.0109
+  4        -0.3899      0.0176      0.0810
+  5        -0.0225     -0.4795     -0.0040

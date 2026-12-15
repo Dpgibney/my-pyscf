@@ -1,0 +1,141 @@
+output file: wb97mv_tda.out
+WARN: HOMO -0.320830686423534 >= LUMO -0.320830686423534
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+geometric-optimize called with the following command line:
+wb97mv_tda_uks.py
+
+                                        ())))))))))))))))/                     
+                                    ())))))))))))))))))))))))),                
+                                *)))))))))))))))))))))))))))))))))             
+                        #,    ()))))))))/                .)))))))))),          
+                      #%%%%,  ())))))                        .))))))))*        
+                      *%%%%%%,  ))              ..              ,))))))).      
+                        *%%%%%%,         ***************/.        .)))))))     
+                #%%/      (%%%%%%,    /*********************.       )))))))    
+              .%%%%%%#      *%%%%%%,  *******/,     **********,      .))))))   
+                .%%%%%%/      *%%%%%%,  **              ********      .))))))  
+          ##      .%%%%%%/      (%%%%%%,                  ,******      /)))))  
+        %%%%%%      .%%%%%%#      *%%%%%%,    ,/////.       ******      )))))) 
+      #%      %%      .%%%%%%/      *%%%%%%,  ////////,      *****/     ,))))) 
+    #%%  %%%  %%%#      .%%%%%%/      (%%%%%%,  ///////.     /*****      ))))).
+  #%%%%.      %%%%%#      /%%%%%%*      #%%%%%%   /////)     ******      ))))),
+    #%%%%##%  %%%#      .%%%%%%/      (%%%%%%,  ///////.     /*****      ))))).
+      ##     %%%      .%%%%%%/      *%%%%%%,  ////////.      *****/     ,))))) 
+        #%%%%#      /%%%%%%/      (%%%%%%      /)/)//       ******      )))))) 
+          ##      .%%%%%%/      (%%%%%%,                  *******      ))))))  
+                .%%%%%%/      *%%%%%%,  **.             /*******      .))))))  
+              *%%%%%%/      (%%%%%%   ********/*..,*/*********       *))))))   
+                #%%/      (%%%%%%,    *********************/        )))))))    
+                        *%%%%%%,         ,**************/         ,))))))/     
+                      (%%%%%%   ()                              ))))))))       
+                      #%%%%,  ())))))                        ,)))))))),        
+                        #,    ())))))))))                ,)))))))))).          
+                                 ()))))))))))))))))))))))))))))))/             
+                                    ())))))))))))))))))))))))).                
+                                         ())))))))))))))),                     
+
+-=#  geomeTRIC started. Version: 1.1.1  #=-
+Current date and time: 2026-12-15 06:20:02
+#========================================================#
+#|     Arguments passed to driver run_optimizer():      |#
+#========================================================#
+convergence_dmax          0.0018 
+convergence_drms          0.0012 
+convergence_energy        1e-06 
+convergence_gmax          0.00045 
+convergence_grms          0.0003 
+customengine              <pyscf.geomopt.geometric_solver.PySCFEngine object at 0x734c7db63d10> 
+input                     /tmp/tmpcl9t_3pl/1fb53b7d-76e6-40d3-824c-3be894989830 
+logIni                    /home/danny/Chemistry/my-pyscf/pyscf/pyscf/geomopt/log.ini 
+maxiter                   4 
+----------------------------------------------------------
+Custom engine selected.
+Bonds will be generated from interatomic distances less than 1.20 times sum of covalent radii
+12 internal coordinates being used (instead of 12 Cartesians)
+Internal coordinate system (atoms numbered from 1):
+Distance 1-2
+Distance 1-3
+Distance 1-4
+Angle 2-1-4
+Angle 3-1-4
+Out-of-Plane 1-2-3-4
+Translation-X 1-4
+Translation-Y 1-4
+Translation-Z 1-4
+Rotation-A 1-4
+Rotation-B 1-4
+Rotation-C 1-4
+<class 'geometric.internal.Distance'> : 3
+<class 'geometric.internal.Angle'> : 2
+<class 'geometric.internal.OutOfPlane'> : 1
+<class 'geometric.internal.TranslationX'> : 1
+<class 'geometric.internal.TranslationY'> : 1
+<class 'geometric.internal.TranslationZ'> : 1
+<class 'geometric.internal.RotationA'> : 1
+<class 'geometric.internal.RotationB'> : 1
+<class 'geometric.internal.RotationC'> : 1
+> ===== Optimization Info: ====
+> Job type: Energy minimization
+> Maximum number of optimization cycles: 4
+> Initial / maximum trust radius (Angstrom): 0.100 / 0.300
+> Convergence Criteria:
+> Will converge when all 5 criteria are reached:
+>  |Delta-E| < 1.00e-06
+>  RMS-Grad  < 3.00e-04
+>  Max-Grad  < 4.50e-04
+>  RMS-Disp  < 1.20e-03
+>  Max-Disp  < 1.80e-03
+> === End Optimization Info ===
+WARN: Mole.unit (angstrom) is changed to Bohr
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    0 : Gradient = 9.120e-02/1.312e-01 (rms/max) Energy = -113.9793185204
+Hessian Eigenvalues: 4.50000e-02 5.00000e-02 5.00000e-02 ... 3.33833e-01 4.15957e-01 9.17211e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    1 : Displace = 8.058e-02/9.038e-02 (rms/max) Trust = 1.000e-01 (=) Grad = 2.505e-02/3.393e-02 (rms/max) E (change) = -113.9905019429 (-1.118e-02) Quality = 0.769
+Hessian Eigenvalues: 4.66641e-02 5.00000e-02 5.00000e-02 ... 3.33546e-01 4.37136e-01 6.79585e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    2 : Displace = 1.101e-01/1.238e-01 (rms/max) Trust = 1.414e-01 (+) Grad = 2.875e-02/4.042e-02 (rms/max) E (change) = -113.9875252651 (+2.977e-03) Quality = -0.366
+Hessian Eigenvalues: 4.99999e-02 5.00000e-02 5.00000e-02 ... 3.35614e-01 4.16500e-01 6.99814e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    3 : Displace = 5.461e-02/9.304e-02 (rms/max) Trust = 5.506e-02 (-) Grad = 1.235e-02/1.616e-02 (rms/max) E (change) = -113.9921865677 (-4.661e-03) Quality = 0.813
+Hessian Eigenvalues: 4.99999e-02 5.00000e-02 5.00000e-02 ... 3.34399e-01 4.45778e-01 6.97378e-01
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+WARN: NLC functional found in the DFT object. Its contribution is excluded from the TDDFT response function.
+WARN: NLC contribution in gen_response is NOT included
+Step    4 : Displace = 7.794e-02/1.038e-01 (rms/max) Trust = 7.787e-02 (+) Grad = 1.736e-02/2.724e-02 (rms/max) E (change) = -113.9923400096 (-1.534e-04) Quality = 0.035
+Hessian Eigenvalues: 4.99999e-02 5.00000e-02 5.00000e-02 ... 3.34399e-01 4.45778e-01 6.97378e-01
+Maximum iterations reached (4); increase --maxiter for more
+vertical excitations at the geometry above:
+   1    3.7056 eV    334.6 nm  f = 0.0000
+   2    5.4584 eV    227.1 nm  f = 0.0002
+   3    5.6267 eV    220.4 nm  f = 0.0000
+   4    6.6637 eV    186.1 nm  f = 0.0319
+   5    7.1474 eV    173.5 nm  f = 0.0022
+state 1: largest gradient component there 1.86e-01 Eh/Bohr
+optimization of state 1 converged: False
+vertical excitations at its minimum:
+   1    2.7928 eV    443.9 nm  f = 0.0000
+   2    4.8470 eV    255.8 nm  f = 0.0003
+   3    5.5399 eV    223.8 nm  f = 0.0000
+   4    5.7964 eV    213.9 nm  f = 0.0018
+   5    6.7898 eV    182.6 nm  f = 0.0125
+state 1 at its minimum: E = -113.9923400096 Eh; emission (vertical) 2.7928 eV, 443.9 nm, f = 0.0000
+  absorption - emission: 0.9129 eV
+  E(state 1 at its minimum) - E(ground state at the geometry above): 3.2072 eV, the adiabatic excitation energy if that geometry is the ground state's minimum (no zero-point energies)
+guard: peak RSS about 2 GB

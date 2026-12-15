@@ -138,6 +138,16 @@ and 225 s on the GPU, against 477 s and 651 s on the full grid in the same runs,
 PySCF's TD gradients also keep their ground-state VV10 data for the next gradient of the same molecule; before, the
 second gradient built them again (46 s for caffeine).
 
+`examples/wb97mv_tda.py` puts the excited-state work together (`NOTES.md`, "An excited-state example"): the
+wB97M-V/def2-TZVPD TDA at a geometry (excitation energies, wavelengths and oscillator strengths; the orbital
+transitions in its output), the gradient of one state with `grid_response` and the Z-vector's VV10 response on
+level 1, and geomeTRIC's optimization of that state, with its emission energy and the adiabatic excitation energy at
+the minimum. The optimization starts from the geometry displaced at random by up to 0.05 A (`START_DISPLACEMENT`):
+an optimization keeps the symmetry of its start, and formaldehyde's S1 is pyramidal, so from the planar geometry it
+stops at the planar saddle point, 0.011 eV higher and with an emission energy 0.22 eV higher. Formaldehyde takes 2.2
+minutes on 6 cores of the laptop. PySCF's TD gradients take neither PCM/SMD nor density fitting or RIJCOSX, so the
+example runs in the gas phase with exact J and K.
+
 GPU4PySCF has the two-level SCF since `perf-2026-11-22` (`NOTES.md`, "GPU4PySCF, part 36"; a GTX 1650 Super,
 caffeine, wB97M-V, XC grid (99,590), VV10 grid (50,194), SMD water): `mf.two_level = True` iterates with the same J
 and K on coarser XC and VV10 grids and evaluates the model's own grids twice, in the plain SCF's number of cycles:
