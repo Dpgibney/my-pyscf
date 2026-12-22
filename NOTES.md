@@ -86,7 +86,7 @@ bench/qcint/qbench install/qcint-pgo/lib/libcint.so.6 scratch/qcint/caffeine.bin
   - Likely the HP firmware (`hp-wmi`) applying a platform limit: an underpowered or unrecognized adapter, or a BIOS power/turbo setting.
   - It1 ran entirely at the 2.0 GHz clamp. From It2 on, the machine toggled between the clamp and boost (see "Power state is not constant" below), so every run records its measured clocks.
   - This slows all of the user's computations, not just this project.
-- `perf` needs `kernel.perf_event_paranoid` ≤ 2 (currently 4); use `py-spy record --native` instead.
+- `perf` needs `kernel.perf_event_paranoid` ≤ 2. Ubuntu's default is 4; the user set it to 1 on 2026-12-21 (check `/proc/sys/kernel/perf_event_paranoid`: a reboot may reset it). `bench/diag/cpu_audit/prun.sh --perf HZ` starts a job under `perf record`; without it, `py-spy record --native`.
 - **TD `conv_tol` is a residual-norm tolerance** (`tdscf/_lr_eig.py`), and the solver drops corrections shorter than sqrt(`lindep`) = 1e-6. With the default `lindep`, residuals below ~1e-7 are out of reach, so a smaller `conv_tol` silently runs to `max_cycle` (It6).
 - **Direct-SCF energies drift once the density is stationary**, by ~1e-10 Eh per cycle on n-C20H42/def2-TZVP. Each cycle adds the J/K of the density change to the previous one, and the screening error accumulates. Tight validation of that case rebuilds J/K every cycle (`bench/cases.py:_full_jk_rebuild`) (It6).
 - **A tight direct SCF stops at a run-dependent point, in every build** (It7).
@@ -12964,6 +12964,260 @@ of 2026-12-13/15. Laptop runs at 6 threads, one at a time.
   `td_grad.cphf_nlcgrids_level = 1`.
 - **Following the state by the overlap of its transition density between steps,** or starting each step's TDA from the
   previous vectors (the scanner's TDA of formaldehyde takes 1-1.4 s here; caffeine's 20 min).
+
+## The CPU pathway at wB97M-V/def2-TZVPD in SMD water by its parts: the audit, and three of its items (laptop), 2026-12-21
+The user: "Could you audit the wb97m-v/def2-tzvpd/smd(water) single point, gradient, and hessian workflows to see if
+there are areas we could improve performance? Lets do just the CPU pathway. Also, make sure the codebase is up to date
+with the remote." The remotes first: the workspace (`main` = `origin/main`, 502879c), PySCF `perf` (5106cbbe9, tag
+`perf-2026-12-15`), qcint `perf` (3474509) and both GPU4PySCF branches equalled the user's forks, nothing to pull. The
+profiler asked about on the way ("some profiling tool that wasn't enabled on the computer") is Linux `perf`; the user
+enabled it: "I have modified the perf_event_paranoid to 1. Lets us up to 8 cores for this work". Every run below: 8
+threads, one job at a time, the laptop at its 2.0 GHz cap. The audit ended with candidates and a recommendation
+("start with the grid-response term and the two-level SCF change (both exact and contained), then the VV10 single
+precision with a frequency check"); the user: "Those all sound good". Those three are implemented below.
+- **Workload:** the examples' settings: wB97M-V/def2-TZVPD, grids (99,590), VV10 grids (50,194), `small_rho_cutoff`
+  1e-7, SMD water, the two-level SCF (of the model with exact J and K, or of `mf.RIJCOSX(aug_etb)` for the single
+  point and the gradient), `max_memory` 12000; the Hessian with `grid_response`, the response grids 2/1
+  (`set_second_grids(2)`, `set_second_nlcgrids(1)`) and `sgx_response` with the RI-J response in `aug_etb`.
+  Caffeine (24 atoms, 614 functions, RKS) and the methoxyphenoxyl radical of the pruning measurements (16 atoms, 402
+  functions, UKS; `bench/results/prune/meophenoxyl_opt.xyz`); for the precision of the VV10 change also their two
+  saddle points (CH3 + CH4, 9 atoms; CH3O + CH3OH, 11 atoms; UKS).
+- **Trees:** PySCF `perf` at `5106cbbe9` (tag `perf-2026-12-15`) for the audit, plus the changes below for the
+  rest (measured as the working tree; they are its next three commits, tag `perf-2026-12-22`); qcint 3474509.
+  `libdft` changed (a new source file, `nr_numint.c`, `grid_basis.c`): rebuild.
+- **Tools** (new, `bench/diag/cpu_audit/`): `prun.sh` (the run wrapper: threads, `max_memory`, a watchdog on the
+  resident memory, `--perf HZ` starts the job under `perf record`), `audit_profile.py` (SCF, gradient and Hessian by
+  their parts: the functions named in its `PARTS` are wrapped, wall and CPU time inclusive and exclusive, and every
+  call of 0.2 s or more with its CLOCK_MONOTONIC interval for `perf report --time`), `perf_symbols.py` (the symbols
+  of a time window; `--main`: the main thread alone), `refs.py` (the two second-derivative terms from saved
+  orbitals: `--save` on the tree before a change, `--check` after), `two_level_ab.py` and `hess_ab.py` (the A/B
+  runs of the two switches below, each in one process), and the audit's one-off measurements `scf_variants.py`,
+  `vv10_fp32.py`, `gridresp_blocks.py`, `cphf_precond.py`, and the two checks of the single-precision sums,
+  `tight_cphf.py` and `kernel_range.py`; see the README there.
+- **Data:** `bench/results/cpu-audit/` (its README names the files).
+- **Commits:** pushed 2026-12-22 (the user, asked whether to commit, tag, pin and push: "Yes"): PySCF `perf`
+  5106cbbe9..cdb8ee504, three commits (`15a6dea6b` the grid-response term, `0a51ff180` the two-level SCF,
+  `cdb8ee504` the VV10 sums in single precision); annotated tag `perf-2026-12-22`, pinned in `scripts/pins.txt`.
+  `libdft` changed: rebuild. Before the push: each commit checked out and built in a temporary worktree and tested
+  there (the first: the hessian and df suites, 144 passed; the second: scf and sgx, 298 passed; the third: hessian
+  and grad, 357 passed), the eight suites on the final tree (under "End to end"), and the CI lint checks on the
+  changed files (the findings the files had before, no new one). In the workspace: this section,
+  `bench/diag/cpu_audit/`, `bench/results/cpu-audit/`, and `bench/diag/vv10_f_t_cost.py`, which passes the new
+  last argument of the VV10 kernel.
+
+### The audit
+`audit_profile.py` under `perf record` (49-99 Hz per thread), the tree as it was. Shares are of each step's wall
+time; "kernel-bound" means CPU/wall 7.9-8.0 of 8 in compiled loops with no cheaper formulation at hand.
+
+| step | caffeine (RKS) | radical (UKS) | where the time goes (caffeine; the radical in brackets) |
+|---|---|---|---|
+| SCF, exact model | 269.1 s | 110.6 s | the cheap model's seminumerical K 31% (36%), the model's two exact builds 37% (20%), the solvent's surface integrals 9% (9%), XC 9% (18%), RI-J 5% (6%), VV10 3.5% (4.4%) |
+| SCF, RIJCOSX model | 187.6 s | | the seminumerical K 54% |
+| gradient, exact model | 206.6 s | 52.7 s | the two exact derivative passes (J/K and long-range K) 92% (84%), kernel-bound |
+| gradient, RIJCOSX model | 52.7 s | | the seminumerical K gradient 63% |
+| Hessian | 2401.5 s | 914.0 s | the exact second-derivative integrals 29% (17%), the exact J/K of the Fock derivatives 19% (14%), the CPHF 25% (28%: XC 7.5% (9.8%), VV10 8.0% (7.6%), seminumerical K 6.7% (8.0%)), the XC second derivatives 11% (22%; their grid-response term alone 6.0% (11.8%)), the VV10 second derivatives 6.8% (6.4%), the XC Fock derivative 5.3% (8.7%) |
+
+- **The CPHF's cost** (caffeine): about 15 s per response call whatever the number of trial vectors (11 s of it the
+  grid integrals of the seminumerical K) plus 1.42 s per trial vector (XC 0.50, VV10 0.49, K 0.27, solvent 0.09, RI-J
+  0.07).
+- **The exact J/K of the Fock derivatives:** 38% of the step is in the generic scalar contraction functions of
+  `lib/vhf/nr_direct_dot.c` (`nrs2kl_jk_s1il`, `nrs2kl_li_s1kj`, ...), the rest in the derivative integrals.
+- **Memory:** the SCF's semi-direct integral store (8-10 GB at `max_memory` 12000) stays allocated through the
+  gradient and, on small molecules, the Hessian: `hessian.rhf._without_semi_direct` releases it only when five
+  matrices per perturbation do not fit beside it. Peak resident memory 15.4 GB (caffeine) and 13.9 GB (the radical)
+  with `max_memory` 12000. With `sgx_response` nothing reads the store during the Hessian: released by hand before
+  it, the radical's Hessian took 916 s (914 s held) and the run peaked at 12.7 GB.
+- **Output at verbose 4:** `df.aug_etb` prints its exponents when the response's auxiliary basis is made, and the
+  SMD gradient prints the CDS array.
+
+The candidates, by what the audit measured or estimated:
+
+| item | where | estimate | exact? |
+|---|---|---|---|
+| the grid-response term of the XC second derivatives | 105 s of the radical's Hessian, of them about 30 s serial numpy (`_orbital_response_rho`), 25 s copies around a 5 s kernel (masked selections of the points of each owner atom, `asarray`), 4 s the gather `ao[:,:,idx]` | -55 s (radical), -80 s (caffeine) | yes |
+| the VV10 pair sums in single precision | the `dgemm` of the pair kernels with several trial densities or weight derivatives | -5% of a Hessian; sgemm/dgemm 1.77-1.86, the sums within 2.6e-10 of their largest value in isolation | no |
+| the two-level SCF: the cheap SCF's last build as the potential of the first reference, its last cycles as the start of the micro cycles' DIIS | 7 cheap builds after the cheap SCF's 11 cycles | -6.2% of the SCF (prototype: 268.9 -> 252.3 s), the energy within 1e-11 Eh | yes |
+| the contraction of the exact J/K Fock derivatives | the generic contraction functions above | -2 to -3% of a Hessian (not prototyped) | yes |
+| the solvent's response from stored surface integrals or through the RI-J fit | 37.8 s of caffeine's CPHF | -1 to -1.5% | stored: yes; fitted: no |
+| the cheap model's solvent term through the RI-J fit | 24.6 s of caffeine's SCF | -21 s of the single point (estimate) | no |
+
+Larger, and a decision rather than a fix: the confirming build of a search step's SCF (20% of an exact single point;
+the GPU tree's opt-in `SEARCH_SCF_CONFIRM`), and a RIJCOSX analytical Hessian (the exact two-electron derivative work
+is 48% of caffeine's Hessian, about 15% at 57 atoms by the November data).
+
+Ruled out by measurement:
+- **A CPHF preconditioner with the Coulomb coupling** ((D + 4J)^-1, exact or fitted, built explicitly for
+  caffeine/def2-SVP, `cphf_precond.py`): 252 trial vectors for 272, one cycle fewer. The shared trial space has the
+  Coulomb coupling already.
+- **The block size of the grid-response term** (`gridresp_blocks.py`): 101-109 s from 392 to 40,040 points per block.
+- **The seminumerical K of the difference density in the micro cycles** (`scf_variants.py`): 6-16% per build.
+- **Releasing the integral store for speed:** 914 s held, 916 s released (above; it is a matter of memory).
+
+### What was done
+1. **The grid-response term of the XC second derivatives** (`hessian.rks._get_exc_deriv2_grid_response`, the term
+   `grid_response` adds at fixed orbitals; RKS, UKS and the density-fitted Hessians call it).
+   - What it was: per block of points, X[c] = ao[c] dm for 10 AO components (4 for LDA) from the density matrix of
+     the block's AOs, the density and the orbital response of every atom (`_orbital_response_rho`) in numpy on one
+     core, and for each atom that owns points of the block a masked copy of the AO values and of X, handed to the
+     kernel of the second-derivative term (`VXCgrid_d2rho_dot`).
+   - The AO values stay in the layout `eval_gto` writes them in, [component, AO, point] (`block_loop` hands out a
+     transposed view of it; a C-ordered copy of that view was a serial transposing copy of the whole block:
+     16 s of caffeine's 41 s in the first version of this change). The AOs a block needs are gathered row by row
+     (`VXCgrid_take_ao`, in parallel; no copy when a block needs them all).
+   - X from the orbitals: dm = L R^T (the occupied orbitals times their occupations, and the orbitals;
+     `_density_factors`), X[c] = R (L^T ao[c]), 2 nocc/nao of the work of the product with the density matrix (two
+     `dgemm`). UKS: the factors of each spin, checked against the density matrices the caller passes (if they
+     differ, the density matrix itself: `_ao_dm_products`).
+   - The density and the orbital response of all atoms in one kernel over the points
+     (`VXCgrid_orbital_response`), and the second-derivative term of all owner atoms of a block in one pass over
+     its points (`VXCgrid_d2rho_dot_owner`: each point adds to the sums of its owner; the sums of each thread
+     added in thread order, so a result does not depend on the scheduling; blocks whose owned points all have a
+     zero potential are skipped). Both in the new `lib/dft/nr_numint_grid_response.c`, compiled with the flags of
+     the numerical-integration kernels (AVX2); the old kernel is gone from `grid_basis.c`.
+   - The contraction of the weighted kernel with the orbital response for each owner atom
+     (`einsum('sdlg,sBDlg->BDd')` on masked copies, 4.7 s serial on caffeine) is one `dgemm` per spin.
+   - The VV10 second derivatives' own grid-response terms (`_vv10_grid_response_terms`) take the same helpers.
+   - Test: `hessian/test/test_rks.py::test_grid_response_kernels` (the kernels against numpy and against
+     fourth-order central differences of the orbital response; LDA, GGA, meta-GGA; all AOs and a subset; the
+     factors against the density matrix; owners that are not contiguous, points without owner; the fallback of
+     `_density_factors`), with 1 and 3 threads.
+
+   | the term alone, from saved orbitals (`refs.py`) | before | after | max difference (largest element) |
+   |---|---|---|---|
+   | radical | 106.6 s (CPU/wall 3.1) | 15.4 s (8.0) | 1.7e-12 (2.6e-4) |
+   | caffeine | 145.6 s (3.4) | 25.9 s (8.0) | 1.4e-12 (5.2e-4) |
+   | water, OH, three waters far apart: LDA, PBE, TPSS, wB97M-V (9 cases) | 0.1-1.7 s | 0.0-0.3 s | 6e-13 to 3.8e-12 (6e-3 to 3.6e-2) |
+
+   The old code's own result moved by about 2e-12 with the block size. What is left of caffeine's 26 s (py-spy,
+   before the `dgemm` of the last bullet): X 8.3 s (memory-bound), the Becke weight derivatives 5.7 s (threaded
+   and screened already; scalar code at -O2), the second-derivative kernel 3.2 s, the AO values 3.1 s, the
+   gather 2.9 s, the orbital-response kernel 1.4 s. The VV10 second derivatives with the same helpers: 58.5 ->
+   52.5 s (radical), 163.7 -> 147.6 s (caffeine), within 4.3e-16.
+2. **The two-level SCF builds the cheap model's potential less often** (`scf/two_level.py`; `sgx/sgx.py` records
+   whether its last `get_veff` was a full build).
+   - `REUSE_BUILDS` (module switch, on): the cheap model's potential of a reference density is the last one it
+     built where that is the same thing: the last micro build is the potential of the next reference, and the
+     last build of the cheap SCF is that of the first reference if it was a full build on the final SGX grid
+     (`_SGXHF._veff_full_build`; an incremental build is not reused). Before, each reference built it again.
+   - `SEED_DIIS` (8) and `SEED_MEMORY` (5% of `max_memory`): the DIIS of the first reference's micro cycles starts
+     from the last cycles of the cheap SCF, those an SGX model made on its final grid: their Fock matrices with the
+     shift of the micro cycles, h + V_cheap[D_k] + (V[D_ref] - V_cheap[D_ref]). It then extrapolates from the first
+     micro cycle on instead of collecting its history again. The cheap SCF's cycles come from its callback
+     (`_CheapCycles`; a callback the cheap model has is called as before and restored).
+   - What decides convergence is unchanged: the model's own energy and orbital gradient at a reference.
+   - Tests: `scf/test/test_rhf.py::test_two_level_cheap_builds` (RKS wB97X, UKS B3LYP, ROKS PBE, RKS PBE0 in PCM,
+     RKS B3LYP RIJCOSX; the switches off, each alone, both, and two seeds: the energies within 1e-8 of the plain
+     SCF, fewer cheap builds with the reuse, the cheap model's callback called and restored);
+     `test_two_level_rijcosx` now counts the builds in both modes. Cheap builds after the cheap SCF in that test,
+     off -> reuse -> reuse and seeds: 7 -> 6 -> 6 (RKS), 10 -> 9 -> 5 (UKS), 10 -> 9 -> 7 (ROKS), 6 -> 5 -> 5
+     (PCM), 6 -> 5 -> 4 (RIJCOSX).
+
+   | single point, off / on / off in one process (`two_level_ab.py`) | off | on | off again | cheap builds | E(on) - E(off) | max change of the density matrix |
+   |---|---|---|---|---|---|---|
+   | caffeine, exact model | 267.6 s | 250.7 s (-6.3%) | 266.9 s | 7 -> 5 | -1.3e-11 Eh | 2.7e-6 (off again: 1.9e-8) |
+   | caffeine, RIJCOSX model | 187.0 s | 176.2 s (-5.8%) | 187.3 s | 7 -> 5 | -6.1e-11 Eh | 2.9e-6 (4.2e-9) |
+   | radical, exact model | 110.4 s | 99.5 s (-9.9%) | 110.0 s | 8 -> 5 | +4.3e-12 Eh | 3.6e-6 (1.8e-8) |
+   | radical, RIJCOSX model | 95.9 s | 87.3 s (-9.0%) | 95.7 s | 8 -> 5 | +8.8e-12 Eh | 4.9e-6 (7.7e-10) |
+
+   Two builds of the model in every run. The densities differ within what `conv_tol` 1e-9 leaves open (the two
+   stop at different points of the same convergence); the energies agree to second order in that.
+3. **The VV10 pair sums that are matrix products, in single precision** (`hessian.rks.VV10_SINGLE_PRECISION`, on by
+   default; `__config__.hessian_rks_vv10_single_precision`; `lib/dft/nr_numint.c`).
+   - Which sums: the kernel terms of several trial densities (`_VV10HessData.f_t`: the CPHF's VV10 response and
+     the VV10 Fock derivatives; `VXC_vv10nlc_hessian_eval_f_t`) and those of the weight derivatives
+     (`weight1_pair`, the grid response; `VXC_vv10nlc_hessian_eval_EUW_with_weight1`). Both fill blocks of the
+     pair kernels and multiply them with the vectors in `dgemm`.
+   - How: the kernels are computed in double precision as before and rounded; the vectors of the block are
+     rounded; the product is an `sgemm`; and each block's product (the sums of 128 points over 256 columns) is
+     added to the result in double precision. So a rounding error is 6e-8 of a block's product and the errors of
+     the blocks do not add up coherently over the grid. A block with a value beyond 1e17 (or not a number) in its
+     kernels or vectors stays in double precision (`vv10_to_single`), so no product leaves the range of single
+     precision. The largest kernel element on the radical's VV10 grid is 6.9e13 (the gamma-gamma kernel of two
+     points of low density: rho domega/dgamma is at most sqrt(C)/rho, 1e7 at the density threshold 1e-8 of the
+     VV10 data; `kernel_range.py`).
+   - What stays in double precision: the sums of one trial density (`f_t_one`: the TD gradients' Z-vector, and a
+     CPHF batch of one), the energy's sums (the `UWABCE` data) and the motion of the points
+     (`grid_response_pair`): none of them is a matrix product.
+   - A consequence: a response of several densities now depends on its batching at the level of the rounding (a
+     batch of one takes the double-precision sums): 7e-9 of the response in `test_vnlc_from_factors`, which now
+     checks the paths against each other in double precision and bounds the default.
+   - Tests: `hessian/test/test_vv10_hessian.py::test_vv10_single_precision` (both kernels against double
+     precision; vectors times 2^200, which must come out as in double precision; a wB97M-V Hessian with the grid
+     response with and without the switch, within 1e-9); `test_vv10_f_t_many`, `test_vnlc_from_factors` and
+     `grad/test/test_tdrks_grad.py::test_vv10_f_t_one` compare their paths in double precision.
+
+   | Hessian, double then single precision from one SCF in one process (`hess_ab.py`) | double | single | max change of an element | max change of a frequency | CPHF |
+   |---|---|---|---|---|---|
+   | CH3 + CH4 saddle point (9 atoms) | 61.7 s, again 57.6 s | 54.4 s | 6.4e-12 Eh/Bohr^2 (double again: 4.0e-14) | 1.4e-7 cm^-1 (2.3e-10) | 5 cycles, 98 vectors, residual 9.94e-5 in all three |
+   | CH3O + CH3OH saddle point (11 atoms) | 157.2 s | 140.0 s | 1.3e-11 | 6.4e-8 cm^-1 | 6 cycles, 144 vectors, 4.60103e-5 in both |
+   | radical (16 atoms) | 809.7 s | 782.6 s | 1.6e-11 | 2.4e-8 cm^-1 | 6 cycles, 217 vectors, 5.68794e-5 in both |
+
+   The VV10 second derivatives alone (`refs.py`): 52.3 -> 39.9 s (radical), 147.6 -> 106.1 s (caffeine), within
+   3.0e-11 of the double-precision reference (largest element 5.1e-3); the small cases within 1.3e-11. The CPHF
+   at tight tolerances (`tight_cphf.py`: H2O2 and OH, def2-TZVPD, `cphf_residual_tol` 1e-4, 1e-8, 1e-10, 1e-12):
+   the same cycles in both precisions (5, 9, 11, 13 and 5, 14, 16, 19; the trial vectors within 2), residuals
+   down to 5e-13, and the Hessians within 5.5e-12 and 2.6e-12 at every tolerance. For comparison: the default
+   `cphf_residual_tol` 1e-4 leaves about 1e-8 in a Hessian element, and the approximations of the response in
+   these settings (its grids, its seminumerical K and RI-J) move frequencies by 0.01-0.07 cm^-1 (the sections of
+   2026-11-10).
+
+### End to end
+`audit_profile.py` with the audit's command lines on the tree before and after (each under `perf record`):
+
+| | caffeine before | after | radical before | after |
+|---|---|---|---|---|
+| SCF, exact model | 269.1 s | 252.5 s (-6.2%) | 110.6 s | 99.9 s (-9.7%) |
+| gradient | 206.6 s | 206.4 s | 52.7 s | 52.6 s |
+| Hessian | 2401.5 s | 2158.5 s (-10.1%) | 914.0 s | 774.9 s (-15.2%) |
+| of it: the grid-response term of the XC second derivatives | 151.0 s | 25.7 s | 109.3 s | 15.3 s |
+| the VV10 response of the CPHF | 198.2 s | 140.9 s | 72.9 s | 56.0 s |
+| the VV10 second derivatives | 164.0 s | 106.7 s | 58.9 s | 40.3 s |
+| the CPHF in all | 608.0 s | 549.3 s | 255.2 s | 231.3 s |
+| the exact second-derivative integrals, the exact J/K of the Fock derivatives | 697.4 s, 457.6 s | 698.3 s, 456.6 s | 157.9 s, 128.4 s | 158.1 s, 129.2 s |
+| all three steps | 2877 s | 2617 s (-9.0%) | 1077 s | 927 s (-13.9%) |
+| SCF, RIJCOSX model; its gradient | 187.6 s; 52.7 s | 177.1 s (-5.6%); 52.7 s | | |
+
+- The gradient is unchanged, as expected: none of the three is on its path.
+- The results of the two trees: caffeine E = -680.3716132023 Eh in both (-1.5e-11), the radical -421.3778788823
+  (+3.9e-12); the gradients within 7.2e-7 and 1.1e-6 Eh/Bohr, the Hessians' elements within 3.0e-6 and 2.9e-6
+  Eh/Bohr^2, the frequencies within 0.0043 and 0.0045 cm^-1 (mean 0.0004 and 0.0007; the lowest -124.0, 26.0,
+  108.1 and 88.8, 153.0, 242.7 in both). That is where the SCF stops within `conv_tol` 1e-9, not the changed
+  terms: the two-level SCF with the change ends at a density 3e-6 from the one without (the table of item 2; the
+  model's orbital gradient there 4.1e-6 against 4.7e-6 for caffeine, 3.0e-6 against 2.7e-6 for the radical), and
+  gradients and Hessians are first order in that. From the same orbitals the changed terms agree to 1e-11 (the
+  tables of items 1 and 3). A comparison tighter than that needs a tighter `conv_tol`.
+- The radical's second run released the integral store at the start of its Hessian and peaked at 11.6 GB; the
+  first held it (13.9 GB). Its test is within 0.1 GB of the limit for this molecule: the resident 11.4 GB and
+  0.62 GB for five matrices per perturbation against `max_memory` 12000. The audit had measured the Hessian's
+  time with and without the store as the same (914 and 916 s). Caffeine held it in both runs (15.4 GB).
+- **Tests:** PySCF's dft, scf, df, grad, hessian, tdscf, sgx and solvent suites (8 workers): 1158 passed, 66
+  skipped, 5 failed, the known ones (the four XCFun tests, XCFun not being built, and
+  `test_smd_grad::test_grad_solvent`, 1.17e-4 from its reference against 1e-4 in unmodified PySCF too). Lint (the
+  CI's ruff, and flake8) on the changed files: the findings the files had at `5106cbbe9`, no new one.
+- `bench/validate.py` was not run: its cases have no VV10 functional, no `grid_response` and no two-level SCF, so
+  none of the three changes is on their paths, and its cached references are of 10 threads. `bench/kernels.py`
+  (the XC, J and K kernels against unmodified PySCF, 8 threads) on the tagged tree: 76 arrays agree to 1e-11, one
+  does not, and did not before (below).
+
+### Found on the way
+- **`scripts/cpu_setup.sh --with-base` stops at its kernel comparison since `perf-2026-12-14b`.** `bench/kernels.py
+  new=pyscf` (rtol 1e-11) reports `nlc_grad_response_exc_wB97M-V` 5.75e-10 from unmodified PySCF. That is the fork's
+  own change of 2026-12-14 (`1731ddc5a`: the VV10 grid response of the gradient without a weights' term at the
+  points below the density cutoff, about 1e-9 Eh/Bohr), not one of this section: `perf-2026-12-15`, built in a
+  temporary worktree, gives the five VV10 entries bitwise as `perf-2026-12-22` does. The comparison runs only with
+  `--with-base`; the default setup is not affected. Not changed here: the entry needs a tolerance of its own in
+  `kernels.py`, or to be left out of the comparison.
+
+### Not done
+- The other candidates of the table above (the contraction of the exact J/K Fock derivatives, the solvent's
+  response, the cheap model's solvent term through the RI-J fit), the two larger decisions, the release of the
+  integral store before a Hessian with `sgx_response`, and the two verbose-4 prints.
+- In the grid-response term: X is memory-bound (8 s of caffeine's 26 s), the Becke weight derivatives are scalar
+  code at -O2 (6 s). The pair terms of the XC second derivatives (`_get_vxc_deriv2_dm`, 85.6 s on caffeine at
+  CPU/wall 6.7) form the same products of the AO values with the density matrix and could take the orbital
+  factors the same way.
+- A Hessian of production size (the 57-atom case of November) was not rerun: there the grid work is the larger
+  part, so the grid-response term and the VV10 sums should weigh more than here.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are

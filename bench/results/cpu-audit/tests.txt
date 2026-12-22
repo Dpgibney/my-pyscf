@@ -1,0 +1,18 @@
+# PYTEST_JOBS=8 scripts/run_tests.sh pyscf dft scf df grad hessian tdscf sgx solvent, the final tree
+=========================== short test summary info ============================
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED ../../pyscf/pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+5 failed, 1158 passed, 66 skipped, 130 warnings, 143 subtests passed in 343.86s (0:05:43)
+
+# the failures' messages
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AssertionError: assert np.float64(0.00011691125492098685) < 0.0001
+E        +  where np.float64(0.00011691125492098685) = <function norm at 0x7f12acbcc830>((array([[-1.84696856e-16,  4.41479204e-16, -1.06772880e-01],\n       [ 
+E        +    where <function norm at 0x7f12acbcc830> = <module 'numpy.linalg' from '.venv/lib/python3.12/site-packages/numpy/lin
+E        +      where <module 'numpy.linalg' from '.venv/lib/python3.12/site-packages/numpy/linalg/__init__.py'> = numpy.linalg

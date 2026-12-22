@@ -1,0 +1,15 @@
+# refs.py --check on the final tree, against refs_before.txt's arrays (VV10 pair sums in single precision, the default)
+water_lda: 3 atoms, 58 AOs, RKS svwn, XC grid 19776; xc_gr 0.0 s (CPU/wall 7.9), max |value| 2.201e-02, difference 8.5e-13
+water_gga: 3 atoms, 58 AOs, RKS pbe, XC grid 19776; xc_gr 0.1 s (CPU/wall 7.9), max |value| 2.472e-02, difference 9.9e-13
+water_mgga: 3 atoms, 58 AOs, RKS tpss, XC grid 19776; xc_gr 0.1 s (CPU/wall 7.9), max |value| 3.570e-02, difference 3.8e-12
+water_wb97mv: 3 atoms, 58 AOs, RKS wb97m-v, XC grid 43760; xc_gr 0.2 s (CPU/wall 8.0), max |value| 6.210e-03, difference 1.5e-12; nlc_d2 1.0 s (CPU/wall 7.9), max |value| 3.196e-03, difference 1.3e-11
+oh_lda: 2 atoms, 49 AOs, UKS svwn, XC grid 13104; xc_gr 0.0 s (CPU/wall 8.1), max |value| 2.175e-02, difference 2.3e-12
+oh_gga: 2 atoms, 49 AOs, UKS pbe, XC grid 13104; xc_gr 0.1 s (CPU/wall 8.0), max |value| 2.480e-02, difference 6.5e-13
+oh_wb97mv: 2 atoms, 49 AOs, UKS wb97m-v, XC grid 28920; xc_gr 0.1 s (CPU/wall 8.0), max |value| 6.385e-03, difference 7.7e-13; nlc_d2 0.4 s (CPU/wall 8.0), max |value| 1.532e-03, difference 1.1e-11
+far_gga: 9 atoms, 72 AOs, RKS pbe, XC grid 59328; xc_gr 0.3 s (CPU/wall 7.8), max |value| 1.083e-02, difference 6.0e-13
+far_wb97mv: 9 atoms, 72 AOs, RKS wb97m-v, XC grid 54416; xc_gr 0.3 s (CPU/wall 7.8), max |value| 2.787e-02, difference 1.2e-12; nlc_d2 9.3 s (CPU/wall 7.9), max |value| 3.520e-03, difference 1.1e-11
+guard: peak RSS about 579 MB, exit status 0
+radical: 16 atoms, 402 AOs, UKS wb97m-v, XC grid 446760; xc_gr 15.4 s (CPU/wall 8.0), max |value| 2.649e-04, difference 1.7e-12; nlc_d2 39.9 s (CPU/wall 7.9), max |value| 3.410e-03, difference 2.9e-11
+guard: peak RSS about 4167 MB, exit status 0
+caffeine: 24 atoms, 614 AOs, RKS wb97m-v, XC grid 659176; xc_gr 25.9 s (CPU/wall 8.0), max |value| 5.242e-04, difference 1.4e-12; nlc_d2 106.1 s (CPU/wall 7.9), max |value| 5.102e-03, difference 3.0e-11
+guard: peak RSS about 4864 MB, exit status 0

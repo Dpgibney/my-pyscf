@@ -45,7 +45,9 @@ def f_t_other(vv, rho_t, gamma_t):
          vv.d2omega_drho_dgamma, vv.d2kappa_drho2, np.ascontiguousarray(rho_t), np.ascontiguousarray(gamma_t))
     other.VXC_vv10nlc_hessian_eval_f_t(
         f_rho_t.ctypes.data_as(ctypes.c_void_p), f_gamma_t.ctypes.data_as(ctypes.c_void_p),
-        *[x.ctypes.data_as(ctypes.c_void_p) for x in a], ctypes.c_int(vv.ngrids), ctypes.c_int(ntrial))
+        *[x.ctypes.data_as(ctypes.c_void_p) for x in a], ctypes.c_int(vv.ngrids), ctypes.c_int(ntrial),
+        # double precision in a library that has the single-precision switch (2026-12-21 on); older ones ignore it
+        ctypes.c_int(0))
     return f_rho_t, f_gamma_t
 
 

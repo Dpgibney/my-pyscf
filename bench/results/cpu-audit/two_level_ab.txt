@@ -1,0 +1,32 @@
+output file: scratch/audit/ab_caf/pyscf_0_off.out
+24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, model exact, 8 threads, max_memory 12000 MB
+off      267.6 s  E = -680.371613202264  converged True  model builds 2, cheap builds 7 after 11 cycles (? s)
+output file: scratch/audit/ab_caf/pyscf_1_on.out
+on       250.7 s  E = -680.371613202277  converged True  model builds 2, cheap builds 5 after 11 cycles (? s)  E - first -1.30e-11, max |dD| 2.7e-06
+output file: scratch/audit/ab_caf/pyscf_2_off.out
+off      266.9 s  E = -680.371613202266  converged True  model builds 2, cheap builds 7 after 11 cycles (? s)  E - first -2.73e-12, max |dD| 1.9e-08
+guard: peak RSS about 11148 MB, exit status 0
+output file: scratch/audit/ab_caf_rij/pyscf_0_off.out
+24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, 8 threads, max_memory 12000 MB
+off      187.0 s  E = -680.371622949656  converged True  model builds 2, cheap builds 7 after 11 cycles (? s)
+output file: scratch/audit/ab_caf_rij/pyscf_1_on.out
+on       176.2 s  E = -680.371622949717  converged True  model builds 2, cheap builds 5 after 11 cycles (? s)  E - first -6.09e-11, max |dD| 2.9e-06
+output file: scratch/audit/ab_caf_rij/pyscf_2_off.out
+off      187.3 s  E = -680.371622949656  converged True  model builds 2, cheap builds 7 after 11 cycles (? s)  E - first +2.27e-13, max |dD| 4.2e-09
+guard: peak RSS about 3799 MB, exit status 0
+output file: scratch/audit/ab_rad/pyscf_0_off.out
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, model exact, 8 threads, max_memory 12000 MB
+off      110.4 s  E = -421.377878882286  converged True  model builds 2, cheap builds 8 after 14 cycles (? s)
+output file: scratch/audit/ab_rad/pyscf_1_on.out
+on        99.5 s  E = -421.377878882281  converged True  model builds 2, cheap builds 5 after 14 cycles (? s)  E - first +4.32e-12, max |dD| 3.6e-06
+output file: scratch/audit/ab_rad/pyscf_2_off.out
+off      110.0 s  E = -421.377878882285  converged True  model builds 2, cheap builds 8 after 14 cycles (? s)  E - first +1.25e-12, max |dD| 1.8e-08
+guard: peak RSS about 11099 MB, exit status 0
+output file: scratch/audit/ab_rad_rij/pyscf_0_off.out
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, 8 threads, max_memory 12000 MB
+off       95.9 s  E = -421.377887989963  converged True  model builds 2, cheap builds 8 after 14 cycles (? s)
+output file: scratch/audit/ab_rad_rij/pyscf_1_on.out
+on        87.3 s  E = -421.377887989954  converged True  model builds 2, cheap builds 5 after 14 cycles (? s)  E - first +8.81e-12, max |dD| 4.9e-06
+output file: scratch/audit/ab_rad_rij/pyscf_2_off.out
+off       95.7 s  E = -421.377887989964  converged True  model builds 2, cheap builds 8 after 14 cycles (? s)  E - first -5.68e-13, max |dD| 7.7e-10
+guard: peak RSS about 2365 MB, exit status 0

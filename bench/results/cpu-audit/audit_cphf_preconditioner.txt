@@ -1,0 +1,10 @@
+24 atoms, 246 AOs, 51 occupied and 195 virtual orbitals: 9945 pairs; wb97m-v/def2-svp, solvent none; SCF 34 s, E = -679.5842737918, gap 0.353 Eh
+H1: 220 s
+diag  5 cycles after the uncoupled solution, trial vectors [72, 71, 69, 59, 1] = 272, 344 responses of a density, 242 s; CPHF part of the Hessian against the first variant: 0.0e+00 Eh/Bohr^2
+  check of the Coulomb block against mf.get_j: 1.6e-12 of 1.0e+00
+  j: P of 9945 pairs in 12 s (asymmetry 1.3e-13)
+j     4 cycles after the uncoupled solution, trial vectors [72, 71, 69, 40] = 252, 324 responses of a density, 222 s; CPHF part of the Hessian against the first variant: 3.6e-08 Eh/Bohr^2
+  check of the Coulomb block against mf.get_j: 6.6e-04 of 1.0e+00
+  jri: P of 9945 pairs in 7 s (asymmetry 6.1e-18)
+jri   4 cycles after the uncoupled solution, trial vectors [72, 71, 69, 40] = 252, 324 responses of a density, 222 s; CPHF part of the Hessian against the first variant: 3.6e-08 Eh/Bohr^2
+guard: peak RSS about 9447 MB, exit status 0

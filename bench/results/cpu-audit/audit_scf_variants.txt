@@ -1,0 +1,67 @@
+output file: scratch/audit/caf_var/pyscf.out
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, model exact
+Overwritten attributes  with_full_dm  of <class 'pyscf.sgx.sgx.SGXSMDRKS'>
+>>> [   89.4 s,   1.6 GB] cheap SCF (factor 100): 89.3 s, 11 cycles, converged True; cycle, SGX level, full build, |g|: 1:0i 1.3e+00  2:0i 1.8e+00  3:0i 1.0e-01  4:0i 7.2e-02  5:0F 1.5e-02  6:0i 7.0e-03  7:1F 4.9e-03  8:1i 3.0e-03  9:1F 8.0e-04  10:1F 3.0e-04  11:1F 1.4e-04
+>>> [  155.8 s,  11.4 GB] reference 1: 66.3 s, E = -680.371612799776
+>>> [  269.1 s,  11.3 GB] tree: 2 references, 6 micro cycles, 7 cheap builds in 59.6 s, further model builds 53.6 s; E = -680.371613202267, |g| = 4.66e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+      micro 1  E(pred)= -680.371613167335  dE= -3.68e-07  |g|= 3.75e-04  |D - D_ref|= 6.60e-02  build 8.33 s, K 5.45 s
+      micro 2  E(pred)= -680.371613180886  dE= -1.36e-08  |g|= 3.27e-04  |D - D_ref|= 7.28e-02  build 8.57 s, K 5.69 s
+      micro 3  E(pred)= -680.371613200684  dE= -1.98e-08  |g|= 7.98e-05  |D - D_ref|= 7.33e-02  build 8.30 s, K 5.42 s
+      micro 4  E(pred)= -680.371613202042  dE= -1.36e-09  |g|= 1.89e-05  |D - D_ref|= 7.36e-02  build 8.48 s, K 5.62 s
+      micro 5  E(pred)= -680.371613202342  dE= -3.00e-10  |g|= 9.94e-06  |D - D_ref|= 7.38e-02  build 8.31 s, K 5.45 s
+      micro 6  E(pred)= -680.371613202405  dE= -6.30e-11  |g|= 4.46e-06  |D - D_ref|= 7.38e-02  build 8.47 s, K 5.58 s
+    reference 2  E= -680.371613202267  |g|= 4.66e-06  2|g|^2/gap= 1.23e-10  E - predicted= 1.38e-10
+>>> [  269.1 s,  11.2 GB]     against the first variant: E +0.00e+00 Eh, max |dD| 0.0e+00; in all 268.9 s
+>>> [  374.0 s,  11.3 GB] reuse: 2 references, 6 micro cycles, 6 cheap builds in 51.2 s, further model builds 53.7 s; E = -680.371613202264, |g| = 4.66e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+      micro 1  E(pred)= -680.371613167332  dE= -3.68e-07  |g|= 3.75e-04  |D - D_ref|= 6.60e-02  build 8.31 s, K 5.44 s
+      micro 2  E(pred)= -680.371613180885  dE= -1.36e-08  |g|= 3.27e-04  |D - D_ref|= 7.28e-02  build 8.55 s, K 5.65 s
+      micro 3  E(pred)= -680.371613200686  dE= -1.98e-08  |g|= 7.98e-05  |D - D_ref|= 7.33e-02  build 8.29 s, K 5.42 s
+      micro 4  E(pred)= -680.371613202038  dE= -1.35e-09  |g|= 1.89e-05  |D - D_ref|= 7.36e-02  build 8.51 s, K 5.62 s
+      micro 5  E(pred)= -680.371613202340  dE= -3.02e-10  |g|= 9.94e-06  |D - D_ref|= 7.38e-02  build 8.34 s, K 5.47 s
+      micro 6  E(pred)= -680.371613202400  dE= -5.96e-11  |g|= 4.46e-06  |D - D_ref|= 7.38e-02  build 8.51 s, K 5.63 s
+    reference 2  E= -680.371613202264  |g|= 4.66e-06  2|g|^2/gap= 1.23e-10  E - predicted= 1.36e-10
+>>> [  374.0 s,  11.2 GB]     against the first variant: E +2.73e-12 Eh, max |dD| 2.2e-09; in all 260.5 s
+>>> [  479.2 s,  11.3 GB] reuse+push: 2 references, 6 micro cycles, 6 cheap builds in 51.2 s, further model builds 53.9 s; E = -680.371613202268, |g| = 4.58e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+      micro 1  E(pred)= -680.371613167334  dE= -3.68e-07  |g|= 3.75e-04  |D - D_ref|= 6.60e-02  build 8.31 s, K 5.45 s
+      micro 2  E(pred)= -680.371613185432  dE= -1.81e-08  |g|= 2.87e-04  |D - D_ref|= 7.24e-02  build 8.53 s, K 5.61 s
+      micro 3  E(pred)= -680.371613200662  dE= -1.52e-08  |g|= 8.16e-05  |D - D_ref|= 7.33e-02  build 8.31 s, K 5.45 s
+      micro 4  E(pred)= -680.371613202072  dE= -1.41e-09  |g|= 1.73e-05  |D - D_ref|= 7.37e-02  build 8.46 s, K 5.55 s
+      micro 5  E(pred)= -680.371613202338  dE= -2.66e-10  |g|= 9.90e-06  |D - D_ref|= 7.38e-02  build 8.30 s, K 5.41 s
+      micro 6  E(pred)= -680.371613202404  dE= -6.62e-11  |g|= 4.38e-06  |D - D_ref|= 7.38e-02  build 8.52 s, K 5.62 s
+    reference 2  E= -680.371613202268  |g|= 4.58e-06  2|g|^2/gap= 1.18e-10  E - predicted= 1.37e-10
+>>> [  479.2 s,  11.2 GB]     against the first variant: E -9.09e-13 Eh, max |dD| 5.7e-07; in all 260.7 s
+>>> [  575.9 s,  11.5 GB] reuse+seed8: 2 references, 5 micro cycles, 5 cheap builds in 42.7 s, further model builds 54.0 s; E = -680.371613202275, |g| = 4.11e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+    DIIS seeded with the cheap SCF's cycles [7, 8, 9, 10]
+      micro 1  E(pred)= -680.371613167888  dE= -3.68e-07  |g|= 3.55e-04  |D - D_ref|= 6.63e-02  build 8.31 s, K 5.45 s
+      micro 2  E(pred)= -680.371613194557  dE= -2.67e-08  |g|= 1.89e-04  |D - D_ref|= 7.27e-02  build 8.50 s, K 5.59 s
+      micro 3  E(pred)= -680.371613201638  dE= -7.08e-09  |g|= 4.96e-05  |D - D_ref|= 7.35e-02  build 8.32 s, K 5.44 s
+      micro 4  E(pred)= -680.371613202321  dE= -6.83e-10  |g|= 1.74e-05  |D - D_ref|= 7.38e-02  build 8.62 s, K 5.70 s
+      micro 5  E(pred)= -680.371613202414  dE= -9.29e-11  |g|= 3.83e-06  |D - D_ref|= 7.38e-02  build 8.30 s, K 5.42 s
+    reference 2  E= -680.371613202275  |g|= 4.11e-06  2|g|^2/gap= 9.52e-11  E - predicted= 1.38e-10
+>>> [  575.9 s,  11.4 GB]     against the first variant: E -8.64e-12 Eh, max |dD| 5.2e-06; in all 252.3 s
+>>> [  667.8 s,  11.3 GB] reuse+seed8+incr: 2 references, 5 micro cycles, 5 cheap builds in 38.1 s, further model builds 53.8 s; E = -680.371613202277, |g| = 5.27e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+    DIIS seeded with the cheap SCF's cycles [7, 8, 9, 10]
+      micro 1  E(pred)= -680.371613162832  dE= -3.63e-07  |g|= 3.55e-04  |D - D_ref|= 6.63e-02  build 7.64 s, K 4.66 s
+      micro 2  E(pred)= -680.371613189184  dE= -2.64e-08  |g|= 1.89e-04  |D - D_ref|= 7.28e-02  build 7.37 s, K 4.51 s
+      micro 3  E(pred)= -680.371613195729  dE= -6.54e-09  |g|= 4.96e-05  |D - D_ref|= 7.35e-02  build 7.55 s, K 4.71 s
+      micro 4  E(pred)= -680.371613196558  dE= -8.28e-10  |g|= 1.74e-05  |D - D_ref|= 7.38e-02  build 7.42 s, K 4.57 s
+      micro 5  E(pred)= -680.371613196512  dE=  4.57e-11  |g|= 3.83e-06  |D - D_ref|= 7.39e-02  build 7.46 s, K 4.59 s
+    reference 2  E= -680.371613202277  |g|= 5.27e-06  2|g|^2/gap= 1.56e-10  E - predicted= -5.76e-09
+>>> [  667.8 s,  11.3 GB]     against the first variant: E -9.78e-12 Eh, max |dD| 4.0e-05; in all 247.6 s
+>>> [  762.2 s,  11.5 GB] reuse+seed8+incr1e-11: 2 references, 5 micro cycles, 5 cheap builds in 40.7 s, further model builds 53.7 s; E = -680.371613202277, |g| = 4.11e-06
+    reference 1  E= -680.371612799776  |g|= 0.00187  2|g|^2/gap= 1.97e-05
+    DIIS seeded with the cheap SCF's cycles [7, 8, 9, 10]
+      micro 1  E(pred)= -680.371613167856  dE= -3.68e-07  |g|= 3.55e-04  |D - D_ref|= 6.63e-02  build 7.90 s, K 5.09 s
+      micro 2  E(pred)= -680.371613194509  dE= -2.67e-08  |g|= 1.89e-04  |D - D_ref|= 7.27e-02  build 8.02 s, K 5.16 s
+      micro 3  E(pred)= -680.371613201589  dE= -7.08e-09  |g|= 4.96e-05  |D - D_ref|= 7.35e-02  build 7.94 s, K 5.10 s
+      micro 4  E(pred)= -680.371613202272  dE= -6.83e-10  |g|= 1.74e-05  |D - D_ref|= 7.38e-02  build 8.16 s, K 5.27 s
+      micro 5  E(pred)= -680.371613202366  dE= -9.33e-11  |g|= 3.83e-06  |D - D_ref|= 7.38e-02  build 7.95 s, K 5.11 s
+    reference 2  E= -680.371613202277  |g|= 4.11e-06  2|g|^2/gap= 9.51e-11  E - predicted= 8.81e-11
+>>> [  762.2 s,  11.4 GB]     against the first variant: E -1.07e-11 Eh, max |dD| 5.2e-06; in all 250.0 s
+>>> [  762.2 s,  11.4 GB] total 762 s
+guard: peak RSS about 11421 MB, exit status 0

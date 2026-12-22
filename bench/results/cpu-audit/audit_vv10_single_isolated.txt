@@ -1,0 +1,7 @@
+24 atoms, 614 AOs; VV10 response grid of level 1: 97000 points, 93473 with rho >= 1e-08; ground-state data 7.3 s
+tree f_t of 8 trial densities: 4.25 s
+f_rho_t: max |value| 1.533e-02, of its pair sums 1.688e-04; numpy double against the tree 5.7e-17 (relative to the largest value); single precision against double: 2.6e-10 of the largest value, largest relative error of an element above 1e-3 of the largest 9.0e-08
+f_gamma_t: max |value| 1.282e+05, of its pair sums 2.603e+02; numpy double against the tree 2.8e-17 (relative to the largest value); single precision against double: 1.2e-10 of the largest value, largest relative error of an element above 1e-3 of the largest 4.3e-09
+numpy's BLAS, (256 x 256) (256 x 8) products: double 35.8 us, single 20.2 us, ratio 1.77
+numpy's BLAS, (256 x 256) (256 x 72) products: double 104.6 us, single 56.1 us, ratio 1.86
+guard: peak RSS about 1005 MB, exit status 0

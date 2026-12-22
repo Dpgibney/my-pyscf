@@ -1,0 +1,85 @@
+    (not wrapped, no such name: Hessian.solve_mo1)
+output file: scratch/audit/rad_e2e_after/pyscf.out
+>>> [    0.0 s, mono 57352.178,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 16 atoms, 402 AOs, (33, 32) electrons, UKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07
+WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+WARN: HOMO -0.185792977021862 >= LUMO -0.185792977021858
+WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+>>> [  100.0 s, mono 57452.117,  11.2 GB] SCF (exact): 99.9 s, E = -421.3778788823, converged True, 2 Fock builds of the model; XC grid 446760 points, VV10 grid 92504, 3903 surface points
+>>> [  100.0 s, mono 57452.117,  11.2 GB] parts of the SCF (99.9 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        20      34.0      33.5  33.5%   7.64  sgx_jk.get_k_only
+        22      18.4      18.4  18.4%   7.89  fused nr_uks
+         2      11.5      11.5  11.5%   7.99  exact get_jk JK
+         2      10.0      10.0  10.0%   8.00  exact get_jk K LR
+        44       8.9       8.9   8.9%   7.71  solvent _int1e_grids_dot
+        20       5.7       5.7   5.7%   7.85  RI-J (df_jk.get_j)
+        22       4.6       4.6   4.6%   8.01  VV10 nr_nlc_vxc
+         2       1.8       1.8   1.8%   1.04  solvent get_D_S
+        20       1.6       1.6   1.6%   3.80  eig
+         4       1.1       1.1   1.1%   7.96  grids pruning
+         1       1.0       0.6   0.6%   7.31  solvent _make_K
+        22       1.6       0.6   0.6%   7.84  solvent _get_q
+         2       0.4       0.4   0.5%   8.09  SGXData.build
+        45       0.3       0.3   0.3%   8.53  get_fock (DIIS)
+         6       0.2       0.2   0.2%   5.69  grids build
+        22      18.6       0.2   0.2%   7.91  XC nr_uks
+         5      17.3       0.0   0.0%   8.12  two-level build: the cheap model
+         1       1.4       0.0   0.0%   6.81  solvent surface build
+         2      34.0       0.0   0.0%   7.78  two-level build: the model
+        22      11.9       0.0   0.0%   8.32  solvent _get_vind
+        60      79.4       0.0   0.0%   5.98  SGX.get_jk (object)
+        22       4.4       0.0   0.0%   4.69  solvent _get_vmat (charges -> Fock)
+        22       4.6       0.0   0.0%   6.05  solvent _get_v (density -> potential)
+        20      39.7       0.0   0.0%   0.00  sgx get_jk JK LR
+                           0.2   0.2%         (not in a wrapped part)
+>>> [  152.5 s, mono 57504.674,  11.4 GB] gradient (exact): 52.6 s, max |g| 1.558e-03, sum over atoms 6.2e-06
+>>> [  152.5 s, mono 57504.674,  11.4 GB] parts of the gradient (52.6 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      22.6      22.6  43.1%   8.00  grad jk_energy_per_atom
+         1      21.6      21.6  41.1%   8.00  grad jk_energy_per_atom LR
+         9       3.1       3.1   5.8%   7.95  fused dot_terms_q
+         1       1.7       1.3   2.6%   7.12  solvent grad_solver
+         1       1.5       1.3   2.5%   8.00  grad VV10
+         1       1.1       1.1   2.0%   7.31  solvent _int1e_grids_deriv
+         1       3.5       0.6   1.2%   7.98  fused get_vxc_grad_q_uks
+         2       0.4       0.4   0.8%   7.76  solvent _int1e_grids_dot
+         1       0.4       0.4   0.8%   1.00  solvent get_D_S
+         1       5.0       0.0   0.0%   9.15  grad XC+VV10 on the grid
+         1       1.5       0.0   0.0%   3.49  solvent grad_qv
+                           0.1   0.1%         (not in a wrapped part)
+WARN: Using finite difference scheme for CDS contribution.
+WARN: Mole.unit (angstrom) is changed to B
+>>> [  927.4 s, mono 58279.614,   2.4 GB] Hessian: 774.9 s (grid_response True, sgx_response True, response auxbasis aug_etb)
+>>> [  927.4 s, mono 58279.614,   2.4 GB] parts of the Hessian (774.9 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         2     158.1     158.1  20.4%   7.97  hess_jk_energy
+        32     129.2     129.2  16.7%   7.97  J/K Fock derivative
+         7      89.8      89.8  11.6%   7.91  fused uks_fxc_mo
+         7      67.4      67.4   8.7%   7.44  sgx_jk._get_k_only_many
+         1      78.8      66.4   8.6%   6.93  XC Fock derivative
+         1      65.8      65.8   8.5%   6.38  XC d2: pair terms
+         7      56.0      52.9   6.8%   7.79  VV10 response
+        13      30.9      30.9   4.0%   7.78  fused dot_terms
+         1      40.3      14.6   1.9%   7.75  VV10 d2
+         1      15.3      13.5   1.7%   7.87  XC d2: grid response
+         3      13.3      13.3   1.7%   7.44  fused dot_terms_owner_mo
+         2       9.7       9.7   1.3%   7.96  vv10 data
+        14       9.7       9.7   1.3%   7.73  solvent _int1e_grids_dot
+         2       9.1       9.1   1.2%   7.96  vv10.weight1_pair
+         1       6.8       6.8   0.9%   7.04  solvent hess_qv
+         2       6.2       6.2   0.8%   7.94  vv10.grid_response_pair
+         7       6.2       6.2   0.8%   7.70  RI-J (df_jk.get_j)
+         1       6.4       6.0   0.8%   7.68  solvent Fock derivative
+         1       4.9       4.5   0.6%   7.54  solvent hess_solver
+         1       6.2       4.2   0.5%   6.74  VV10 Fock derivative
+        21       2.4       2.4   0.3%   7.96  Becke weight derivatives
+         1      17.6       1.9   0.3%   7.79  VV10 d2: grid response terms
+         1     231.3       1.4   0.2%   6.76  CPHF solve_residual
+         1     232.6       0.9   0.1%   4.27  solve_mo1
+         1      29.5       0.7   0.1%   7.94  XC d2: diagonal
+         1     309.7       0.1   0.0%   2.63  partial_hess_elec
+         7      10.2       0.0   0.0%   8.77  solvent response (_B_dot_x)
+         7      67.6       0.0   0.0%  14.13  sgx_jk.get_k_mo
+                           0.3   0.0%         (not in a wrapped part)
+>>> [  927.5 s, mono 58279.617,   2.4 GB] lowest frequencies (cm-1): 88.8 153.0 242.7 245.6 331.8 396.5 406.2 450.8
+>>> [  927.5 s, mono 58279.617,   2.4 GB] total 927 s
+guard: peak RSS about 11574 MB, exit status 0

@@ -1,0 +1,17 @@
+9 atoms, 137 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 8.3 s, E = -80.2756383047, converged True
+VV10 pair sums in double precision: Hessian 61.7 s; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+VV10 pair sums in single precision: Hessian 54.4 s; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+    against the first: max |dH| 6.42e-12 Eh/Bohr^2 (max |H| 0.567), max |d freq| 1.39e-07 cm-1 (of 21 modes)
+VV10 pair sums in double precision: Hessian 57.6 s; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+    against the first: max |dH| 3.97e-14 Eh/Bohr^2 (max |H| 0.567), max |d freq| 2.34e-10 cm-1 (of 21 modes)
+guard: peak RSS about 4961 MB, exit status 0
+11 atoms, 217 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 22.2 s, E = -230.7562762581, converged True
+VV10 pair sums in double precision: Hessian 157.2 s; lowest frequencies -2619.80 37.46 147.11 176.24 180.17 241.49
+VV10 pair sums in single precision: Hessian 140.0 s; lowest frequencies -2619.80 37.46 147.11 176.24 180.17 241.49
+    against the first: max |dH| 1.25e-11 Eh/Bohr^2 (max |H| 0.579), max |d freq| 6.44e-08 cm-1 (of 27 modes)
+guard: peak RSS about 9645 MB, exit status 0
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 99.2 s, E = -421.3778788823, converged True
+VV10 pair sums in double precision: Hessian 809.7 s; lowest frequencies 88.84 153.04 242.73 245.56 331.82 396.52
+VV10 pair sums in single precision: Hessian 782.6 s; lowest frequencies 88.84 153.04 242.73 245.56 331.82 396.52
+    against the first: max |dH| 1.61e-11 Eh/Bohr^2 (max |H| 0.778), max |d freq| 2.39e-08 cm-1 (of 42 modes)
+guard: peak RSS about 14164 MB, exit status 0

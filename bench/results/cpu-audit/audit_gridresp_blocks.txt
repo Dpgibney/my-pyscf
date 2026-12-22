@@ -1,0 +1,7 @@
+16 atoms, 402 AOs, UKS, 8 threads; XC grid 446760 points
+max_memory     30 MB: blocks of 224 points,  141.4 s, CPU/wall 7.30, against the first 0.0e+00
+max_memory    100 MB: blocks of 392 points,  108.8 s, CPU/wall 6.80, against the first 1.8e-13
+max_memory    400 MB: blocks of 1736 points,  101.4 s, CPU/wall 5.22, against the first 5.8e-13
+max_memory   1500 MB: blocks of 6664 points,  101.3 s, CPU/wall 4.06, against the first 6.1e-13
+max_memory   9000 MB: blocks of 40040 points,  105.2 s, CPU/wall 2.82, against the first 2.1e-12
+guard: peak RSS about 9419 MB, exit status 0

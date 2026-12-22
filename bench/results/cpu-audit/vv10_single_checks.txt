@@ -1,0 +1,14 @@
+# tight_cphf: the CPHF at tight residual tolerances, VV10 pair sums in double and single precision (wB97M-V/def2-TZVPD, grids (75,302)/(50,194), grid_response, 8 threads)
+# per line: [(cycles, trial vectors, max residual)] and the Hessian's wall time
+H2O2 tol 0.0001: double [('5', '42', '5.28e-05')] 8.7 s, single [('5', '42', '5.28e-05')] 7.7 s, max |dH| 5.50e-12
+H2O2 tol 1e-08: double [('9', '81', '4.05e-09')] 10.5 s, single [('9', '81', '4.05e-09')] 9.9 s, max |dH| 5.50e-12
+H2O2 tol 1e-10: double [('11', '99', '4.12e-11')] 11.4 s, single [('11', '100', '3.55e-11')] 10.6 s, max |dH| 5.49e-12
+H2O2 tol 1e-12: double [('13', '118', '2.84e-13')] 12.4 s, single [('13', '116', '5.2e-13')] 11.7 s, max |dH| 5.47e-12
+OH tol 0.0001: double [('5', '14', '7.84e-05')] 2.3 s, single [('5', '14', '7.84e-05')] 2.2 s, max |dH| 2.62e-12
+OH tol 1e-08: double [('14', '34', '4.07e-09')] 3.0 s, single [('14', '34', '4.07e-09')] 2.9 s, max |dH| 2.62e-12
+OH tol 1e-10: double [('16', '40', '8.72e-11')] 3.0 s, single [('16', '40', '8.72e-11')] 3.1 s, max |dH| 2.62e-12
+OH tol 1e-12: double [('19', '47', '5.95e-13')] 3.2 s, single [('19', '47', '5.95e-13')] 3.3 s, max |dH| 2.62e-12
+
+# kernel_range: the size of the pair-kernel elements that single precision rounds, the radical's VV10 data
+90324 points, rho 1.0e-08 to 3.0e+02; omega 1.8e-01 to 4.4e+01, kappa 0.75 to 41.98; max |rho domega/drho| 4.1e+01, |rho dkappa/drho| 7.0e+00, |rho domega/dgamma| 1.0e+07; max weight 9.3e+00
+1595 rows against all points: largest |element| M_rr 1.1e+00, M_rg 8.7e+06, M_gr 8.7e+06, M_gg 6.9e+13

@@ -1,0 +1,56 @@
+    (not wrapped, no such name: Hessian.solve_mo1)
+output file: scratch/audit/caf_rij/pyscf.out
+>>> [    0.0 s, mono 43503.032,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07
+WARN: 2 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+WARN: 2 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+>>> [  187.7 s, mono 43690.676,   2.8 GB] SCF (rijcosx): 187.6 s, E = -680.3716229497, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  187.7 s, mono 43690.677,   2.8 GB] parts of the SCF (187.6 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        22     104.1     102.2  54.5%   7.86  sgx_jk.get_k_only
+        42      24.7      24.7  13.2%   7.62  solvent _int1e_grids_dot
+        21      23.8      23.8  12.7%   7.93  fused nr_rks
+        21      14.9      14.7   7.8%   7.77  RI-J (df_jk.get_j)
+        21       9.2       9.2   4.9%   7.99  VV10 nr_nlc_vxc
+         2       3.5       3.5   1.9%   1.01  solvent get_D_S
+         3       1.8       1.8   1.0%   7.92  SGXData.build
+        18       1.7       1.7   0.9%   3.67  eig
+         1       2.5       1.7   0.9%   7.54  solvent _make_K
+        21       3.7       1.2   0.6%   6.89  solvent _get_q
+         4       0.9       0.9   0.5%   7.90  grids pruning
+         8       0.5       0.5   0.2%   6.19  grids build
+         4       0.4       0.4   0.2%   7.96  SGX.build
+        21      24.2       0.3   0.2%   7.92  XC nr_rks
+         1       2.7       0.0   0.0%   5.93  solvent surface build
+         6      49.6       0.0   0.0%   8.73  two-level build: the cheap model
+        21      11.9       0.0   0.0%   6.20  solvent _get_vmat (charges -> Fock)
+         2      32.3       0.0   0.0%   7.54  two-level build: the model
+        65     237.9       0.0   0.0%   4.44  SGX.get_jk (object)
+        21      31.1       0.0   0.0%   9.10  solvent _get_vind
+         1       2.5       0.0   0.0%   8.82  two-level build at a reference
+         1      12.9       0.0   0.0%   8.15  sgx energy on the larger grid
+        21      12.8       0.0   0.0%   2.23  solvent _get_v (density -> potential)
+        21     106.3       0.0   0.0%   0.00  sgx get_jk JK LR
+         1      12.7       0.0   0.0%   0.00  sgx get_jk K LR
+                           0.2   0.1%         (not in a wrapped part)
+>>> [  240.4 s, mono 43743.366,   3.1 GB] gradient (rijcosx): 52.7 s, max |g| 1.516e-01, sum over atoms 1.6e-05
+>>> [  240.4 s, mono 43743.367,   3.1 GB] parts of the gradient (52.7 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      33.0      33.0  62.6%   7.88  sgx grad K
+        13       4.3       4.3   8.2%   7.96  fused dot_terms_q
+         1       3.5       3.5   6.7%   7.80  RI-J gradient (engine)
+         1       3.2       3.2   6.1%   7.15  solvent _int1e_grids_deriv
+         1       3.5       2.7   5.2%   7.10  solvent grad_solver
+         1       3.1       2.6   5.0%   7.99  grad VV10
+         2       1.2       1.2   2.2%   7.65  solvent _int1e_grids_dot
+         1       4.8       0.9   1.7%   7.99  fused get_vxc_grad_q
+         1       0.8       0.8   1.5%   1.00  solvent get_D_S
+         1       4.4       0.0   0.0%   1.85  solvent grad_qv
+         1       4.8       0.0   0.0%   8.12  grad XC
+         1       7.8       0.0   0.0%   0.00  grad XC+VV10 on the grid
+         1       0.6       0.0   0.0%   0.00  solvent _get_vmat (charges -> Fock)
+         1       3.5       0.0   0.0%   0.00  RI-J gradient
+         1       1.2       0.0   0.0%   0.00  solvent _get_vind
+         1       0.6       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           0.2   0.5%         (not in a wrapped part)
+>>> [  240.4 s, mono 43743.368,   3.1 GB] total 240 s
+guard: peak RSS about 4087 MB, exit status 0
