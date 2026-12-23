@@ -1,0 +1,60 @@
+# The fitting basis of sgx_deriv's RI-J Coulomb terms: the Hessian with the exchange terms on SGX's grid of level 2
+# and the exact Coulomb terms against the same with RI-J in several fitting bases, from one SCF, so that each line is
+# what the fit alone costs (2026-12-22, laptop, 8 threads; PySCF perf with df.hessian.rij.aug_etb_deriv).
+# bench/diag/sgx_deriv/aux_fit_scan.py; wB97M-V, no solvent. Candidates: etb = df.aug_etb(mol); etb1.6 = that with
+# the ratio 1.6; etb+L = one more angular momentum; deriv = 'aug_etb' as the option takes it,
+# df.hessian.rij.aug_etb_deriv(mol); deriv-L = that without its additional angular momentum; deriv-light = that on H
+# to Be only. H + H2: h3_ts.xyz, the saddle point of examples/wb97mv_ts.py (a doublet).
+
+$ aux_fit_scan.py bench/results/sgx-deriv/h3_ts.xyz --spin 1 --basis def2-tzvp --exact
+h3_ts.xyz: 3 atoms, 18 AOs, wb97m-v/def2-tzvp, solvent none, 8 threads
+  exchange terms on level 2, exact Coulomb terms: 2.6 s; lowest frequencies -1039.94 902.45 902.45 2072.94
+  every term exact: 2.3 s; the line above against it: max |dH| 5.16e-08, max |d freq| 0.001 cm-1 (mode at -1040)
+  RI-J etb: 87 functions (H 9s 5p 1d), 2.2 s; max |dH| 5.52e-05; max |d freq| 1.204 cm-1 (mode at 902), rms 0.853
+  RI-J etb1.6: 132 functions (H 13s 7p 2d), 2.3 s; max |dH| 2.70e-05; max |d freq| 0.588 cm-1 (mode at 902), rms 0.416
+  RI-J etb+L: 108 functions (H 9s 5p 1d 1f), 2.3 s; max |dH| 5.15e-05; max |d freq| 1.124 cm-1 (mode at 902), rms 0.797
+  RI-J deriv-L: 183 functions (H 9s 9p 5d), 2.3 s; max |dH| 1.01e-05; max |d freq| 0.221 cm-1 (mode at 902), rms 0.156
+  RI-J deriv-light: 204 functions (H 9s 9p 5d 1f), 2.2 s; max |dH| 1.31e-07; max |d freq| 0.002 cm-1 (mode at -1040), rms 0.002
+  RI-J deriv: 204 functions (H 9s 9p 5d 1f), 2.3 s; max |dH| 1.31e-07; max |d freq| 0.002 cm-1 (mode at -1040), rms 0.002
+  RI-J autoaux: 75 functions (H 11s 3p 1d), 2.3 s; max |dH| 2.02e-04; max |d freq| 4.417 cm-1 (mode at 902), rms 3.131
+  RI-J def2-universal-jkfit: 54 functions (H 2s 2p 2d), 2.3 s; max |dH| 6.18e-05; max |d freq| 1.347 cm-1 (mode at 902), rms 1.053
+  RI-J aug-cc-pvtz-jkfit: 138 functions (H 5s 4p 3d 2f), 2.2 s; max |dH| 1.42e-06; max |d freq| 0.017 cm-1 (mode at 2073), rms 0.012
+
+$ aux_fit_scan.py bench/results/sgx-deriv/h3_ts.xyz --spin 1 --basis def2-tzvpd --exact
+h3_ts.xyz: 3 atoms, 27 AOs, wb97m-v/def2-tzvpd, solvent none, 8 threads
+  exchange terms on level 2, exact Coulomb terms: 3.1 s; lowest frequencies -1035.99 878.17 878.17 2071.20
+  every term exact: 2.7 s; the line above against it: max |dH| 2.52e-08, max |d freq| 0.001 cm-1 (mode at -1036)
+  RI-J etb: 141 functions (H 9s 6p 4d), 2.8 s; max |dH| 7.36e-06; max |d freq| 0.165 cm-1 (mode at 878), rms 0.119
+  RI-J etb1.6: 195 functions (H 13s 9p 5d), 2.8 s; max |dH| 9.38e-06; max |d freq| 0.210 cm-1 (mode at 878), rms 0.152
+  RI-J etb+L: 225 functions (H 9s 6p 4d 4f), 2.8 s; max |dH| 1.16e-06; max |d freq| 0.022 cm-1 (mode at -1036), rms 0.016
+  RI-J deriv-L: 222 functions (H 9s 10p 7d), 2.8 s; max |dH| 1.10e-05; max |d freq| 0.246 cm-1 (mode at 878), rms 0.175
+  RI-J deriv-light: 306 functions (H 9s 10p 7d 4f), 2.8 s; max |dH| 1.46e-07; max |d freq| 0.003 cm-1 (mode at 878), rms 0.002
+  RI-J deriv: 306 functions (H 9s 10p 7d 4f), 2.8 s; max |dH| 1.46e-07; max |d freq| 0.003 cm-1 (mode at 878), rms 0.002
+  RI-J autoaux: 138 functions (H 11s 5p 4d), 2.8 s; max |dH| 1.07e-05; max |d freq| 0.239 cm-1 (mode at 878), rms 0.169
+  RI-J def2-universal-jkfit: 54 functions (H 2s 2p 2d), 2.8 s; max |dH| 4.18e-05; max |d freq| 0.539 cm-1 (mode at 878), rms 0.461
+  RI-J aug-cc-pvtz-jkfit: 138 functions (H 5s 4p 3d 2f), 2.8 s; max |dH| 1.57e-06; max |d freq| 0.017 cm-1 (mode at 2071), rms 0.013
+
+$ aux_fit_scan.py O -1.551007 -0.114520 0.000000; H -1.934259 0.762503 0.000000; H -0.599677 0.040712 0.000000; O 1.350625 0.111469 0.000000; H 1.680398 -0.373741 -0.758561; H 1.680398 -0.373741 0.758561 --cands etb,deriv-light,deriv,aug-cc-pvtz-jkfit
+O -1.551007 -0.114520 0.000000; H -1.934259 0.762503 0.000000; H -0.599677 0.040712 0.000000; O 1.350625 0.111469 0.000000; H 1.680398 -0.373741 -0.758561; H 1.680398 -0.373741 0.758561: 6 atoms, 116 AOs, wb97m-v/def2-tzvpd, solvent none, 8 threads
+  exchange terms on level 2, exact Coulomb terms: 16.9 s; lowest frequencies -232.06 -203.39 -159.27 183.02 277.91 565.63
+  RI-J etb: 616 functions (H 9s 6p 4d; O 16s 14p 11d 8f 5g), 14.8 s; max |dH| 1.08e-05; max |d freq| 0.056 cm-1 (mode at 1621), rms 0.037
+  RI-J deriv-light: 836 functions (H 9s 10p 7d 4f; O 16s 14p 11d 8f 5g), 14.8 s; max |dH| 4.69e-06; max |d freq| 0.056 cm-1 (mode at -159), rms 0.026
+  RI-J deriv: 1100 functions (H 9s 10p 7d 4f; O 16s 17p 15d 11f 8g 5h), 15.0 s; max |dH| 2.05e-06; max |d freq| 0.014 cm-1 (mode at -232), rms 0.007
+  RI-J aug-cc-pvtz-jkfit: 392 functions (H 5s 4p 3d 2f; O 11s 8p 6d 3f 2g), 14.7 s; max |dH| 2.31e-05; max |d freq| 0.076 cm-1 (mode at 3783), rms 0.044
+
+$ aux_fit_scan.py C 0.000 0.000 0.000; O 1.220 0.000 0.000; N -0.700 1.150 0.000; H -0.550 -0.950 0.000; H -0.200 2.020 0.000; H -1.700 1.150 0.050 --cands etb,deriv-light,deriv,aug-cc-pvtz-jkfit
+C 0.000 0.000 0.000; O 1.220 0.000 0.000; N -0.700 1.150 0.000; H -0.550 -0.950 0.000; H -0.200 2.020 0.000; H -1.700 1.150 0.050: 6 atoms, 141 AOs, wb97m-v/def2-tzvpd, solvent none, 8 threads
+  exchange terms on level 2, exact Coulomb terms: 23.4 s; lowest frequencies 164.69 575.87 607.06 1036.32 1064.22 1281.34
+  RI-J etb: 729 functions (C 16s 12p 10d 7f 4g; H 9s 6p 4d; N 16s 12p 10d 7f 4g; O 16s 14p 11d 8f 5g), 19.6 s; max |dH| 8.23e-06; max |d freq| 0.095 cm-1 (mode at 165), rms 0.031
+  RI-J deriv-light: 894 functions (C 16s 12p 10d 7f 4g; H 9s 10p 7d 4f; N 16s 12p 10d 7f 4g; O 16s 14p 11d 8f 5g), 19.7 s; max |dH| 3.31e-06; max |d freq| 0.056 cm-1 (mode at 165), rms 0.017
+  RI-J deriv: 1282 functions (C 16s 16p 13d 10f 8g 4h; H 9s 10p 7d 4f; N 16s 16p 13d 10f 8g 4h; O 16s 17p 15d 11f 8g 5h), 20.0 s; max |dH| 2.06e-06; max |d freq| 0.040 cm-1 (mode at 165), rms 0.012
+  RI-J aug-cc-pvtz-jkfit: 450 functions (C 11s 8p 6d 3f 2g; H 5s 4p 3d 2f; N 11s 8p 6d 3f 2g; O 11s 8p 6d 3f 2g), 19.5 s; max |dH| 2.50e-05; max |d freq| 0.371 cm-1 (mode at 165), rms 0.112
+
+$ aux_fit_scan.py P 0 0 0.1; Cl 2.05 0 -0.2; H -0.6 1.2 -0.5; H -0.6 -1.2 -0.5 --cands etb,deriv-light,deriv,aug-cc-pvtz-jkfit
+P 0 0 0.1; Cl 2.05 0 -0.2; H -0.6 1.2 -0.5; H -0.6 -1.2 -0.5: 4 atoms, 107 AOs, wb97m-v/def2-tzvpd, solvent none, 8 threads
+  exchange terms on level 2, exact Coulomb terms: 11.1 s; lowest frequencies 492.57 794.62 857.64 1050.76 2042.83 2132.40
+  RI-J etb: 604 functions (Cl 18s 16p 15d 10f 6g; H 9s 6p 4d; P 18s 15p 13d 9f 6g), 9.4 s; max |dH| 4.71e-06; max |d freq| 0.038 cm-1 (mode at 1051), rms 0.023
+  RI-J deriv-light: 714 functions (Cl 18s 16p 15d 10f 6g; H 9s 10p 7d 4f; P 18s 15p 13d 9f 6g), 9.4 s; max |dH| 2.28e-06; max |d freq| 0.004 cm-1 (mode at 858), rms 0.002
+  RI-J deriv: 1024 functions (Cl 18s 19p 17d 15f 10g 6h; H 9s 10p 7d 4f; P 18s 18p 16d 13f 10g 6h), 9.6 s; max |dH| 1.04e-06; max |d freq| 0.002 cm-1 (mode at 2132), rms 0.001
+  RI-J aug-cc-pvtz-jkfit: 384 functions (Cl 14s 12p 10d 4f 2g; H 5s 4p 3d 2f; P 14s 12p 10d 4f 2g), 9.3 s; max |dH| 2.11e-05; max |d freq| 0.128 cm-1 (mode at 2132), rms 0.078
+

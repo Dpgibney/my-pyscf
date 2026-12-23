@@ -29,6 +29,7 @@ when these were written; committed as 15a6dea6b, 0a51ff180 and cdb8ee504, tag `p
 | `memory_radical_option_after.txt`, `memory_radical_exact_after.txt`, `memory_caffeine_option_after.txt` | the same after the two changes (the test that releases the SCF's semi-direct ERIs for a Hessian, and the block of the response's seminumerical K that was kept through the next one): the working tree of that day |
 | `memory_kmany_peak.txt` | `kmany_peak.py`: one call of the response's seminumerical K for caffeine's 72 perturbations before and after the second change: 13,129 and 9,009 MB given 8,700, the same K |
 | `memory_tests.txt` | PySCF's eight suites on the tree with the two changes, and the two new tests |
+| `memory_radical_option_fit.txt`, `memory_caffeine_option_fit.txt` | the Hessians with `sgx_deriv` again, with the fitting basis of `perf-2026-12-22c` for its Coulomb terms (`df.hessian.rij.aug_etb_deriv`, 1.75 times the functions): the same peaks, the RI-J steps 13.2 s for 7.4 s and 44.3 s for 24.9 s |
 
 The perf data, PySCF's outputs and the Hessians of these runs are in `scratch/audit/` (not tracked), the memory
 traces in `scratch/memtrace/`. The `guard: peak RSS about N MB` lines of the logs here are in MiB (the kernel's kB

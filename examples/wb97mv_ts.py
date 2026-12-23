@@ -28,12 +28,18 @@ frequencies this free energy is ORCA's within 5e-7 Eh (bench/diag/thermo/check_t
 activation is its difference from the free energy of the reactant's minimum computed in the same way: the same model,
 temperature, standard state and treatment of the soft modes.
 
-Larger molecules: the three switches below, all off. Measured on a 57-atom doublet (1198 basis functions, SMD
+The Hessians take their J/K terms at fixed orbitals from seminumerical exchange and RI-J in place of the exact
+derivative integrals (SGX_DERIV below, on): 0.15 cm^-1 or less in the frequencies of the four molecules of 9 to 24
+atoms it was compared on, and 27 to 45% off the Hessian of a molecule of 16 to 24 atoms in def2-TZVPD with
+SGX_RESPONSE.
+
+Larger molecules: the three switches below it, all off. Measured on a 57-atom doublet (1198 basis functions, SMD
 water; 10 cores of a laptop at 2 GHz; NOTES.md, "A UKS transition-state Hessian at production size"):
   - a step of the search (SCF and gradient) with RIJCOSX: 17 min;
   - an analytical Hessian with SGX_RESPONSE: about 5 h (the sum of its parts, each timed alone), half of it the
     CPHF equations, and 15-20 GB with max_memory 14000; over an hour more with the direct J that
-    hobj.sgx_response alone leaves in the response;
+    hobj.sgx_response alone leaves in the response. That is with the exact J/K terms at fixed orbitals, 56 min of
+    it; those of SGX_DERIV took 19 min there (8 cores, timed alone: no Hessian was run with them at that size);
   - PySCF's scratch files (the Hessian's Fock matrix derivatives, 4 GB there) go to $PYSCF_TMPDIR, by default /tmp:
     point it to a directory on a disk where /tmp is held in memory (a tmpfs).
 '''
@@ -59,16 +65,26 @@ mol = gto.M(
     output='wb97mv_ts.out',
 )
 
+# The J/K terms of the Hessians at fixed orbitals (the second derivatives of the J and K energies and the J/K of the
+# Fock matrix derivatives) from seminumerical exchange on SGX's grid of level 2 and RI-J in this build's even-tempered
+# fitting basis for these terms (examples/wb97mv_hessian.py), in place of the exact derivative integrals. The SCF and
+# its orbitals stay exact, and with SGX_RESPONSE a Hessian then evaluates no four-index integral. wB97M-V/def2-TZVPD
+# in SMD water with SGX_RESPONSE (8 cores; NOTES.md, "Seminumerical exchange and RI-J for the Hessian's terms at fixed
+# orbitals" and "The examples take the Hessian's J/K terms at fixed orbitals from `sgx_deriv`"): caffeine's Hessian
+# 2213 -> 1209 s and a 16-atom radical's 769 -> 558 s, their frequencies within 0.10 and 0.11 cm^-1 of those with the
+# exact terms; the saddle points of CH3 + CH4 and CH3O + CH3OH within 0.15 and 0.11 cm^-1, their imaginary modes
+# within 0.09 cm^-1, and no time saved at those 9 and 11 atoms. False: the exact integrals.
+SGX_DERIV = True
 # For larger molecules: RI-J and seminumerical K (RIJCOSX) in the optimization's gradients, with the start Hessian and
-# the frequencies still from exact J and K. On HCN <-> HNC and Cl- + CH3Cl (def2-TZVPD, SMD water) it found the exact
-# saddle point within 1e-4 and 4e-4 Angstrom, and the exact Hessian there gave the frequencies of RIJCOSX's own
-# finite-difference Hessian within 0.3 cm^-1.
+# the frequencies still from an SCF with exact J and K. On HCN <-> HNC and Cl- + CH3Cl (def2-TZVPD, SMD water) it
+# found the exact saddle point within 1e-4 and 4e-4 Angstrom, and the exact Hessian there gave the frequencies of
+# RIJCOSX's own finite-difference Hessian within 0.3 cm^-1.
 RIJCOSX = False
 # For larger molecules: seminumerical K and RI-J (the even-tempered fitting basis) in the CPHF response of the
-# Hessians, 0.03 and 0.1 cm^-1 in the frequencies (examples/wb97mv_hessian.py). The SCF and every derivative integral
-# stay exact. The 57-atom doublet: one evaluation of the response of its 171 nuclear perturbations, of which the
-# CPHF equations take 5 to 7, is 31 min (XC 12, K 10, VV10 7, J 1.5); with direct J, which hobj.sgx_response alone
-# leaves there, 46 min.
+# Hessians, 0.03 and 0.1 cm^-1 in the frequencies (examples/wb97mv_hessian.py). The SCF stays exact, and the
+# derivative integrals are SGX_DERIV's matter. The 57-atom doublet: one evaluation of the response of its 171 nuclear
+# perturbations, of which the CPHF equations take 5 to 7, is 31 min (XC 12, K 10, VV10 7, J 1.5); with direct J,
+# which hobj.sgx_response alone leaves there, 46 min.
 SGX_RESPONSE = False
 # For larger molecules: the start Hessian in a smaller basis, e.g. 'def2-svp' (None: the basis above). It only steers
 # the search, which updates it from the gradients at every step; the frequencies at the end are those of the full
@@ -122,11 +138,14 @@ def make_mf(mol, rijcosx=False):
 
 
 def analytical_hessian(mf):
-    '''The analytical Hessian of a converged mf (exact J and K), Eh/Bohr^2, [natm,natm,3,3]'''
+    '''The analytical Hessian of a converged mf (an SCF with exact J and K), Eh/Bohr^2, [natm,natm,3,3]'''
     hobj = mf.Hessian()
     # The derivatives of the grid points and weights, which PySCF leaves out by default: without them the soft modes
     # of the Cl- + CH3Cl saddle point were up to 41 cm^-1 off.
     hobj.grid_response = True
+    if SGX_DERIV:
+        hobj.sgx_deriv = True                   # seminumerical K for the J/K terms at fixed orbitals (grid level 2)
+        hobj.sgx_deriv_auxbasis = 'aug_etb'     # RI-J for their Coulomb part
     if SGX_RESPONSE:
         hobj.sgx_response = True                # seminumerical K in the CPHF response (and direct J)
         hobj.sgx_response_auxbasis = 'aug_etb'  # RI-J there instead

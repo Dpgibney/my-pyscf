@@ -1,0 +1,50 @@
+# The RI-J Coulomb terms of sgx_deriv on the 16-atom radical by fitting basis, against the exact terms, from stored
+# orbitals (2026-12-22, laptop, 8 threads): bench/diag/sgx_deriv/rij_terms.py RADICAL ORB REF --spin 1 --aux ...
+#   aug_etb              df.aug_etb(mol), what 'aug_etb' was for the option up to perf-2026-12-22b
+#   aug_etb_deriv_light  df.hessian.rij.aug_etb_deriv on H to Be only
+#   aug_etb_deriv        df.hessian.rij.aug_etb_deriv(mol), what 'aug_etb' is for the option now
+# ej: the second derivatives of the Coulomb energy; vj: the derivative of J. "both" is one call for the two, a
+# Hessian makes the two calls "ej alone" and "vj alone".
+
+=== rij_terms.py RADICAL ORB REF --spin 1 --aux aug_etb
+16 atoms, 402 AOs, 2066 auxiliary functions (aug_etb), 8 threads
+both: 6.1 s
+   ej: max err 1.22e-05 (off-diagonal blocks 6.45e-06, rms 9.48e-07); max |ej| 26.845
+   vj: in AOs max err 1.09e-04, rms 7.94e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 1.00e-05 rms 2.97e-07; oo max 5.48e-07
+   vj between orbitals, spin 1: vo max 1.06e-05 rms 2.93e-07; oo max 5.67e-07
+ej alone: 4.4 s
+   ej: max err 1.22e-05 (off-diagonal blocks 6.45e-06, rms 9.48e-07); max |ej| 26.845
+vj alone: 3.2 s
+   vj: in AOs max err 1.09e-04, rms 7.94e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 1.00e-05 rms 2.97e-07; oo max 5.48e-07
+   vj between orbitals, spin 1: vo max 1.06e-05 rms 2.93e-07; oo max 5.67e-07
+    whole process: wall 14.75 s, peak 490100 kB
+=== rij_terms.py RADICAL ORB REF --spin 1 --aux aug_etb_deriv_light
+16 atoms, 402 AOs, 2451 auxiliary functions (aug_etb_deriv_light), 8 threads
+both: 7.3 s
+   ej: max err 4.71e-06 (off-diagonal blocks 2.35e-06, rms 4.70e-07); max |ej| 26.845
+   vj: in AOs max err 9.92e-05, rms 6.75e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 9.03e-06 rms 2.50e-07; oo max 4.10e-07
+   vj between orbitals, spin 1: vo max 1.25e-05 rms 2.47e-07; oo max 4.26e-07
+ej alone: 5.2 s
+   ej: max err 4.71e-06 (off-diagonal blocks 2.35e-06, rms 4.70e-07); max |ej| 26.845
+vj alone: 3.8 s
+   vj: in AOs max err 9.92e-05, rms 6.75e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 9.03e-06 rms 2.50e-07; oo max 4.10e-07
+   vj between orbitals, spin 1: vo max 1.25e-05 rms 2.47e-07; oo max 4.26e-07
+    whole process: wall 17.26 s, peak 504228 kB
+=== rij_terms.py RADICAL ORB REF --spin 1 --aux aug_etb_deriv
+16 atoms, 402 AOs, 3611 auxiliary functions (aug_etb_deriv), 8 threads
+both: 11.0 s
+   ej: max err 2.58e-06 (off-diagonal blocks 1.18e-06, rms 1.97e-07); max |ej| 26.845
+   vj: in AOs max err 5.88e-05, rms 2.08e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 1.89e-06 rms 5.20e-08; oo max 1.32e-07
+   vj between orbitals, spin 1: vo max 2.03e-06 rms 5.17e-08; oo max 1.42e-07
+ej alone: 8.0 s
+   ej: max err 2.58e-06 (off-diagonal blocks 1.18e-06, rms 1.97e-07); max |ej| 26.845
+vj alone: 5.5 s
+   vj: in AOs max err 5.88e-05, rms 2.08e-07; max |vj| 9.010
+   vj between orbitals, spin 0: vo max 1.89e-06 rms 5.20e-08; oo max 1.32e-07
+   vj between orbitals, spin 1: vo max 2.03e-06 rms 5.17e-08; oo max 1.42e-07
+    whole process: wall 25.45 s, peak 616848 kB

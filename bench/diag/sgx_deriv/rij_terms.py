@@ -1,10 +1,10 @@
 '''The RI-J Coulomb terms of df.hessian.rij.get_j_deriv from stored orbitals: their time (both, and each by itself)
 and their errors against the exact Coulomb terms (made once, kept in REF_NPZ): the second derivatives ej, and the
 derivative of J in AOs and between the orbitals.
-Usage: rij_terms.py XYZ|NAME ORB_NPZ REF_NPZ [--spin N] [--aux aug_etb]'''
+Usage: rij_terms.py XYZ|NAME ORB_NPZ REF_NPZ [--spin N] [--aux aug_etb|aug_etb_deriv|aug_etb_deriv_light|NAME]'''
 import argparse, time
 import numpy
-from pyscf import df, lib
+from pyscf import df, gto, lib
 from pyscf.hessian import rhf as rhf_hess
 from pyscf.df.hessian import rij
 from common import load
@@ -16,7 +16,19 @@ a = p.parse_args()
 mol, mf, mos, vir, _ = load(a.mol, a.orb, a.spin)
 natm, nao = mol.natm, mol.nao
 dm = sum(c.dot(c.T) for c in mos) * (1 if a.spin else 2)
-auxmol = df.addons.make_auxmol(mol, df.aug_etb(mol) if a.aux == 'aug_etb' else a.aux)
+if a.aux == 'aug_etb':
+    aux = df.aug_etb(mol)
+elif a.aux in ('aug_etb_deriv', 'aug_etb_deriv_light'):
+    # df.hessian.rij.aug_etb_deriv, the even-tempered basis with the functions of the density's derivative, which
+    # HessianBase.sgx_deriv_auxbasis = 'aug_etb' uses; _light: on H to Be only (the elements that df.aug_etb gives d
+    # functions at most), df.aug_etb's functions on the others
+    aux = rij.aug_etb_deriv(mol)
+    if a.aux.endswith('light'):
+        plain = df.aug_etb(mol)
+        aux = {s: (aux if gto.charge(s) <= 4 else plain)[s] for s in aux}
+else:
+    aux = a.aux
+auxmol = df.addons.make_auxmol(mol, aux)
 print(f'{natm} atoms, {nao} AOs, {auxmol.nao} auxiliary functions ({a.aux}), {lib.num_threads()} threads', flush=True)
 try:
     r = numpy.load(a.ref)

@@ -32,6 +32,8 @@ What differs from the CPU example:
   - the switches RIJCOSX and SGX_RESPONSE are the CPU example's, on the GPU tree's seminumerical K (gpu4pyscf.sgx,
     level-1 grid) and RI-J; RIJCOSX keeps its kernels in double precision (in single precision a density-fitted SCF
     stalls at conv_tol 1e-10: its whole potential is rebuilt at every cycle);
+  - SGX_DERIV, the CPU example's seminumerical exchange and RI-J for the J/K terms of the Hessians at fixed orbitals,
+    has no counterpart in the GPU tree: the derivative integrals of the Hessians here are exact;
   - the CPHF equations are solved on two levels by default (hobj.cphf_two_level): a cheap model whose VV10 response
     is on a coarse grid, then the model's own response for what is left. The result is the model's own;
   - the grid of the CPHF's XC response is mf.cphf_grids, by default SG-1 (50,194) in GPU4PySCF; here level 2, as

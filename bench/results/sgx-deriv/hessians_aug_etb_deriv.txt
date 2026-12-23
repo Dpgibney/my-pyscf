@@ -1,0 +1,54 @@
+# Hessians with hobj.sgx_deriv (grid level 2) and hobj.sgx_deriv_auxbasis = 'aug_etb', which since perf-2026-12-22c is
+# df.hessian.rij.aug_etb_deriv(mol), against the Hessians with the exact J/K terms at fixed orbitals (2026-12-22,
+# laptop, 8 threads). wB97M-V/def2-TZVPD in SMD water unless said. The same comparisons with df.aug_etb as the fitting
+# basis: saddle_points.log, radical_hessians.log, caffeine_hessians.log.
+
+## the two saddle points of ../prune/: hess_sgx_deriv.py XYZ --spin 1 --ref (the exact Hessian of saddle_points.log)
+## --variants sgx2,sgx2j (sgx2: exact Coulomb terms; sgx2j: RI-J in 'aug_etb')
+== sp_ch3_ch4: hess_sgx_deriv.py bench/results/prune/ch3_ch4_ts.xyz --spin 1 --ref (the stored exact Hessian) --variants sgx2,sgx2j  22:58:09
+output file: scratch/ex_sgxderiv/sp_ch3_ch4/pyscf.out
+9 atoms, 137 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 8.4 s, E = -80.2756383047, converged True
+ref: the stored Hessian scratch/sgxhess/ts_ch3_ch4/hessian_exact.npy; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+sgx2: Hessian 60.1 s; lowest frequencies -1758.55 54.91 308.62 310.69 513.43 682.65
+    against the first: max |dH| 1.24e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.136 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.041; below 500 cm-1: max 0.136
+sgx2j: Hessian 54.6 s; lowest frequencies -1758.55 54.90 308.62 310.69 513.43 682.65
+    against the first: max |dH| 1.25e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.146 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.043; below 500 cm-1: max 0.146
+== sp_meo_meoh: hess_sgx_deriv.py bench/results/prune/meo_meoh_ts.xyz --spin 1 --ref (the stored exact Hessian) --variants sgx2,sgx2j  23:00:13
+output file: scratch/ex_sgxderiv/sp_meo_meoh/pyscf.out
+11 atoms, 217 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 22.3 s, E = -230.7562762581, converged True
+ref: the stored Hessian scratch/sgxhess/ts_meo_meoh/hessian_exact.npy; lowest frequencies -2619.80 37.46 147.11 176.24 180.17 241.49
+sgx2: Hessian 143.5 s; lowest frequencies -2619.79 37.37 147.05 176.24 180.15 241.49
+    against the first: max |dH| 3.34e-06 Eh/Bohr^2 (max |H| 0.579), max |d freq| 0.097 cm-1 (mode at 37 cm-1; of 27 modes), rms 0.023; below 500 cm-1: max 0.097
+sgx2j: Hessian 140.6 s; lowest frequencies -2619.79 37.35 147.05 176.24 180.15 241.49
+    against the first: max |dH| 3.41e-06 Eh/Bohr^2 (max |H| 0.579), max |d freq| 0.110 cm-1 (mode at 37 cm-1; of 27 modes), rms 0.025; below 500 cm-1: max 0.110
+
+## the 16-atom radical and caffeine: audit_profile.py through mem_trace.sh (../cpu-audit/memory_radical_option_fit.txt,
+## memory_caffeine_option_fit.txt), their Hessians against the exact ones of the runs of
+## ../cpu-audit/memory_radical_exact_after.txt and ../cpu-audit/caffeine_after.log, and against the ones with df.aug_etb
+## (memory_radical_option_after.txt, memory_caffeine_option_after.txt)
+>>> [  657.9 s,   2.4 GB] Hessian: 558.2 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+   against the exact terms: max |dH| 6.16e-06 Eh/Bohr^2, max |d freq| 0.110 cm-1 (mode at 243 cm-1; of 42), rms 0.019
+   against sgx_deriv with df.aug_etb: max |dH| 1.27e-05 Eh/Bohr^2, max |d freq| 0.038 cm-1 (mode at 1472 cm-1; of 42), rms 0.014
+   against the same through examples/wb97mv_hessian.py (no small_rho_cutoff): max |dH| 4.19e-09 Eh/Bohr^2, max |d freq| 0.000 cm-1 (mode at 243 cm-1; of 42), rms 0.000
+   lowest frequencies 88.82 153.01 242.62 245.55 331.80 396.53
+>>> [ 1460.3 s,   3.8 GB] Hessian: 1209.2 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+   against the exact terms: max |dH| 1.97e-05 Eh/Bohr^2, max |d freq| 0.101 cm-1 (mode at 235 cm-1; of 66), rms 0.022
+   against sgx_deriv with df.aug_etb: max |dH| 1.23e-05 Eh/Bohr^2, max |d freq| 0.035 cm-1 (mode at 923 cm-1; of 66), rms 0.012
+   lowest frequencies -124.01 25.92 108.04 170.81 186.69 200.25
+
+## HCN <-> HNC at the saddle points of the committed example's runs (examples_ab.txt: ts_hcn_default, ts_hcn_smd),
+## def2-TZVP: hess_sgx_deriv.py XYZ --basis def2-tzvp --solvent none|water --variants exact,sgx2,sgx2j
+# ts_hcn_default, solvent none
+3 atoms, 68 AOs, RKS wb97m-v/def2-tzvp, solvent none, 8 threads; SCF 0.9 s, E = -93.3611234609, converged True
+exact: Hessian 4.4 s; lowest frequencies -1114.57 2110.46 2664.73
+sgx2: Hessian 4.1 s; lowest frequencies -1114.56 2110.46 2664.73
+    against the first: max |dH| 2.62e-06 Eh/Bohr^2 (max |H| 1.099), max |d freq| 0.004 cm-1 (mode at -1115 cm-1; of 3 modes), rms 0.003; below 500 cm-1: max 0.000
+sgx2j: Hessian 4.0 s; lowest frequencies -1114.57 2110.46 2664.74
+    against the first: max |dH| 2.70e-06 Eh/Bohr^2 (max |H| 1.099), max |d freq| 0.004 cm-1 (mode at 2665 cm-1; of 3 modes), rms 0.003; below 500 cm-1: max 0.000
+# ts_hcn_smd, solvent water
+3 atoms, 68 AOs, RKS wb97m-v/def2-tzvp, solvent water, 8 threads; SCF 1.2 s, E = -93.3600320137, converged True
+exact: Hessian 6.0 s; lowest frequencies -1118.19 2073.46 2578.18
+sgx2: Hessian 5.1 s; lowest frequencies -1118.18 2073.46 2578.18
+    against the first: max |dH| 1.43e-06 Eh/Bohr^2 (max |H| 1.065), max |d freq| 0.006 cm-1 (mode at -1118 cm-1; of 3 modes), rms 0.004; below 500 cm-1: max 0.000
+sgx2j: Hessian 5.0 s; lowest frequencies -1118.18 2073.46 2578.18
+    against the first: max |dH| 1.42e-06 Eh/Bohr^2 (max |H| 1.065), max |d freq| 0.005 cm-1 (mode at -1118 cm-1; of 3 modes), rms 0.003; below 500 cm-1: max 0.000

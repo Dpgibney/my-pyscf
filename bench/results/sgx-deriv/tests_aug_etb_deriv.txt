@@ -1,0 +1,14 @@
+# PySCF's suites on the tree of perf-2026-12-22c (perf at d144d0292 + the four files of d82e35b13, as committed), scripts/run_tests.sh, 8 workers, 2026-12-22 23:48
+## hessian sgx df solvent grad (they include the two new tests: df/test/test_rij_hessian.py::KnownValues::test_aug_etb_deriv, hessian/test/test_sgx_deriv.py::KnownValues::test_auxbasis_keyword)
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 656 passed, 30 skipped, 95 warnings, 143 subtests passed in 303.32s (0:05:03)
+   test_grad_solvent: the SMD gradient's reference value, 1.17e-4 off against 1e-4 on unmodified PySCF too
+## scf dft tdscf
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+4 failed, 522 passed, 36 skipped, 35 warnings in 89.28s (0:01:29)
+   the four: module 'pyscf.dft' has no attribute 'xcfun' (XCFun is not built here)
+## before the last comment-only edit of hessian/rhf.py, the three suites alone (hessian df sgx), 2026-12-22 22:1x
+194 passed, 6 skipped, 79 warnings, 13 subtests passed in 166.08s (0:02:46)

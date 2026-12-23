@@ -66,6 +66,6 @@ for v in a.variants.split(','):
         k = numpy.argmax(abs(w - w0))
         print(f'    against the first: max |dH| {abs(h - h0).max():.2e} Eh/Bohr^2 (max |H| {abs(h0).max():.3f}), '
               f'max |d freq| {abs(w - w0).max():.3f} cm-1 (mode at {w0[k]:.0f} cm-1; of {w.size} modes), '
-              f'rms {numpy.sqrt(numpy.mean((w - w0)**2)):.3f}; below 500 cm-1: max {abs((w - w0)[abs(w0) < 500]).max():.3f}',
+              f'rms {numpy.sqrt(numpy.mean((w - w0)**2)):.3f}; below 500 cm-1: max {abs((w - w0)[abs(w0) < 500]).max(initial=0.):.3f}',
               flush=True)
     res[v] = (h, w)

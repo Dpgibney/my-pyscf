@@ -1,0 +1,56 @@
+# SMD's non-electrostatic (CDS) term at the hydrogen between the two carbons of CH3 + CH4 (2026-12-22, laptop).
+# Found when examples/wb97mv_ts.py (def2-TZVPD, SMD water, RIJCOSX and SGX_RESPONSE on) gave two imaginary modes at
+# its end point with SGX_DERIV on. The Hessian with the exact integrals has the same modes there; the cause is the
+# CDS term, in the unchanged SMD of PySCF. Nothing was changed.
+# Geometries: ../prune/ch3_ch4_ts.xyz (the saddle point, exact gradients, C-H-C 180 degrees),
+#   ch3_ch4_rijcosx_end_old.xyz (the committed example's end point, 13 steps, E -80.2756234665, frequencies
+#   -1762.1 40.0 57.1 75.8 496.8 ..., G -80.2284612559) and ch3_ch4_rijcosx_end_new.xyz (with SGX_DERIV, 14 steps,
+#   E -80.2756248354, -1760.0 -1009.3 41.4 212.5 488.4 ..., G -80.2277483241); the saddle point itself in SMD:
+#   E -80.2756383047, -1758.46 55.04 308.59 310.73 513.43.
+
+The Hessians at ch3_ch4_rijcosx_end_new.xyz (UKS wB97M-V/def2-TZVPD, an SCF with exact J and K; hess_sgx_deriv.py
+--variants exact,sgx2j, PySCF perf-2026-12-22c), their lowest frequencies in cm^-1:
+  SMD water, exact terms:  -1760.01 -1009.36 41.33 212.50 488.37 683.52 683.92 845.30
+  SMD water, sgx_deriv:    -1760.05 -1009.26 41.45 212.47 488.37 683.49 683.90 845.32
+      max |dH| 1.18e-05 Eh/Bohr^2, max |d freq| 0.118 cm^-1, rms 0.038
+  no solvent, exact terms:  -1757.43 111.09 323.63 323.81 517.88 694.27 694.35 1136.83
+  no solvent, sgx_deriv:    -1757.48 111.14 323.65 323.79 517.88 694.25 694.33 1136.82
+      max |dH| 1.25e-05 Eh/Bohr^2, max |d freq| 0.076 cm^-1, rms 0.026
+  SMD water, exact terms, the molecule rotated (C...C along z): -1759.98 -1009.79 60.28 210.05 488.16 682.90 683.55 845.31
+The block of the bridging hydrogen with itself (Eh/Bohr^2): along the C...C line, across it in the plane of the bend,
+across it out of that plane:
+  SMD water         -9.545e-02  -2.413e-02  +4.431e-02
+  no solvent        -9.558e-02  +5.559e-02  +5.556e-02
+  SMD - no solvent  +1.355e-04  -7.972e-02  -1.125e-02
+
+$ bench/diag/wb97mv/uks_ts_audit/smd_rotation/cds_bridging_h.py --scan --offsets ../prune/ch3_ch4_ts.xyz ch3_ch4_rijcosx_end_old.xyz ch3_ch4_rijcosx_end_new.xyz
+# (no SCF: the term depends on the geometry alone; atom 0 is the bridging hydrogen, atoms 1 and 2 the carbons)
+CDS second derivatives of atom 0 with itself, along the line of atoms 1 and 2 and across it (Eh/Bohr^2), solvent water
+ch3_ch4_ts.xyz: angle 1-0-2 180.00 deg, atom 0 0.0000 A off the line; along +0.00e+00, across +0.00e+00 and +0.00e+00; largest element of the whole matrix 2.39e-03
+ch3_ch4_rijcosx_end_old.xyz: angle 1-0-2 177.45 deg, atom 0 0.0298 A off the line; along +3.23e-04, across -1.54e-02 and -1.56e-02; largest element of the whole matrix 1.56e-02
+ch3_ch4_rijcosx_end_new.xyz: angle 1-0-2 178.06 deg, atom 0 0.0226 A off the line; along +1.38e-04, across -7.81e-02 and -9.59e-03; largest element of the whole matrix 7.13e-02
+ch3_ch4_rijcosx_end_new.xyz: the CDS gradient on atom 0 along the direction across the line with the larger curvature, as the atom moves along it:
+   -2e-03 Bohr: -1.726146788e-04 Eh/Bohr
+   -1e-03 Bohr: -3.176012880e-04 Eh/Bohr
+   -2e-04 Bohr: -3.926269659e-04 Eh/Bohr
+   -1e-04 Bohr: -4.007573139e-04 Eh/Bohr
+   +0e+00 Bohr: -4.086706066e-04 Eh/Bohr
+   +1e-04 Bohr: -4.163797274e-04 Eh/Bohr
+   +2e-04 Bohr: -4.238963089e-04 Eh/Bohr
+   +1e-03 Bohr: -4.781902802e-04 Eh/Bohr
+   +2e-03 Bohr: -5.350054038e-04 Eh/Bohr
+ch3_ch4_ts.xyz: atom 0 moved across the line of atoms 1 and 2 from a point on it:
+   offset (A)   E_CDS - E_CDS(0) (Eh)   gradient on the atom (Eh/Bohr)   curvature (Eh/Bohr^2)
+   0.000        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.005        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.010        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.015        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.018        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.020        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.021        +0.000e+00               +0.000e+00                       +0.00e+00
+   0.022        -2.025e-07               -2.796e-04                       -1.25e-01
+   0.023        -9.067e-07               -4.489e-04                       -6.80e-02
+   0.025        -2.993e-06               -6.367e-04                       -3.74e-02
+   0.030        -1.024e-05               -8.654e-04                       -1.59e-02
+   0.040        -2.858e-05               -1.045e-03                       -5.58e-03
+   0.050        -4.910e-05               -1.118e-03                       -2.67e-03

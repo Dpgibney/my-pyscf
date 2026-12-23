@@ -13532,7 +13532,10 @@ change of a frequency against the exact one.
   on the radical.
 - **RHF and UHF Hessians, density-fitted SCF objects, Cartesian functions for the RI-J terms:** refused or exact, as
   above. No GPU counterpart.
-- **The examples** (`wb97mv_hessian.py`, `wb97mv_ts.py`) do not set the option.
+- **The examples** (`wb97mv_hessian.py`, `wb97mv_ts.py`) did not set the option when this was written. They do
+  since the section "The examples take the Hessian's J/K terms at fixed orbitals from `sgx_deriv`" below, in
+  which `'aug_etb'` as `sgx_deriv_auxbasis` also became a fitting basis of its own for these terms
+  (`df.hessian.rij.aug_etb_deriv`); the figures of this section are with `df.aug_etb`.
 - **The cutoffs** of the first subsection (the response-grid pruning, the 1e-12 integral threshold, the VV10 pair
   cutoff): not implemented, not asked for.
 - **T2 on a coarser grid than M34**, single precision for the kernel's integrals: measured or considered above, not
@@ -13675,6 +13678,216 @@ the resident memory sampled every 0.25 s; memory in MB and GB of 1e6 and 1e9 byt
   test), pushed 2026-12-22 with the commit of the next section as the annotated tag `perf-2026-12-22c` (the user,
   asked whether to commit, tag, pin and push: "Yes please, also update the examples to use this Approach"),
   pinned in `scripts/pins.txt`. Python only: nothing to rebuild.
+
+## The examples take the Hessian's J/K terms at fixed orbitals from `sgx_deriv`; the fitting basis of its Coulomb terms (laptop), 2026-12-22
+The user, asked whether to commit, tag, pin and push the memory work above: "Yes please, also update the examples to
+use this Approach". "This approach" was taken as `sgx_deriv`, the option of the section before last, and "the
+examples" as the two CPU examples that compute a Hessian. Running the TS example old against new found a case the
+option's validation had not covered, H + H2, 1.2 cm^-1 off: the fitting basis of the Coulomb terms, changed in the
+fork. One of the end-to-end runs then showed a second imaginary mode, which is not the option's: it is SMD's
+non-electrostatic term at a hydrogen between two carbons, there with the exact integrals as well ("SMD's CDS term"
+below; not changed). Every run: 8 threads, one job at a time.
+- **What was done:**
+  1. `examples/wb97mv_hessian.py` sets `hobj.sgx_deriv = True` and `hobj.sgx_deriv_auxbasis = 'aug_etb'`.
+     `examples/wb97mv_ts.py` has the switch `SGX_DERIV = True` for the same two lines in `analytical_hessian`, so
+     for its start Hessian and for the Hessian at the saddle point. On in both as they are written; the switches
+     for larger molecules (`RIJCOSX`, `SGX_RESPONSE`, `START_HESSIAN_BASIS`, the commented `sgx_response` lines)
+     stay off as they were. `examples/wb97mv_ts_gpu.py` says in its list of differences that the option has no
+     counterpart in the GPU tree, whose derivative integrals stay exact. `wb97mv_tda.py` and `wb97mv_geomopt.py`
+     compute no Hessian.
+  2. In the fork, `'aug_etb'` as `sgx_deriv_auxbasis` is now `df.hessian.rij.aug_etb_deriv(mol)`, new: the
+     even-tempered basis of `df.aug_etb` with the functions that the derivative of the density takes ("The fitting
+     basis" below). `sgx_response_auxbasis = 'aug_etb'` is `df.aug_etb(mol)` as before: the response has no
+     derivative of the density to fit.
+- **The TS example old against new:** `bench/diag/wb97mv/uks_ts_audit/ts_example_variants.sh` on the committed
+  example (old, workspace 75fbbf8, no `sgx_deriv`) and on the changed one, its eight variants on HCN <-> HNC and
+  H + H2 (a doublet), def2-TZVP; the steps of the search and the frequencies at the saddle point (cm^-1, printed
+  to 0.1). "First" is the changed example on the fork as tagged (`df.aug_etb` for the Coulomb terms), "final" on the
+  fork with the fitting basis below.
+
+  | run | old | first | final |
+  |---|---|---|---|
+  | HCN, default | 14: -1114.6 2110.5 2664.7 | 14: -1114.6 2110.5 2664.8 | 14: -1114.6 2110.5 2664.8 |
+  | HCN, def2-SVP start Hessian | 13: -1114.6 2110.5 2664.8 | the same | the same |
+  | HCN, SMD | 8: -1118.2 2073.5 2578.2 | 8: -1118.5 2073.4 2578.6 | 8: -1118.4 2073.4 2578.4 |
+  | HCN, def2-SVP start, SMD | 9: -1110.0 2073.7 2584.1 | the same | the same |
+  | HCN, `RIJCOSX` | 9: -1114.0 2110.5 2662.4 | 10: -1114.5 2110.5 2664.8 | 12: -1114.2 2110.5 2663.6 |
+  | HCN, `SGX_RESPONSE` | 14: -1114.6 2110.5 2664.7 | 14: -1114.6 2110.5 2664.8 | 14: -1114.6 2110.5 2664.8 |
+  | HCN, all three | 13: -1114.6 2110.5 2664.8 | the same | the same |
+  | HCN, all three, SMD | 9: -1109.8 2073.7 2584.2 | the same | the same |
+  | H3, default | 5: -1039.8 902.5 902.5 2072.9 | 5: -1039.9 **901.3 901.3** 2072.9 | 5: -1039.8 902.5 902.5 2072.9 |
+  | H3, def2-SVP start Hessian | 10: -1038.4 902.2 902.2 2073.2 | 10: -1038.6 **901.0 901.0** 2073.1 | 10: -1038.4 902.2 902.2 2073.2 |
+  | H3, SMD | 6: -1040.7 882.0 882.0 2070.2 | 6: -1040.8 **880.7 880.7** 2070.2 | 6: -1040.7 882.0 882.0 2070.2 |
+  | H3, def2-SVP start, SMD | 10: -1040.3 881.9 881.9 2070.3 | 10: -1040.4 **880.6 880.6** 2070.3 | 10: -1040.3 881.9 881.9 2070.3 |
+  | H3, `RIJCOSX` | 5: -1039.9 902.5 902.5 2072.9 | 5: -1040.0 **901.3 901.3** 2072.9 | 5: -1039.9 902.5 902.5 2072.9 |
+  | H3, `SGX_RESPONSE` | 5: -1039.9 902.5 902.5 2072.9 | 5: -1040.1 **901.3 901.3** 2072.9 | 5: -1040.0 902.5 902.5 2072.9 |
+  | H3, all three | 10: -1038.7 902.2 902.2 2073.1 | 10: -1038.8 **901.0 901.0** 2073.1 | 10: -1038.7 902.2 902.2 2073.1 |
+  | H3, all three, SMD | 10: -1040.6 881.9 881.9 2070.3 | 10: -1040.7 **880.6 880.6** 2070.2 | 10: -1040.6 881.9 881.9 2070.3 |
+
+  - Final against old (`compare_runs.py`): the same number of steps in 15 of 16 runs, G at the saddle point within
+    6.5e-8 Eh in those except HCN in SMD (3.9e-7 Eh, 0.2 cm^-1: the two searches end 7e-9 Eh apart, and in SMD the
+    frequencies of the bridging hydrogen move with the geometry and the orientation, section "In SMD the
+    frequencies depend on the molecule's orientation"). The run times are the same (9 to 35 s each).
+  - HCN with `RIJCOSX`: 9, 10 and 12 steps, and 2662.4, 2664.8 and 2663.6 cm^-1 at the three end points. This search
+    stops where the gradient of the RIJCOSX model is converged, at 1.5e-4, 4.9e-5 and 9.1e-5 Eh/Bohr of the exact
+    model's, and its end point has moved between versions of the example before (10 steps and 2664.6 cm^-1 on
+    2026-11-26, `bench/results/prune/examples_ab.txt`). At one geometry the option changes HCN's frequencies by
+    0.006 cm^-1 or less, without a solvent and in SMD (`hess_sgx_deriv.py` at the old runs' saddle points: 0.004
+    and 0.005 with RI-J, 0.004 and 0.006 with the exact Coulomb terms), so the differences above are those of the
+    end points.
+  - With `SGX_DERIV = False` the changed example gives the old one's runs again: the four variants run
+    (`default` and `allon_smd` of both molecules) have the same steps, frequencies and G to every printed digit.
+  - `examples/wb97mv_hessian.py` as written (water, def2-TZVPD): 1623.8 3859.4 3954.0 cm^-1 for 1623.8 3859.4
+    3953.9, 5.3 s for 5.2 s.
+- **H + H2, 1.2 cm^-1:** at the old run's saddle point (`hess_sgx_deriv.py`, def2-TZVP, no solvent) the exchange
+  terms on level 2 with the exact Coulomb terms are 0.001 cm^-1 from the exact Hessian (5e-8 Eh/Bohr^2), and so on
+  levels 3 to 5; with RI-J in `df.aug_etb` the bending mode is 1.204 cm^-1 low on every level. It is the fit:
+
+  | fitting basis of the Coulomb terms (H + H2, def2-TZVP) | functions | largest change of a frequency, cm^-1 |
+  |---|---|---|
+  | `df.aug_etb`, ratio 2 (9s 5p 1d on H) | 87 | 1.204 |
+  | `df.aug_etb`, ratio 1.6 | 132 | 0.588 |
+  | `df.aug_etb` with an f shell (the d shell's exponent) | 108 | 1.124 |
+  | the p and d shells with the exponents of the shell below, no f (9s 9p 5d) | 183 | 0.221 |
+  | both: `rij.aug_etb_deriv` (9s 9p 5d 1f) | 204 | 0.002 |
+  | `df.autoaux` (11s 3p 1d) | 75 | 4.417 |
+  | `def2-universal-jkfit` (2s 2p 2d) | 54 | 1.347 |
+  | `aug-cc-pvtz-jkfit` (5s 4p 3d 2f) | 138 | 0.017 |
+
+  The second derivatives of the fitted Coulomb energy hold `r^x V^-1 r^y`, the Coulomb energy of the fitted
+  derivative of the density (`df/hessian/rij.py`'s formulas). `df.aug_etb` is built for the density: the functions
+  of angular momentum L have the exponents of the AO products that reach L. The derivative of such a product has
+  components of L+1 with the same exponents, which that basis lacks, and what it misses of the derivative lowers the
+  Hessian by the self-repulsion of the residual. Hydrogen shows it most: 5 p exponents from 0.57 for 9 s exponents
+  from 0.21, and a single d. In the molecules the option was validated on, every hydrogen has a neighbour with
+  more functions (s to g, wider ranges), and the same deficit is 0.04 to 0.10 cm^-1; H + H2 has no such
+  neighbour, and def2-TZVP has no diffuse p function to widen the range (def2-TZVPD: 0.165 cm^-1).
+- **The fitting basis** (`df.hessian.rij.aug_etb_deriv(mol, beta=None)`): `df.aug_etb`'s exponents, with each L
+  taking the exponents of L-1 as well, and one more L with those of the highest. H in def2-TZVP: 9s 9p 5d 1f for 9s
+  5p 1d; C in def2-TZVPD: 16s 16p 13d 10f 8g 4h for 16s 12p 10d 7f 4g. 1.7 to 1.8 times the functions of a molecule
+  with heavy atoms, 2.2 to 2.3 times those of hydrogen.
+
+  | the fit alone, wB97M-V, no solvent (`aux_fit_scan.py`): the largest change of a frequency (rms), cm^-1 | `df.aug_etb` | `rij.aug_etb_deriv` on H to Be only | `rij.aug_etb_deriv` | `aug-cc-pvtz-jkfit` |
+  |---|---|---|---|---|
+  | H + H2, def2-TZVP (87 and 204 functions) | 1.204 (0.853) | 0.002 (0.002) | 0.002 (0.002) | 0.017 (0.012) |
+  | H + H2, def2-TZVPD (141 and 306) | 0.165 (0.119) | 0.003 (0.002) | 0.003 (0.002) | 0.017 (0.013) |
+  | water dimer, def2-TZVPD (616 and 1100) | 0.056 (0.037) | 0.056 (0.026) | 0.014 (0.007) | 0.076 (0.044) |
+  | formamide, def2-TZVPD (729 and 1282) | 0.095 (0.031) | 0.056 (0.017) | 0.040 (0.012) | 0.371 (0.112) |
+  | PClH2, def2-TZVPD (604 and 1024) | 0.038 (0.023) | 0.004 (0.002) | 0.002 (0.001) | 0.128 (0.078) |
+
+  Both parts are needed. With def2-TZVP the exponents are what H + H2 misses (the table above); with def2-TZVPD,
+  whose diffuse p function already widens the range, it is the higher angular momentum: 0.246 cm^-1 with the
+  exponents alone, 0.022 with the f shell alone, 0.003 with both.
+
+  - **Cost** (`rij_terms.py`, the 16-atom radical, def2-TZVPD, from stored orbitals): 3611 functions for 2066, the
+    two calls of a Hessian (second derivatives, then the derivative of J) 8.0 + 5.5 s for 4.4 + 3.2 s, the
+    process 127 MB more. Errors against the exact Coulomb terms: second derivatives 2.6e-6 for 1.2e-5 Eh/Bohr^2,
+    derivative of J between occupied and virtual orbitals 2.0e-6 for 1.1e-5. On H to Be only: 2451 functions,
+    5.2 + 3.8 s, 4.7e-6 and 1.3e-5.
+  - **Why every element and not the light ones alone:** the light-only form removes the 1.2 cm^-1 as well and
+    adds a fifth to the radical's functions where the full form adds three quarters. The full form was kept
+    because the deficit is the same for every element by construction, its error in the derivative of J between
+    occupied and virtual orbitals is 5 to 6 times smaller, and it costs 6 s of the radical's 551 s (19 s of
+    caffeine's 1189 s: the two calls 44.3 s for 24.9 s, with 5492 functions for 3142, and 0.2 GB at most). At 57 atoms
+    the fitting basis grows from 6388 to about 11000 functions (def2-TZVP) and its Coulomb matrix from 0.33 to
+    about 1 GB while the terms run; they took 156 s of the option's 1111 s there with `df.aug_etb`, so about
+    270 s by the radical's ratio: not measured.
+- **End to end with the final code**, wB97M-V/def2-TZVPD in SMD water:
+
+  | Hessian with `sgx_deriv` (level 2, `'aug_etb'`) against the one with the exact terms | time | with `df.aug_etb`, before | exact terms | largest change of a frequency (rms), cm^-1 | with `df.aug_etb`, before |
+  |---|---|---|---|---|---|
+  | the radical (16 atoms, UKS) | 558.2 s | 551.3 s | 769.0 s | 0.110 (0.019) | 0.130 (0.027) |
+  | caffeine (24 atoms, RKS) | 1209.2 s | 1189.4 s | 2212.7 s (earlier in the day, tag `perf-2026-12-22b`) | 0.101 (0.022) | 0.112 (0.029) |
+  | CH3 + CH4, the saddle point (9 atoms, UKS) | 54.6 s | 58.3 s | 58.8 s | 0.146 (0.043) | 0.196 (0.052) |
+  | CH3O + CH3OH, the saddle point (11 atoms, UKS) | 140.6 s | 134.2 s | 146.2 s | 0.110 (0.025) | 0.114 (0.035) |
+
+  - The radical and caffeine through `mem_trace.sh` (the settings of the memory section above), the saddle points
+    through `hess_sgx_deriv.py --ref` against their stored exact Hessians.
+  - What is left is the exchange terms' quadrature: with the exact Coulomb terms the saddle points are 0.136 and
+    0.097 cm^-1 off, the fit adds 0.010 and 0.013.
+  - The RI-J terms take 13.2 s in the radical's Hessian (7.4 s with `df.aug_etb`) and 44.3 s in caffeine's (24.9 s),
+    and rise by 0.2 GB at most over the memory at their entry (2.0 and 3.8 GB resident inside them). The peaks of
+    the two Hessians are where they were, in the response's seminumerical K: 12,126 and 12,366 MB against
+    `max_memory` 12000 (12,133 and 12,363 before).
+  - The radical through `examples/wb97mv_hessian.py` itself (`edit_example.py`: the molecule, SMD water and the two
+    response options of the example): 748 s with its SCF and gradient, peak 12,130 MB, and the traced run's
+    Hessian within 4e-9 Eh/Bohr^2. The example has no `small_rho_cutoff`, which the traced runs set to 1e-7: 8 s
+    more in each of its two long XC steps.
+- **SMD's CDS term at a hydrogen between two carbons (found here, not changed):** `examples/wb97mv_ts.py` on the
+  CH3 + CH4 guess of `bench/results/prune/` (a doublet), def2-TZVPD, SMD water, `RIJCOSX` and `SGX_RESPONSE` on,
+  through `edit_example.py`:
+
+  | | steps | time | E (Eh) | largest gradient of the exact model | frequencies below 500 cm^-1 | G (Eh) |
+  |---|---|---|---|---|---|---|
+  | old example | 13 | 261 s | -80.2756234665 | 6.2e-5 | -1762.1 40.0 57.1 75.8 496.8 | -80.2284612559 |
+  | changed example, final code | 14 | 270 s | -80.2756248354 | 2.3e-4 | -1760.0 **-1009.3** 41.4 212.5 488.4 | -80.2277483241 |
+  | the saddle point of `bench/results/prune/` (exact gradients) | | | -80.2756383047 | | -1758.5 55.0 308.6 310.7 | |
+
+  Two end points 1.4e-6 Eh apart, both converged by geomeTRIC's test on the RIJCOSX gradient, with C-H-C angles of
+  177.45 and 178.06 degrees where the saddle point has 180; a second imaginary mode at the second, and G 0.45
+  kcal/mol apart. None of it is `sgx_deriv`'s:
+  - At the second end point the Hessian with the exact terms has the same modes (-1760.01 -1009.36 41.33 212.50
+    488.37) and the option is 0.118 cm^-1 from it (rms 0.038); in the gas phase at that geometry the bending modes
+    are at 323.6 and 323.8 cm^-1 (-1757.43 111.09 323.63 323.81 517.88) and the option is 0.076 cm^-1 off.
+  - Rotating the molecule (C...C along z) leaves it: -1759.98 -1009.79 60.28 210.05 488.16. So it is not the
+    orientation effect of the earlier section, which is the 19 cm^-1 of the third mode here.
+  - It is the CDS term of SMD, the surface tensions times the solvent-accessible areas (`cds_bridging_h.py`, no
+    SCF: the term depends on the geometry alone; PySCF takes its second derivatives by finite differences of the
+    analytic gradient of the Minnesota routine). Its second derivatives for the bridging hydrogen moved across the
+    C...C axis, the carbons held: 0 at the saddle point, -1.5e-2 and -1.6e-2 Eh/Bohr^2 at the first end point,
+    -7.8e-2 and -9.6e-3 at the second. The whole gas-phase Hessian has +5.6e-2 for that motion at the second end
+    point, and the solvent's part of the full Hessian there (SMD minus gas phase, from the two Hessians above) is
+    -8.0e-2 and -1.1e-2: the CDS term's, within 2e-3. The term's gradient is smooth on the scale of the finite
+    differences (steps of 1e-4 Bohr), so this is the term's own curvature and not noise:
+
+    | the hydrogen's offset from the C...C line (the saddle point's geometry, the other atoms held) | change of the CDS energy, Eh | its gradient on the hydrogen, Eh/Bohr | its curvature, Eh/Bohr^2 |
+    |---|---|---|---|
+    | 0 to 0.021 A | 0 | 0 | 0 |
+    | 0.022 A | -2.0e-7 | -2.8e-4 | -1.25e-1 |
+    | 0.023 A | -9.1e-7 | -4.5e-4 | -6.8e-2 |
+    | 0.025 A | -3.0e-6 | -6.4e-4 | -3.7e-2 |
+    | 0.030 A | -1.0e-5 | -8.7e-4 | -1.6e-2 |
+    | 0.040 A | -2.9e-5 | -1.0e-3 | -5.6e-3 |
+    | 0.050 A | -4.9e-5 | -1.1e-3 | -2.7e-3 |
+
+    On the line the term does not see the hydrogen move: its energy is constant to the last digit up to 0.021 A,
+    as it is when the hydrogen's solvent-accessible sphere is covered by the carbons'. Beyond that the gradient
+    sets in within 0.001 A and flattens after, so the curvature is largest at the threshold and falls off over a
+    few hundredths of an Angstrom. The two end points have the hydrogen 0.030 and 0.023 A off the line (C-H-C
+    177.45 and 178.06 degrees), the saddle point 0.
+  - **What it means:** in SMD the frequencies of a hydrogen between two heavy atoms can be wrong by hundreds of
+    cm^-1, and a bending mode can turn imaginary, a few hundredths of an Angstrom from the geometry where the
+    hydrogen's sphere is covered. The free energy follows (0.45 kcal/mol between these two end points). It is the
+    model as upstream PySCF has it: in the CDS code the fork changed log and progress lines only (its other changes
+    to the SMD files are in the electrostatic part), and the Minnesota routine (`lib/solvent`) is upstream's. The
+    GPU tree has its own code for the term and was not checked. It is not from any approximation of these notes.
+    Left as it is: what to do about it (a smooth area, frequencies without the CDS term's curvature, a tighter
+    search, the gas-phase frequencies) is the user's choice. The RIJCOSX searches of this molecule also stop
+    short of the linear structure by geomeTRIC's default test; the search of 2026-11-26 with exact gradients
+    (def2-TZVP, `prune_check.py --ts`) ended on it.
+- **Tests:** PySCF's hessian, sgx, df, solvent, grad, scf, dft and tdscf suites on the tree as committed, 8
+  workers: 1178 passed, 66 skipped, 5 failed, the known ones (the SMD gradient's reference and the four XCFun
+  tests); 1176 before, and the two new ones (`bench/results/sgx-deriv/tests_aug_etb_deriv.txt`):
+  `test_rij_hessian.py::test_aug_etb_deriv` (H + H2 with a UHF density: the shells of the basis, the RI-J second
+  derivatives against the exact ones, 3.5e-5 Eh/Bohr^2 low with `df.aug_etb` and 3.6e-8 with the new basis) and
+  `test_sgx_deriv.py::test_auxbasis_keyword` (the UKS Hessian of H + H2 with `'aug_etb'` within 1e-6 of the one
+  with the exact terms, more than 2e-5 off with `df.aug_etb`). Lint (ruff with the fork's configuration, flake8)
+  on the four files: nothing. The examples as committed, run once more: water's frequencies and HCN's search as
+  in the table (the same G to the last digit).
+- **Commits:** PySCF `perf` `d82e35b13` (the fitting basis, the keyword and the two tests), pushed 2026-12-22 with
+  the two commits of the section above as the annotated tag `perf-2026-12-22c`, pinned in `scripts/pins.txt`.
+  Python only: nothing to rebuild. The workspace (the examples, this section, the scripts and results under
+  "Files", the README): pushed 2026-12-23.
+- **Not run:** a Hessian of production size (57 atoms) with the option, as before; the GPU example (unchanged but
+  for a line of its docstring); `bench/validate.py` (its cases do not use the option).
+- **Files:** fork: `df/hessian/rij.py` (`aug_etb_deriv`), `hessian/rhf.py` (the keyword, the option's
+  description), the two tests. Workspace: the three examples; `bench/diag/sgx_deriv/` (`aux_fit_scan.py`,
+  `edit_example.py`, new; `rij_terms.py --aux aug_etb_deriv`; `hess_sgx_deriv.py` no longer fails on a molecule
+  without a mode below 500 cm^-1); `bench/diag/wb97mv/uks_ts_audit/smd_rotation/cds_bridging_h.py`;
+  `bench/results/sgx-deriv/` (`examples_ab.txt`, `aux_fit_scan.txt` with `h3_ts.xyz`, `radical_rij_terms_fit.txt`,
+  `hessians_aug_etb_deriv.txt`, `ch3_ch4_smd_cds.txt` with the two end points' geometries,
+  `tests_aug_etb_deriv.txt`); `bench/results/cpu-audit/memory_radical_option_fit.txt` and
+  `memory_caffeine_option_fit.txt`.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are

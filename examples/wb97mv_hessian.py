@@ -59,11 +59,23 @@ hobj = mf.Hessian()
 # saddle point's soft modes up to 41 cm^-1 off; water, methanol, H2S, PH3 0.3 cm^-1 or less. About +17% of the
 # Hessian (paracetamol/def2-SVP).
 hobj.grid_response = True
+# The J/K terms at fixed orbitals (the second derivatives of the J and K energies and the J/K of the Fock matrix
+# derivatives) from seminumerical exchange on SGX's grid of level 2 (hobj.sgx_deriv_level) and RI-J, in place of
+# the exact derivative integrals. The SCF and its orbitals stay exact. 'aug_etb' is this build's even-tempered
+# fitting basis for these terms (df.hessian.rij.aug_etb_deriv(mol): df.aug_etb's with the functions that the
+# derivative of the density takes; df.aug_etb(mol) itself costs up to 1.2 cm^-1, a small J-fitting basis such as
+# def2-universal-jfit 1 to 5). In SMD water with the two response options below (8 cores): caffeine's Hessian
+# 2213 -> 1209 s and a 16-atom radical's 769 -> 558 s, their frequencies within 0.10 and 0.11 cm^-1 of those with
+# the exact terms; two saddle points of 9 and 11 atoms within 0.15 and 0.11 cm^-1 (their imaginary modes 0.09
+# cm^-1), with no time saved at that size. Level 1 is too coarse (3 cm^-1). For RKS and UKS with exact J and K in
+# the SCF; without these two lines the integrals are exact.
+hobj.sgx_deriv = True
+hobj.sgx_deriv_auxbasis = 'aug_etb'
 # The CPHF equations are solved until their true residuals are below hobj.cphf_residual_tol = 1e-4, the
 # default of this build (1e-8 in the Hessian). PySCF's own Krylov solver stops short of that for DFT, by up
 # to 1 cm^-1 for open shells; hobj.cphf_residual_tol = None brings it back.
 # For larger molecules: seminumerical K (and direct J) in the CPHF response only, 0.03 cm^-1 on grid
-# level 1; with def2-TZVPD level 0 costs up to 1 cm^-1. The SCF and every derivative integral stay exact.
+# level 1; with def2-TZVPD level 0 costs up to 1 cm^-1. The SCF stays exact.
 # hobj.sgx_response = True
 # RI-J instead of direct J in the response: 0.1 cm^-1 more. Direct J is a third of the response of a 57-atom
 # molecule with 1200 functions (16 of 46 min for each evaluation of its 171 perturbations; RI-J 1.5 min).
