@@ -1,0 +1,24 @@
+# PySCF's eight suites on the working tree with the two changes of 2026-12-22 (the release test of the SCF's semi-direct
+# ERIs for a Hessian; the block of the response's seminumerical K), 8 workers, in two groups.
+# PYTEST_JOBS=8 scripts/run_tests.sh pyscf hessian sgx df solvent grad
+FAILED ../../pyscf/pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 654 passed, 30 skipped, 95 warnings, 143 subtests passed in 303.68s (0:05:03)
+
+# PYTEST_JOBS=8 scripts/run_tests.sh pyscf scf dft tdscf
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED ../../pyscf/pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+4 failed, 522 passed, 36 skipped, 35 warnings in 83.75s (0:01:23)
+
+# the failures' messages (the five known ones: XCFun is not built; the SMD gradient's reference, 1.17e-4 against 1e-4
+# in unmodified PySCF too)
+E       AssertionError: assert np.float64(0.00011691125492098685) < 0.0001
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+E       AttributeError: module 'pyscf.dft' has no attribute 'xcfun'
+
+# the two new tests alone
+..                                                                       [100%]
+2 passed in 1.28s

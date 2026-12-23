@@ -13024,9 +13024,12 @@ time; "kernel-bound" means CPU/wall 7.9-8.0 of 8 in compiled loops with no cheap
   `lib/vhf/nr_direct_dot.c` (`nrs2kl_jk_s1il`, `nrs2kl_li_s1kj`, ...), the rest in the derivative integrals.
 - **Memory:** the SCF's semi-direct integral store (8-10 GB at `max_memory` 12000) stays allocated through the
   gradient and, on small molecules, the Hessian: `hessian.rhf._without_semi_direct` releases it only when five
-  matrices per perturbation do not fit beside it. Peak resident memory 15.4 GB (caffeine) and 13.9 GB (the radical)
+  matrices per perturbation do not fit beside it. Peak resident memory 16.1 GB (caffeine) and 14.6 GB (the radical)
   with `max_memory` 12000. With `sgx_response` nothing reads the store during the Hessian: released by hand before
-  it, the radical's Hessian took 916 s (914 s held) and the run peaked at 12.7 GB.
+  it, the radical's Hessian took 916 s (914 s held) and the run peaked at 13.3 GB. (Corrected on 2026-12-22: these
+  three were written as 15.4, 13.9 and 12.7 GB, which is the guard's MiB read as MB. And caffeine's peak was not
+  the store, which its Hessian had released, but the response's seminumerical K: "The Hessian's memory against
+  `max_memory`, by its steps" below, which changed that step and the test.)
 - **Output at verbose 4:** `df.aug_etb` prints its exponents when the response's auxiliary basis is made, and the
   SMD gradient prints the CDS array.
 
@@ -13186,10 +13189,13 @@ Ruled out by measurement:
   model's orbital gradient there 4.1e-6 against 4.7e-6 for caffeine, 3.0e-6 against 2.7e-6 for the radical), and
   gradients and Hessians are first order in that. From the same orbitals the changed terms agree to 1e-11 (the
   tables of items 1 and 3). A comparison tighter than that needs a tighter `conv_tol`.
-- The radical's second run released the integral store at the start of its Hessian and peaked at 11.6 GB; the
-  first held it (13.9 GB). Its test is within 0.1 GB of the limit for this molecule: the resident 11.4 GB and
+- The radical's second run released the integral store at the start of its Hessian and peaked at 12.1 GB; the
+  first held it (14.6 GB). Its test is within 0.1 GB of the limit for this molecule: the resident 11.4 GB and
   0.62 GB for five matrices per perturbation against `max_memory` 12000. The audit had measured the Hessian's
-  time with and without the store as the same (914 and 916 s). Caffeine held it in both runs (15.4 GB).
+  time with and without the store as the same (914 and 916 s). Caffeine's Hessians released it in both runs (their
+  logs end at 3.8 GB) and peaked at 16.1 and 16.2 GB all the same. (Corrected on 2026-12-22: this said 11.6 and
+  13.9 GB, the guard's MiB read as MB, and "Caffeine held it in both runs (15.4 GB)", which was an assumption:
+  that peak is the response's seminumerical K, "The Hessian's memory against `max_memory`, by its steps" below.)
 - **Tests:** PySCF's dft, scf, df, grad, hessian, tdscf, sgx and solvent suites (8 workers): 1158 passed, 66
   skipped, 5 failed, the known ones (the four XCFun tests, XCFun not being built, and
   `test_smd_grad::test_grad_solvent`, 1.17e-4 from its reference against 1e-4 in unmodified PySCF too). Lint (the
@@ -13346,7 +13352,7 @@ the derivative integrals; they are not derivatives of the SGX energy, so there a
   doublet of the November audit (def2-TZVP, 1198 functions, 165,032 points; `terms_time.py`,
   `big57_terms_time.txt`): 1165 s, the products 413 s of it. They scale as atoms x occupied orbitals x functions x
   points and multiply mostly zeros: the H of an atom has rows only for the functions near it, and a batch sees a
-  part of the basis. H of one batch was 1.5 GB there, the run's peak 4.1 GB.
+  part of the basis. H of one batch was 1.5 GB there, the run's peak 4.3 GB (4136 MiB).
 - **The kernel as kept:** the driver's unit of work is a pair of a batch and an atom, and its threads share the
   pairs of a block (32 batches or 400 MB). For a pair it evaluates the integrals of the atom's shell pairs on the
   batch into the H of that atom alone (thread-private, 3 x sets x functions x 224), then contracts it where it
@@ -13361,7 +13367,7 @@ the derivative integrals; they are not derivatives of the SGX energy, so there a
   | the radical: both terms | 80.6 s, CPU/wall 6.0 | 58.0 s, 7.8 |
   | the radical: (dK/dR) C alone, ek alone | 35.2, 70.8 s | 24.4, 50.6 s |
   | 57 atoms: both terms | 1165.4 s, CPU/wall 7.5 | 959.5 s, 7.9 |
-  | 57 atoms: peak resident memory of the run | 4.1 GB | 1.6 GB |
+  | 57 atoms: peak resident memory of the run | 4.3 GB | 1.7 GB |
 
   The outputs of the two forms from the same orbitals agree to 5e-15 (the radical: ek, both spins of (dK/dR) C and
   of dK/dR in AOs, each alone and together, one operator without the fitting). The batches per block matter now that
@@ -13470,9 +13476,11 @@ change of a frequency against the exact one.
   before it (the CPHF 627 s against 572 s, the XC and VV10 terms at fixed orbitals 326 s against 288 s); the kept
   kernel's run has them as the exact one (564 s, 291 s). Against the audit's exact Hessians, separate runs of
   2158.5 s and 774.9 s, the kept kernel's are -43.2% and -27.4%.
-- **Memory:** peak resident 12.6 GB (caffeine) and 13.7 GB (the radical) with the kept kernel, the SCF's stored
-  integrals as in the audit (13.0 and 14.2 GB in the runs of the table, with the exact Hessian in the same
-  process); the option adds no array beyond a block of 400 MB.
+- **Memory:** peak resident 13.2 GB (caffeine) and 14.4 GB (the radical) with the kept kernel, the SCF's stored
+  integrals as in the audit (13.6 and 14.9 GB in the runs of the table, with the exact Hessian in the same
+  process); the option adds no array beyond a block of 400 MB. (Corrected on 2026-12-22: these were written as
+  12.6, 13.7, 13.0 and 14.2 GB, the guard's MiB read as MB, as is the 57-atom run's peak above. All of them are
+  above `max_memory` 12000, and none of that is the option's: the next section.)
 - **The radical's Hessian by parts with the option** (`audit_profile.py --sgx-deriv 2 --deriv-auxbasis aug_etb`,
   `radical_parts.log`; the audit's table above is its counterpart): 583.4 s in place of 774.9 s.
 
@@ -13529,6 +13537,144 @@ change of a frequency against the exact one.
   cutoff): not implemented, not asked for.
 - **T2 on a coarser grid than M34**, single precision for the kernel's integrals: measured or considered above, not
   taken.
+
+## The Hessian's memory against `max_memory`, by its steps (laptop), 2026-12-22
+The user, after `sgx_deriv` above was pushed: "How is its memory usage? Staying within the pyscf limit well?" The
+option's own steps take 0.3 to 0.5 GB, but the Hessians it sits in did not stay within `max_memory` on the two test
+molecules, with it or without it: 14.4 GB (the radical) and 16.2 GB (caffeine) against 12000 MB. Two causes, both
+older than the option, and both changed here after the user's "That sounds good, please do that" (to changing the
+test that releases the SCF's stored integrals, rerunning the two Hessians and recording the results and the
+corrected units, all of it left uncommitted). Every run below: 8 threads, one job at a time, `max_memory` 12000,
+the resident memory sampled every 0.25 s; memory in MB and GB of 1e6 and 1e9 bytes, the units of `max_memory`.
+- **What was done:**
+  1. `hessian.rhf._without_semi_direct` releases the SCF's semi-direct ERIs for the Hessian when what the Hessian
+     takes does not fit beside them under `max_memory`. It counted five matrices per perturbation; for DFT it now
+     counts as well the 2600 MB (`hessian.rhf.XC_MIN_MEMORY`) that the XC terms take whatever is left. A line of
+     the output says when they are released.
+  2. `sgx_jk._get_k_only_many`, the seminumerical K of many densities that the CPHF calls with `sgx_response`,
+     kept one array of a block of points alive through the next block, half as much again as the step is given.
+     One more name is cleared at the end of a block.
+  3. Tools that trace the memory by step, and the unit of the run wrapper's guard, which had made the figures of
+     the two sections above 4.9% too low ("Units" below).
+- **Result:**
+
+  | Hessian | peak before | peak after | above 12000 MB for, before -> after | time, before -> after |
+  |---|---|---|---|---|
+  | the radical, `sgx_deriv` on | 14,430 MB | 12,133 MB | 193 s -> 27 s | 563.7 -> 551.3 s |
+  | the radical, `sgx_deriv` off | 14,449 MB | 12,132 MB | 196 s -> 27 s | 779.4 -> 769.0 s |
+  | caffeine, `sgx_deriv` on | 16,187 MB with the ERIs released by hand, 13.2 GB with them held | 12,363 MB | 120 s -> 106 s | 1191.0 -> 1189.4 s |
+
+  The Hessians are the same: 7.3e-11, 2.0e-11 and 5.5e-11 Eh/Bohr^2 from the earlier runs of the same procedure,
+  in the table's order. What is left above the limit is the response's seminumerical K, 1% (the radical) and 3%
+  (caffeine) over while its blocks stand ("What remains" below); every other step of the Hessian stays under it,
+  the highest being the VV10 second derivatives at 10.7 and 11.0 GB. The SCF and the gradient were under it
+  already (11.75 GB for caffeine, set in a build of the SCF's cheap model beside the stored integrals).
+- **Units:** `prun.sh`'s guard printed the kernel's kB over 1024 as "MB", which is MiB, and took its limit in GiB;
+  `max_memory` and `lib.current_memory()` count MB of 1e6 bytes (the kB times 1.024e-3). Held against
+  `max_memory` the guard's number is 4.9% low, and the figures of the two sections above were written that way:
+  corrected in place there, each with a note (15.4 -> 16.1 GB and 13.9 -> 14.6 GB for the audit's Hessians, 12.6
+  -> 13.2 GB and 13.7 -> 14.4 GB with the option, the others beside them). `prun.sh` now prints MB of 1e6 bytes
+  from the kernel's high-water mark (VmHWM; it gave the largest of its own looks, 2 s apart) and takes its limit
+  in GB of 1e9 bytes. The guard lines of the logs stored to this date are MiB, as their READMEs now say.
+  (`hess_mem.py` of November divides ru_maxrss, kB of 1024 bytes, by 1e6 for GB: 2.4% low.)
+- **Workload:** the audit's, as in the section above: wB97M-V/def2-TZVPD, grids (99,590), VV10 grids (50,194),
+  `small_rho_cutoff` 1e-7, SMD water, the two-level SCF, Hessians with `grid_response`, response grids 2/1,
+  `sgx_response` with the RI-J response in `aug_etb`; `sgx_deriv` on is level 2 with `aug_etb`. The radical (16
+  atoms, 402 functions, UKS: 48 perturbations of two spins) and caffeine (24 atoms, 614 functions, RKS: 72).
+- **Trees:** PySCF `perf` at `92d1a78e0` (tag `perf-2026-12-22b`) for "before", its working tree with the two
+  changes for "after" (four files, since committed as `d1c2bfc20` and `d144d0292`, in tag `perf-2026-12-22c`);
+  qcint 3474509. Python only: no rebuild.
+- **Tools** (new, `bench/diag/cpu_audit/`): `mem_trace.sh OUTDIR THREADS MAXMEM_MB RSS_LIMIT_GB args...` runs
+  `audit_profile.py` through `prun.sh` beside `mem_sampler.py` (VmRSS, VmHWM and RssAnon of the job every 0.25 s
+  on CLOCK_MONOTONIC, the clock of the profiler's `events.jsonl`) and then `mem_by_part.py`: the peak against the
+  limit, the time above it, the parts open at the peak, and for every part the resident memory at entry, the peak
+  inside and at exit. A part releases its arrays as it returns and the next allocates at once, so the level at
+  either end of a part is taken as the lower of the two samples around it (the first form of the script took the
+  sample before a start, and gave some parts the peak of the part before them). `kmany_peak.py` calls the
+  response's seminumerical K once from saved orbitals and prints the peak of that call (the kernel's high-water
+  mark, reset before it). Outputs: `bench/results/cpu-audit/memory_*.txt`; the traces are in `scratch/memtrace/`
+  (not tracked).
+- **The runs before the changes:**
+
+  | run | Hessian | peak | over the limit | above it for | the peak is set in |
+  |---|---|---|---|---|---|
+  | the radical, option on | 563.7 s | 14,430 MB | +2,430 | 193 s | the XC Fock derivative |
+  | the radical, option off | 779.4 s | 14,449 MB | +2,449 | 196 s | the XC Fock derivative |
+  | the radical, option on, ERIs released by hand | 551.0 s | 12,129 MB | +129 | 27 s | the CPHF's seminumerical K |
+  | caffeine, option on, ERIs released by hand | 1191.0 s | 16,187 MB | +4,187 | 120 s | the CPHF's seminumerical K |
+  | caffeine, SCF and gradient | (gradient 204.2 s) | 11,747 MB | -253 | 0 s | a build of the SCF's cheap model |
+
+  "Released by hand" is `audit_profile.py --release-store` with the SCF started from saved orbitals. The option
+  changes nothing here: the radical peaks in the same step by the same amount with it and without it.
+- **The option's own steps:** the exchange terms add 0.28 to 0.35 GB to what is resident when they start, the RI-J
+  terms under 0.1 GB for the radical and 0.5 GB for caffeine (the J derivatives of 72 perturbations and a block of
+  400 MB). At 57 atoms the two terms alone ran in 1.7 GB. The exact derivative integrals that they replace added
+  0.2 GB at most.
+- **Cause 1, the SCF's stored integrals** (9,526 MB for the radical, 8,069 MB for caffeine: `semi_direct` takes
+  three quarters of what is left under `max_memory`). They stayed through the radical's Hessian: its test saw 11.1
+  GB resident and 0.62 GB for five matrices per perturbation, under 12000. But the XC terms at fixed orbitals give
+  their blocks of points 2000 MB where less is left (`max(2000, ...)` in `partial_hess_elec` and `make_h1`), and
+  the arrays beside a block's AO values came to 20-30% more:
+
+  | step (the radical, option on) | ERIs held (before): at entry -> peak | after: at entry -> peak |
+  |---|---|---|
+  | `sgx_deriv` exchange terms | 11,151 -> 11,434 MB | 1,637 -> 1,922 MB |
+  | XC second derivatives, pair terms | 10,633 -> 13,026 | 1,883 -> 7,937 |
+  | XC second derivatives, grid response | 11,324 -> 11,743 | 3,491 -> 9,602 |
+  | VV10 second derivatives | 10,459 -> 11,840 | 1,779 -> 10,679 |
+  | XC Fock derivative | 11,840 -> 14,430 | 2,284 -> 6,473 |
+  | CPHF | 10,921 -> 12,323 | 2,199 -> 12,133 |
+
+  With the ERIs held, the steps that follow the free memory shrink to their floors, and the two with a floor of
+  2000 MB go 2.4 and 2.6 GB over what is there. Released, a step fills what is left, as it is written to. The test
+  now adds `XC_MIN_MEMORY = 2600` for DFT: 3,220 MB for the radical and 3,685 MB for caffeine, which do not fit
+  beside 11.1 and 10.8 GB, so both release (at verbose 4: "The semi-direct ERIs of the SCF (9526 MB) are released
+  for the Hessian, which takes 3220 MB or more: 11097 MB resident, max_memory 12000 MB"). Nothing of a Hessian
+  with `sgx_response` reads those integrals, and of one without it only the J/K calls for few densities: the audit
+  had the radical's Hessian at 916 s released and 914 s held, and here it is 551 s released against 564 s held.
+  The next SCF stores them again. Caffeine was on the edge of the old test: held after an SCF alone (10.75 + 1.09
+  GB; 13.2 GB by the guard in the run of the section above), released after an SCF and a gradient (the audit's
+  runs).
+- **Cause 2, an array of a block kept through the next block** (`sgx_jk._get_k_only_many`). The step sizes its
+  blocks of points so that F and G of a block, [points, functions, densities] each, fill what is left under
+  `max_memory` (`SGXData.get_loop_data`). Its loop cleared `gvs` and `ao` at the end of a block but not `gv`, the
+  variable of the loop that scales the G arrays by the weights, which went on holding the last of them while the
+  next block made its own. For caffeine's 72 densities that array is 3.9 GB: in a call the first of its three
+  blocks stood at 12.3 GB and the other two at 16.2 GB, and all three at 12.3 to 12.4 GB after the fix. The
+  radical has two blocks, the second small: 9.3 GB with the array kept and 7.0 GB without, under the first (12.1
+  GB) either way, so its peak did not show it. It is in the audit's caffeine runs too (16.1 and 16.2 GB: their
+  ERIs had been released, and the audit's note that they were held was an assumption, corrected above). The fix is
+  `gvs = gv = ao = None`. The call alone from saved orbitals (`kmany_peak.py CAFFEINE ORB --max-memory 8700`, about
+  the blocks it has in the Hessian; `memory_kmany_peak.txt`): 13,129 MB before and 9,009 MB after, 27.9 s both,
+  the same K to the 13 digits printed.
+- **What remains above the limit:** the same step, 133 MB over for 27 s (the radical) and 363 MB over for 106 s
+  (caffeine). Its count has F, G and the AO values of a block but not the intermediates in the occupied orbitals,
+  [points, occupied, densities] (`xpa`, `go`), which are occupied/(2 x functions) of F and G together for a
+  restricted molecule and half that for each spin: 320 MB by their sizes for caffeine, 190 MB for the radical (the
+  call alone is 309 MB over its 8,700). Whether they are all of it was not measured. Left as it is: counting them
+  changes that step's block size, which was not asked for.
+- **Tests:** `sgx/test/test_sgx_jk.py::ManyDensities::test_many_dms_block_memory` (new) takes numpy's peak
+  (tracemalloc) over blocks of one batch of points and bounds it between 1.5 and 2.5 blocks beside the densities
+  and K: 2.04 blocks with the fix, and it fails with the old line (30.5 MB against 22.2 MB).
+  `hessian/test/test_rks.py::SemiDirect::test_release_for_hessian` (new) checks for RHF and RKS that the ERIs stay
+  when everything fits, go when the XC share (DFT) or the matrices (HF) do not, are not stored again inside the
+  Hessian, and are stored again by the next SCF.
+  PySCF's hessian, sgx, df, solvent, grad, scf, dft and tdscf suites on the tree with both changes (8 workers):
+  1176 passed, 66 skipped, 5 failed, the known ones (the four XCFun tests and the SMD gradient's reference); 1174
+  passed before, and the two new ones (`memory_tests.txt`). Lint (ruff with the fork's configuration, flake8): the
+  findings of the four files as at the tag, none new.
+- **Not run:** caffeine's Hessian with the option off after the changes (40 minutes; the radical's shows the steps
+  that differ, the exact derivative integrals, adding 0.2 GB, and the CPHF is the same step in both); a trace of a
+  Hessian at production size (57 atoms; `examples/wb97mv_ts.py` documents 15-20 GB at `max_memory` 14000 from
+  November, before these changes); the GPU tree, which has neither of the two pieces of code.
+- **Files:** PySCF `hessian/rhf.py`, `hessian/test/test_rks.py`, `sgx/sgx_jk.py`,
+  `sgx/test/test_sgx_jk.py`; here `bench/diag/cpu_audit/` (`mem_trace.sh`, `mem_sampler.py`, `mem_by_part.py`,
+  `kmany_peak.py`, `prun.sh`, the README), `bench/results/cpu-audit/memory_*.txt`, the READMEs of `bench/diag/`,
+  `bench/results/cpu-audit/` and `bench/results/sgx-deriv/`, and these notes.
+- **Commits:** PySCF `perf` `d1c2bfc20` (the block of the response's seminumerical K) and `d144d0292` (the release
+  test), pushed 2026-12-22 with the commit of the next section as the annotated tag `perf-2026-12-22c` (the user,
+  asked whether to commit, tag, pin and push: "Yes please, also update the examples to use this Approach"),
+  pinned in `scripts/pins.txt`. Python only: nothing to rebuild.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are

@@ -7,6 +7,13 @@ resident memory); one job at a time.
     bash bench/diag/cpu_audit/prun.sh OUTDIR THREADS MAXMEM_MB RSS_LIMIT_GB [--perf HZ] script.py args...
 
 `--perf HZ` starts the job under `perf record` (needs `kernel.perf_event_paranoid` <= 2; OUTDIR on a disk, not /tmp).
+The guard counts as PySCF does, MB of 1e6 bytes and a limit in GB of 1e9 bytes, and its last line is the kernel's
+high-water mark. Until 2026-12-22 it printed MiB as MB: the guard lines of the logs stored to that date are 4.9%
+below the number to hold against `max_memory` (NOTES.md, "The Hessian's memory against `max_memory`, by its steps").
+
+    bash bench/diag/cpu_audit/mem_trace.sh OUTDIR THREADS MAXMEM_MB RSS_LIMIT_GB args-of-audit_profile.py...
+
+traces the resident memory of such a run by its parts (`OUTDIR/memory.txt`).
 
 | script | what |
 |---|---|
@@ -23,3 +30,5 @@ resident memory); one job at a time.
 | `cphf_precond.py` | the audit: a CPHF preconditioner with the Coulomb coupling |
 | `jk_tol_scan.py` | the cutoff assessment of 2026-12-22: the screening threshold of the exact second-derivative integrals (`JK_ENERGY_TOL`), the two passes at looser thresholds from saved orbitals: times, the change of the blocks and of the frequencies |
 | `xc_locality.py` | the cutoff assessment: how many (nuclear perturbation, group of grid points) pairs the XC Fock-derivative kernel would leave out with a threshold on the potential or with a distance, and what that leaves out |
+| `mem_trace.sh`, `mem_sampler.py`, `mem_by_part.py` | the memory question of 2026-12-22: `audit_profile.py` through `prun.sh` beside a sampler of the job's resident memory and its high-water mark (every 0.25 s, on the clock of `events.jsonl`), then the memory by part: the peak against `max_memory`, the time above it, the parts open at the peak, and for each part the resident memory at entry, the peak inside and at exit |
+| `kmany_peak.py` | the memory question: one call of the response's seminumerical K of many densities (`sgx_jk.get_k_mo`) from saved orbitals, with the peak of the call (the kernel's high-water mark, reset before it) and a checksum of K; `--max-memory` sets what it is given |

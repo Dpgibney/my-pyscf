@@ -1,0 +1,123 @@
+# Caffeine's Hessian with sgx_deriv before the two changes, the SCF's semi-direct ERIs released by hand: audit_profile.py CAFFEINE --steps scf,hess --sgx-response --response-auxbasis aug_etb --sgx-deriv 2 --deriv-auxbasis aug_etb --release-store --load ORB (the SCF started from the audit's orbitals)
+# mem_trace.sh's parts: audit_profile.py through prun.sh beside mem_sampler.py, then mem_by_part.py. 8 threads,
+# max_memory 12000 MB. The guard's line is prun.sh's, in MiB as it was then; everything else in MB of 1e6 bytes.
+>>> [  226.9 s,  10.8 GB] SCF (exact): 226.9 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  227.0 s,   2.7 GB] released the semi-direct ERIs (8069 MB): RSS 10772 -> 2704 MB
+>>> [ 1418.0 s,   3.8 GB] Hessian: 1191.0 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+>>> [ 1418.0 s,   3.8 GB] total 1418 s
+guard: peak RSS about 15436 MB, exit status 0
+
+5673 samples over 1419 s; peak 16187 MB, +4187 MB against max_memory 12000; above the limit for 120 s
+the peak was set between 1210.7 and 1211.0 s, inside:
+    depth 0: CPHF solve_residual (553.6 s)
+    depth 1: sgx_jk.get_k_mo (30.0 s)
+    depth 2: sgx_jk._get_k_only_many (30.0 s)
+
+parts of 8 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+    65.7    66.1    1417   11220   11220  two-level build: the model
+    76.1    29.9    3111    9669    9669    exact get_jk JK
+   106.0    25.7    9669   11220   11220    exact get_jk K LR
+   132.0     8.2   11241   11564   11246  two-level build: the cheap model
+   140.3     8.3   11246   11750   11273  two-level build: the cheap model
+   148.8     8.2   11273   11597   11279  two-level build: the cheap model
+   157.1     8.2   11279   11762   11285  two-level build: the cheap model
+   165.5     8.3   11285   11603   11285  two-level build: the cheap model
+   173.8    53.6   11285   11334    2781  two-level build: the model
+   183.7    22.8   11293   11293   11293    exact get_jk JK
+   206.4    21.0   11293   11293    2781    exact get_jk K LR
+   227.6   430.5    2781   11014    4295  partial_hess_elec
+   227.6    13.3    2781    2882    2706    sgx_deriv: RI-J Coulomb terms
+   243.7   154.8    2733    3056    2211    sgx_deriv: exchange terms
+   398.5    39.7    2211    3115    3115    XC d2: diagonal
+   438.3    85.3    3115    9576    4534    XC d2: pair terms
+   523.5    25.9    4534    9539    2880    XC d2: grid response
+   549.4   108.7    2880   11014    4295    VV10 d2
+   549.4    14.6    2880    2880    2880      vv10 data
+   612.8    45.3    4704   11014    4295      VV10 d2: grid response terms
+   614.0    26.4    4740    4937    4937        vv10.weight1_pair
+   640.6    13.7    5164    5324    5324        vv10.grid_response_pair
+   658.2   127.1    4295    8620    3794  XC Fock derivative
+   770.3    14.9    6800    6800    3794    fused dot_terms_owner_mo
+   785.2    15.3    3794    4391    3191  VV10 Fock derivative
+   800.6    11.7    3191    3689    3143  sgx_deriv: RI-J Coulomb terms
+   812.5    18.8    3080    3780    3351  solvent Fock derivative
+   832.5   553.6    3881   16187    4092  CPHF solve_residual
+   832.6    36.4    3881    4296    3989    fused rks_fxc_mo
+   868.9    29.4    3989   16145    4010    sgx_jk.get_k_mo
+   869.5    28.8    3989   16145    4010      sgx_jk._get_k_only_many
+   898.3    33.1    4010    4681    4399    VV10 response
+   944.8    36.3    4336    4480    4304    fused rks_fxc_mo
+   981.1    29.3    4304   16074    4267    sgx_jk.get_k_mo
+   981.1    29.3    4304   16074    4267      sgx_jk._get_k_only_many
+  1010.4    25.9    4267    4844    4515    VV10 response
+  1049.6    34.9    4409    4547    4481    fused rks_fxc_mo
+  1084.5    29.6    4481   16153    4342    sgx_jk.get_k_mo
+  1084.5    29.6    4481   16153    4342      sgx_jk._get_k_only_many
+  1114.1    25.4    4342    4897    4862    VV10 response
+  1152.4    34.9    4441    4580    4513    fused rks_fxc_mo
+  1187.3    30.0    4513   16187    4375    sgx_jk.get_k_mo
+  1187.3    30.0    4513   16187    4375      sgx_jk._get_k_only_many
+  1217.4    25.4    4375    4929    4460    VV10 response
+  1255.5    33.3    4248    4563    4525    fused rks_fxc_mo
+  1288.8    29.7    4525   16185    4368    sgx_jk.get_k_mo
+  1288.8    29.7    4525   16185    4368      sgx_jk._get_k_only_many
+  1318.6    24.4    4368    4897    4676    VV10 response
+  1361.6    13.9    4299    9828    4299    sgx_jk.get_k_mo
+  1361.6    13.9    4299    9828    4299      sgx_jk._get_k_only_many
+  1387.0    21.4    3763    4591    3987  solvent hess_qv
+  1408.4    10.1    3987    4179    3809  solvent hess_solver
+
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    1    553.6    16187    12306     3881  CPHF solve_residual
+    6    162.0    16187    12156     3989  sgx_jk.get_k_mo
+    6    161.4    16187    12156     3989  sgx_jk._get_k_only_many
+   13     72.0    11762      555     1280  sgx get_jk JK LR
+   45    172.0    11762      683     1152  SGX.get_jk (object)
+   13     62.2    11762      673     1162  sgx_jk.get_k_only
+    5     41.3    11762      504    11246  two-level build: the cheap model
+   15     20.3    11334     1667     1443  XC nr_rks
+   15     20.0    11334     1253     1858  fused nr_rks
+    2    119.7    11334     9804     1417  two-level build: the model
+   19     38.0    11323      624     4460  RI-J (df_jk.get_j)
+    2      6.2    11293       58    11235  VV10 nr_nlc_vxc
+    2     52.7    11293     6558     3111  exact get_jk JK
+    2     46.7    11293     1552     9669  exact get_jk K LR
+   16     25.0    11285      911      100  solvent _get_vind
+   22     30.1    11285      345     4314  solvent _get_v (density -> potential)
+   44     55.4    11285      345     4314  solvent _int1e_grids_dot
+   22     25.4    11285      217     4587  solvent _get_vmat (charges -> Fock)
+    1    430.5    11014     8233     2781  partial_hess_elec
+    1    108.7    11014     8134     2880  VV10 d2
+    1     45.3    11014     6310     4704  VV10 d2: grid response terms
+    1     85.3     9576     6461     3115  XC d2: pair terms
+    1     25.9     9539     5005     4534  XC d2: grid response
+   25      7.1     9539      724     8751  Becke weight derivatives
+    1    127.1     8620     4326     4295  XC Fock derivative
+    2     17.1     6800       27     3927  fused dot_terms_owner_mo
+    1     13.7     5324      160     5164  vv10.grid_response_pair
+    6     28.3     5130      624     4460  response get_j
+    6     28.3     5130      624     4460  response get_jk
+    6     28.3     5130      624     4460  sgx get_jk J (many densities)
+    1     26.4     4937      198     4740  vv10.weight1_pair
+    6    141.1     4929      671     4010  VV10 response
+    6     37.8     4862      547     4314  solvent response (_B_dot_x)
+    1     21.4     4591      828     3763  solvent hess_qv
+    6    182.0     4580      415     3881  fused rks_fxc_mo
+    1     15.3     4391      597     3794  VV10 Fock derivative
+    4      5.0     4179      727      100  solvent get_D_S
+    1     10.1     4179      192     3987  solvent hess_solver
+    2     21.7     4010        0     2880  vv10 data
+   20     44.6     3999      902     2211  fused dot_terms
+    4      2.4     3989      322     2733  SGXData.build
+    1     18.8     3780      700     3080  solvent Fock derivative
+    2     25.0     3689      497     3191  sgx_deriv: RI-J Coulomb terms
+    1      0.3     3362       43     3319  XC kernel on the response grid
+    1     39.7     3115      903     2211  XC d2: diagonal
+    1    154.8     3056      322     2733  sgx_deriv: exchange terms
+    1      2.6     2842      136     2706  hess hcore second derivatives
+    1      0.2     2783        0        0  SGX.build
+    1      0.6     1773      349     1425  grids pruning
+    1      0.3     1425        8     1417  grids build
+    1      3.2     1011      607      405  solvent _get_q
+    1      2.5     1011      607      405  solvent _make_K
+    1      2.7      828      727      100  solvent surface build

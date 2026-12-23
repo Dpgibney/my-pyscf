@@ -8,6 +8,9 @@ two-level SCF, `max_memory` 12000; Hessians with `grid_response`, response grids
 response in `aug_etb`. The radical is `../prune/meophenoxyl_opt.xyz` (UKS, 16 atoms, 402 functions). Scripts:
 `bench/diag/sgx_deriv/`.
 
+The `guard: peak RSS about N MB` lines of these logs are in MiB (the kernel's kB over 1024), 4.9% below the number
+to hold against `max_memory`: NOTES.md, "The Hessian's memory against `max_memory`, by its steps".
+
 The exchange kernel changed once during the day: its first form left the products with the orbitals to Python, the
 kept one contracts in the C driver (the same outputs to 5e-15, less time and memory). The end-to-end logs are the
 first form's except the two `*_kept_kernel.log`; the Hessians of the two forms agree to 6e-11.

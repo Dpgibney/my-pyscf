@@ -8,6 +8,11 @@
 # is left without a name in perf.data (the first run here lost the integral library that way; perf_symbols.py
 # resolves such samples given the load address). OUTDIR should be on a disk: /tmp is a tmpfs here.
 # Output: OUTDIR/run.log.
+# The watchdog counts as PySCF does: MB of 1e6 bytes (max_memory, lib.current_memory) and a limit in GB of 1e9
+# bytes, and its last line gives the kernel's high-water mark (VmHWM) as it stood at the last look, 2 s or less
+# before the end. Until 2026-12-22 it divided the kernel's kB by 1024 and called that MB (it is MiB, 4.9% less
+# than the number to hold against max_memory), took the limit in GiB, and gave the largest of its own samples:
+# the guard lines of the logs stored to that date.
 WS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 out=$1; T=$2; M=$3; lim=$4; shift 4
 hz=0
@@ -34,14 +39,16 @@ else
 fi
 peak=0
 while kill -0 $pid 2>/dev/null; do
-    rss=$(awk '/VmRSS/ {print int($2/1024)}' /proc/$pid/status 2>/dev/null)
-    [ -n "$rss" ] && [ "$rss" -gt "$peak" ] && peak=$rss
-    if [ -n "$rss" ] && [ "$rss" -ge $((lim * 1024)) ]; then
+    # resident now and its high-water mark; the kernel's kB are 1024 bytes
+    read -r rss hwm < <(awk '/VmHWM/ {h=$2} /VmRSS/ {r=$2} END {print int(r*1.024/1000), int(h*1.024/1000)}' \
+        /proc/$pid/status 2>/dev/null)
+    [ -n "$hwm" ] && [ "$hwm" -gt "$peak" ] && peak=$hwm
+    if [ -n "$rss" ] && [ "$rss" -ge $((lim * 1000)) ]; then
         echo "guard: RSS ${rss} MB >= ${lim} GB, killing $pid" >> "$log"; kill $pid; break
     fi
     sleep 2
 done
 wait $top 2>/dev/null
 status=$?
-echo "guard: peak RSS about ${peak} MB, exit status $status" >> "$log"
+echo "guard: peak RSS about ${peak} MB of 1e6 bytes, exit status $status" >> "$log"
 exit $status

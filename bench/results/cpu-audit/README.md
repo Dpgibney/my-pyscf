@@ -25,5 +25,11 @@ when these were written; committed as 15a6dea6b, 0a51ff180 and cdb8ee504, tag `p
 | `audit_scf_variants.txt` | the audit: the prototype of the two-level change and the variants not taken (`scf_variants.py`, caffeine) |
 | `cutoffs_jk_tol_radical.txt` | the cutoff assessment of 2026-12-22 (NOTES.md, the section on `sgx_deriv`): `jk_tol_scan.py`, the radical: the two exact second-derivative passes at thresholds 1e-13 (the default) to 1e-10 |
 | `cutoffs_xc_locality_rad.txt`, `_caf.txt`, `_big.txt` | the cutoff assessment: `xc_locality.py` for the radical, caffeine and the 57-atom case of November (def2-TZVP) |
+| `memory_radical_option_before.txt`, `memory_radical_exact_before.txt`, `memory_radical_option_released_before.txt`, `memory_caffeine_option_released_before.txt`, `memory_caffeine_scf_grad.txt` | the memory question of 2026-12-22 (NOTES.md, "The Hessian's memory against `max_memory`, by its steps"), PySCF at tag `perf-2026-12-22b`: the resident memory of a run by its parts (`mem_by_part.py` on the trace of `mem_sampler.py`) against `max_memory` 12000: the radical's Hessian with `sgx_deriv` and without it, the same and caffeine's with the SCF's semi-direct ERIs released by hand, and caffeine's SCF and gradient |
+| `memory_radical_option_after.txt`, `memory_radical_exact_after.txt`, `memory_caffeine_option_after.txt` | the same after the two changes (the test that releases the SCF's semi-direct ERIs for a Hessian, and the block of the response's seminumerical K that was kept through the next one): the working tree of that day |
+| `memory_kmany_peak.txt` | `kmany_peak.py`: one call of the response's seminumerical K for caffeine's 72 perturbations before and after the second change: 13,129 and 9,009 MB given 8,700, the same K |
+| `memory_tests.txt` | PySCF's eight suites on the tree with the two changes, and the two new tests |
 
-The perf data, PySCF's outputs and the Hessians of these runs are in `scratch/audit/` (not tracked).
+The perf data, PySCF's outputs and the Hessians of these runs are in `scratch/audit/` (not tracked), the memory
+traces in `scratch/memtrace/`. The `guard: peak RSS about N MB` lines of the logs here are in MiB (the kernel's kB
+over 1024), 4.9% below the number to hold against `max_memory`; the `memory_*.txt` files are in MB of 1e6 bytes.

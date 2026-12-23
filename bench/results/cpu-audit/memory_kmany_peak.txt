@@ -1,0 +1,16 @@
+# kmany_peak.py CAFFEINE ORB --max-memory 8700 (prun.sh, 8 threads): one evaluation of the response's seminumerical K of
+# the 72 perturbations of caffeine's Hessian (sgx_jk.get_k_mo, SGX grid level 1), twice; 8700 MB leaves it the block
+# of points it has in the Hessian at max_memory 12000 (8.5 GB for F and G there, 7.8 to 8.0 GB in the Hessian). MB of
+# 1e6 bytes; the guard's lines are prun.sh's, in MiB as it was then.
+
+## before (PySCF perf-2026-12-22b): the loop's variable keeps a block's G through the next block
+24 atoms, 614 AOs, 8 threads, 32360 points, 72 densities, max_memory 8700 MB
+call 1: 27.9 s; resident before 170 MB, peak during 13129 MB (+12959); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+call 2: 27.6 s; resident before 258 MB, peak during 13129 MB (+12871); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+guard: peak RSS about 12522 MB, exit status 0
+
+## after (the working tree of 2026-12-22: gvs = gv = ao = None)
+24 atoms, 614 AOs, 8 threads, 32360 points, 72 densities, max_memory 8700 MB
+call 1: 27.9 s; resident before 170 MB, peak during 9009 MB (+8839); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+call 2: 27.5 s; resident before 258 MB, peak during 9009 MB (+8751); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+guard: peak RSS about 8593 MB, exit status 0

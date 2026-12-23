@@ -1,0 +1,64 @@
+# Caffeine's SCF and gradient (PySCF perf-2026-12-22b; the two changes of 2026-12-22 do not touch them): audit_profile.py CAFFEINE --steps scf,grad --sgx-response --response-auxbasis aug_etb
+# mem_trace.sh's parts: audit_profile.py through prun.sh beside mem_sampler.py, then mem_by_part.py. 8 threads,
+# max_memory 12000 MB. The guard's line is prun.sh's, in MiB as it was then; everything else in MB of 1e6 bytes.
+>>> [  250.7 s,  10.8 GB] SCF (exact): 250.7 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  454.9 s,  11.0 GB] gradient (exact): 204.2 s, max |g| 1.516e-01, sum over atoms 1.6e-05
+>>> [  454.9 s,  11.0 GB] total 455 s
+guard: peak RSS about 11050 MB, exit status 0
+
+1822 samples over 455 s; peak 11747 MB, -253 MB against max_memory 12000; above the limit for 0 s
+the peak was set between 197.3 and 197.6 s, inside:
+    depth 0: two-level build: the cheap model (8.2 s)
+    depth 1: sgx get_jk JK LR (6.1 s)
+    depth 2: SGX.get_jk (object) (6.1 s)
+    depth 3: SGX.get_jk (object) (5.4 s)
+    depth 4: sgx_jk.get_k_only (5.4 s)
+
+parts of 8 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+    89.6    66.1    1442   11177   11177  two-level build: the model
+   100.0    30.0    3101    9607    9607    exact get_jk JK
+   130.0    25.7    9607   11177   11177    exact get_jk K LR
+   155.9     8.2   11192   11710   11234  two-level build: the cheap model
+   164.3     8.2   11234   11575   11257  two-level build: the cheap model
+   172.7     8.2   11257   11740   11264  two-level build: the cheap model
+   181.0     8.2   11264   11587   11269  two-level build: the cheap model
+   189.4     8.2   11269   11747   11270  two-level build: the cheap model
+   197.6    53.5   11270   11319   10769  two-level build: the model
+   207.4    22.7   11282   11282   11282    exact get_jk JK
+   230.1    21.0   11282   11282   10769    exact get_jk K LR
+   259.0    97.5   10778   10784   10784  grad jk_energy_per_atom
+   356.6    90.8   10784   10784   10784  grad jk_energy_per_atom LR
+
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+   17     86.8    11747      528     1208  sgx get_jk JK LR
+   51    173.4    11747      528     1208  SGX.get_jk (object)
+   17     74.1    11747      514     1222  sgx_jk.get_k_only
+    5     41.2    11747      519    11192  two-level build: the cheap model
+    3      4.3    11400      694      152  solvent get_D_S
+    1      3.4    11400      535    10865  solvent grad_solver
+   17     12.6    11332      156     1022  RI-J (df_jk.get_j)
+   19     23.3    11319     1328     1773  XC nr_rks
+   19     23.0    11319      485     2617  fused nr_rks
+    2    119.6    11319     9736     1442  two-level build: the model
+    2      6.1    11282       62    11219  VV10 nr_nlc_vxc
+    2     52.7    11282     6505     3101  exact get_jk JK
+    2     46.7    11282     1571     9607  exact get_jk K LR
+   20     29.7    11270      870      152  solvent _get_vind
+   20     12.0    11270        1     1442  solvent _get_v (density -> potential)
+   40     23.3    11270        8      681  solvent _int1e_grids_dot
+   20     11.3    11270        8      681  solvent _get_vmat (charges -> Fock)
+    1      4.4    10865       81    10784  solvent grad_qv
+    1      3.2    10865       81    10784  solvent _int1e_grids_deriv
+    1     90.8    10784        0    10784  grad jk_energy_per_atom LR
+    1     97.5    10784        5    10778  grad jk_energy_per_atom
+    1      7.7    10778        9    10769  grad XC+VV10 on the grid
+    1      4.7    10778        9    10769  grad XC
+    1      4.7    10778        9    10769  fused get_vxc_grad_q
+   12      4.2    10778        7    10769  fused dot_terms_q
+    1      3.0    10778        0        0  grad VV10
+    1      0.6     1773      330     1443  grids pruning
+    1      0.3     1443        0     1443  grids build
+    2      1.0     1418      196     1222  SGXData.build
+    1      3.1     1022      604      417  solvent _get_q
+    1      2.5     1022      604      417  solvent _make_K
+    1      2.7      845      694      152  solvent surface build
