@@ -1,0 +1,52 @@
+# xc_terms.py big57 (bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz, def2-TZVP, UKS doublet, wB97M-V, grids (99,590), small_rho_cutoff 1e-7;
+# the orbitals of the audit of 2026-11-24), 8 threads, max_memory 12000 (4000 given to the functions), 2026-12-23.
+# In November, with the code of that time and 10 threads: one-centre terms 235 s, pair terms 755 s, grid response 1165 s.
+
+## --time --terms d2gr --parts: the one pass with the grid response
+big57: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v, XC grid 1511144, 8 threads
+  d2gr: 712.6 s (CPU/wall 7.8), max |value| 1.010e+00
+    parts of d2gr (712.6 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+        536    402.3    402.3  56.5%   7.76  _grid_d2_pair
+        536    128.1    128.1  18.0%   8.00  _ao_dm_products
+        268     81.8     81.8  11.5%   7.99  _becke_weight_derivs
+        536     24.5     24.5   3.4%   7.62  _grid_d2rho_dot
+        536     15.7     15.7   2.2%   7.76  _grid_d2_diag
+        536     13.9     13.9   2.0%   7.88  _grid_orbital_response
+        268     13.2     13.2   1.9%   7.97  _block_aos
+        268     11.8     11.8   1.7%   8.00  eval_ao
+        268      3.6      3.6   0.5%   7.99  _grid_fxc_dot
+                         15.1   2.1%         (not in a wrapped part)
+guard: peak RSS about 3784 MB of 1e6 bytes, exit status 0
+
+## --save --old --terms d2 --parts: the three-pass second derivatives (_get_vxc_diag, _get_vxc_deriv2_dm), stored
+big57: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v, XC grid 1511144, 8 threads
+  d2: 1206.3 s (CPU/wall 6.9), max |value| 1.009e+00
+    parts of d2 (1206.3 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+       8064    614.7    614.7  51.0%   7.80  _dot_ao_ao
+         23    246.8    246.8  20.5%   7.70  dot_terms
+     690040    130.7    130.7  10.8%   1.05  einsum
+       2016    111.7    111.7   9.3%   7.80  _dot_ao_dm
+       4032     30.8     30.8   2.6%   7.96  _scale_ao
+        224     37.0     16.5   1.4%   7.99  _make_dR_dao_w
+        224     20.8      7.5   0.6%   4.43  eval_rho2
+        112      6.3      6.3   0.5%   8.00  eval_ao
+        224      5.9      5.9   0.5%   7.66  _atom_pair_dot
+        896    620.5      5.8   0.5%   3.06  _d1d2_dot_
+      12768     63.3      5.5   0.5%   1.00  _make_dR_rho1
+       6720     61.0      4.5   0.4%   1.02  _atom_pair_sum
+                         19.8   1.6%         (not in a wrapped part)
+guard: peak RSS about 4650 MB of 1e6 bytes, exit status 0
+
+## --check --terms d2 --parts: the one pass without the grid response, against them
+big57: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v, XC grid 1511144, 8 threads
+  d2: 539.2 s (CPU/wall 7.8), max |value| 1.009e+00, difference 2.7e-11
+    parts of d2 (539.2 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+        444    416.9    416.9  77.3%   7.76  _grid_d2_pair
+        444     53.7     53.7  10.0%   8.00  _ao_dm_products
+        444     15.8     15.8   2.9%   7.92  _grid_d2_diag
+        444     14.0     14.0   2.6%   8.00  _grid_orbital_response
+        222     13.1     13.1   2.4%   7.98  _block_aos
+        222     12.5     12.5   2.3%   7.98  eval_ao
+        222      3.7      3.7   0.7%   8.01  _grid_fxc_dot
+                          9.2   1.7%         (not in a wrapped part)
+guard: peak RSS about 3699 MB of 1e6 bytes, exit status 0

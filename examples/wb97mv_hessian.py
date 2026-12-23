@@ -68,12 +68,17 @@ hobj.grid_response = True
 # 2213 -> 1209 s and a 16-atom radical's 769 -> 558 s, their frequencies within 0.10 and 0.11 cm^-1 of those with
 # the exact terms; two saddle points of 9 and 11 atoms within 0.15 and 0.11 cm^-1 (their imaginary modes 0.09
 # cm^-1), with no time saved at that size. Level 1 is too coarse (3 cm^-1). For RKS and UKS with exact J and K in
-# the SCF; without these two lines the integrals are exact.
+# the SCF; without these two lines the integrals are exact. (Since perf-2026-12-23, whose XC terms and CPHF are
+# faster, the two Hessians with these lines take 991 and 424 s.)
 hobj.sgx_deriv = True
 hobj.sgx_deriv_auxbasis = 'aug_etb'
 # The CPHF equations are solved until their true residuals are below hobj.cphf_residual_tol = 1e-4, the
 # default of this build (1e-8 in the Hessian). PySCF's own Krylov solver stops short of that for DFT, by up
 # to 1 cm^-1 for open shells; hobj.cphf_residual_tol = None brings it back.
+# With a VV10 functional their cycles of trial vectors take the VV10 response on grids of level 0, and the
+# solution takes it once on the response's own grids (hobj.cphf_two_level, on by default in this build; False
+# for the plain solver): the same equations to the same tolerance, the Hessian within 5e-8 Eh/Bohr^2, and about
+# 15% less of the CPHF's time.
 # For larger molecules: seminumerical K (and direct J) in the CPHF response only, 0.03 cm^-1 on grid
 # level 1; with def2-TZVPD level 0 costs up to 1 cm^-1. The SCF stays exact.
 # hobj.sgx_response = True

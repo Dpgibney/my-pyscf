@@ -8,6 +8,9 @@ Usage: audit_profile.py XYZ|NAME [--charge 0] [--spin 0] [--basis def2-tzvpd] [-
            [--release-store]   (drop the SCF's stored ERIs before the gradient and the Hessian)
            [--sgx-deriv LEVEL] [--deriv-auxbasis aug_etb]   (HessianBase.sgx_deriv on that grid level, and
                                its Coulomb terms by RI-J in that basis)
+           [--save-cphf PREFIX]   (the CPHF equations of the Hessian and their solution, PREFIX_*.npy: the
+                               Fock derivatives h1ao, h1occ and the first-order orbitals mo1, e1 of each spin,
+                               for bench/diag/hess_cphf/)
   NAME            a molecule of bench/molecules.py (CAFFEINE, ...)
   --model         exact: exact J and K (the model of the Hessian); rijcosx: mf.RIJCOSX(aug_etb) (single point and
                   gradient only: it has no analytical Hessian)
@@ -34,6 +37,9 @@ p.add_argument('--out', default='.'); p.add_argument('--xc', default='wb97m-v')
 p.add_argument('--conv-tol', type=float); p.add_argument('--hess-out')
 p.add_argument('--release-store', action='store_true')
 p.add_argument('--sgx-deriv', type=int); p.add_argument('--deriv-auxbasis')
+p.add_argument('--save-cphf'); p.add_argument('--load-cphf')
+p.add_argument('--cphf-two-level', choices=('on', 'off')); p.add_argument('--cheap-tol', type=float)
+p.add_argument('--cphf-tol', type=float); p.add_argument('--cheap-floor', type=float)
 a = p.parse_args()
 steps = a.steps.split(',')
 os.makedirs(a.out, exist_ok=True)
@@ -181,6 +187,7 @@ PARTS = [
     (uks_hess, '_get_vxc_diag', 'XC d2: diagonal'), (uks_hess, '_get_vxc_deriv2_dm', 'XC d2: pair terms'),
     (rks_hess, '_get_vxc_diag', 'XC d2: diagonal'), (rks_hess, '_get_vxc_deriv2_dm', 'XC d2: pair terms'),
     (rks_hess, '_get_exc_deriv2_grid_response', 'XC d2: grid response'), (rks_hess, '_get_enlc_deriv2', 'VV10 d2'),
+    (rks_hess, '_get_exc_deriv2', 'XC d2: one pass, with the grid response'),
     (rks_hess, '_vv10_grid_response_terms', 'VV10 d2: grid response terms'),
     (rks_hess, '_becke_weight_derivs', 'Becke weight derivatives'),
     (rks_hess._VV10HessData, 'weight1_pair', 'vv10.weight1_pair'),
@@ -193,6 +200,9 @@ PARTS = [
     (rhf_hess, '_get_jk', 'J/K Fock derivative'),
     # the CPHF equations
     (ucphf, 'solve_residual', 'CPHF solve_residual'), (cphf, 'solve_residual', 'CPHF solve_residual'),
+    (ucphf, 'solve_two_level', 'CPHF solve_two_level'), (cphf, 'solve_two_level', 'CPHF solve_two_level'),
+    (rks_hess.Hessian, 'gen_vind_two_level', 'two-level CPHF: its response functions'),
+    (uks_hess.Hessian, 'gen_vind_two_level', 'two-level CPHF: its response functions'),
     (rks_hess, 'get_vnlc_resp', 'VV10 response (AO)'), (rks_hess, 'get_vnlc_resp_mo', 'VV10 response'),
     (numint.NumInt, 'nr_uks_fxc', 'XC response (AO)'), (numint.NumInt, 'nr_rks_fxc', 'XC response (AO)'),
     (numint.NumInt, 'cache_xc_kernel', 'XC kernel on the response grid'),
@@ -263,14 +273,22 @@ dm0 = None
 if a.load:
     z = numpy.load(a.load + '.npz')
     dm0 = mf.make_rdm1(z['mo_coeff'], z['mo_occ'])
-t = time.perf_counter()
-mf.kernel(dm0=dm0)
-dt = time.perf_counter() - t
-say(f'SCF ({a.model}): {dt:.1f} s, E = {mf.e_tot:.10f}, converged {mf.converged}, {getattr(mf, "cycles", "?")} '
-    f'{"cycles" if a.plain else "Fock builds of the model"}; XC grid {mf.grids.weights.size} points, VV10 grid '
-    f'{mf.nlcgrids.weights.size}'
-    + (f', {mf.with_solvent.surface["grid_coords"].shape[0]} surface points' if a.solvent != 'none' else ''))
-table('the SCF', dt)
+if steps == ['cphf']:
+    # the orbitals of --load as they are, no SCF: the CPHF equations take nothing else from one
+    mf.mo_coeff, mf.mo_occ, mf.mo_energy = z['mo_coeff'], z['mo_occ'], z['mo_energy']
+    mf.e_tot, mf.converged = float(z['e_tot']), True
+    if a.solvent != 'none':
+        mf.with_solvent.build()
+    say(f'the orbitals of {a.load}.npz, no SCF (E = {mf.e_tot:.10f})')
+else:
+    t = time.perf_counter()
+    mf.kernel(dm0=dm0)
+    dt = time.perf_counter() - t
+    say(f'SCF ({a.model}): {dt:.1f} s, E = {mf.e_tot:.10f}, converged {mf.converged}, {getattr(mf, "cycles", "?")} '
+        f'{"cycles" if a.plain else "Fock builds of the model"}; XC grid {mf.grids.weights.size} points, VV10 grid '
+        f'{mf.nlcgrids.weights.size}'
+        + (f', {mf.with_solvent.surface["grid_coords"].shape[0]} surface points' if a.solvent != 'none' else ''))
+    table('the SCF', dt)
 if a.save:
     numpy.savez(a.save + '.npz', mo_coeff=mf.mo_coeff, mo_occ=mf.mo_occ, mo_energy=mf.mo_energy, e_tot=mf.e_tot)
 if a.release_store:
@@ -294,7 +312,9 @@ if 'grad' in steps:
     table('the gradient', dt)
     if a.save:
         numpy.save(a.save + '_grad.npy', g)
-if 'hess' in steps:
+
+
+def hessian_object():
     hobj = mf.Hessian()
     hobj.grid_response = not a.no_grid_response
     if a.sgx_response:
@@ -305,6 +325,82 @@ if 'hess' in steps:
         hobj.sgx_deriv = True
         hobj.sgx_deriv_level = a.sgx_deriv
         hobj.sgx_deriv_auxbasis = a.deriv_auxbasis
+    if a.cphf_two_level:
+        hobj.cphf_two_level = a.cphf_two_level == 'on'
+    if a.cphf_tol:
+        hobj.cphf_residual_tol = a.cphf_tol
+    if a.cheap_tol:
+        rhf_hess.TWO_LEVEL_CHEAP_TOL = a.cheap_tol
+    if a.cheap_floor is not None:
+        rhf_hess.TWO_LEVEL_CHEAP_TOL_FLOOR = a.cheap_floor
+    return hobj
+
+
+if 'cphf' in steps:
+    # The CPHF equations of the Hessian alone: the Fock derivatives that --save-cphf wrote (--load-cphf), with
+    # the orbitals of that run (--load). Against the first-order orbitals stored with them: the largest
+    # difference, and that of the terms that hess_elec takes from them (with what solve_mo1 keeps for it).
+    hobj = hessian_object()
+    tags = 'ab' if UKS else ['']
+    load = lambda name: [numpy.load(f'{a.load_cphf}_{name}{t}.npy') for t in tags]  # noqa: E731
+    h1ao, mo1_ref, e1_ref = load('h1ao'), load('mo1'), load('e1')
+    h1occ = load('h1occ') if os.path.exists(f'{a.load_cphf}_h1occ{tags[0]}.npy') else None
+    one = (lambda v: v) if UKS else (lambda v: v[0])     # noqa: E731
+    mo_occ = mf.mo_occ if UKS else [mf.mo_occ]
+    mo_coeff = mf.mo_coeff if UKS else [mf.mo_coeff]
+    mo_energy = mf.mo_energy if UKS else [mf.mo_energy]
+    atmlst = range(mol.natm)
+    log = logger.new_logger(mf, mf.verbose)
+    t = time.perf_counter()
+    kwargs = {} if h1occ is None else {'h1occ': one(h1occ)}
+    # as the kernel of a Hessian with a solvent: the solvent responds to the first-order densities
+    solvent_on = {} if a.solvent == 'none' else {'equilibrium_solvation': True}
+    with lib.temporary_env(getattr(mf, 'with_solvent', mf), **solvent_on):
+        mo1, e1 = hobj.solve_mo1(mf.mo_energy, mf.mo_coeff, mf.mo_occ, one(h1ao), None, atmlst, 4000, log, **kwargs)
+    dt = time.perf_counter() - t
+    mo1_new, e1_new = (mo1, e1) if UKS else ([mo1], [e1])
+    dmo1 = max(abs(numpy.asarray([mo1_new[s][ia] for ia in atmlst]) - mo1_ref[s]).max() for s in range(len(tags)))
+
+    def cphf_terms(m1, me1):
+        out = 0
+        for s in range(len(tags)):
+            occ = mo_occ[s] > 0
+            out = out + rhf_hess._hess_elec_mo1(mol, atmlst, h1ao[s], m1[s], me1[s], mo_coeff[s][:,occ],
+                                                mo_energy[s][occ], max_memory=4000,
+                                                h1occ=None if h1occ is None else h1occ[s])
+        return out * (2 if UKS else 4)
+    new = cphf_terms(mo1_new, e1_new)
+    ref = cphf_terms(mo1_ref, e1_ref)
+    second = rhf_hess._take_second_order(hobj, mo1)
+    tril = numpy.tril(numpy.ones((mol.natm, mol.natm), dtype=bool))
+    say(f'CPHF alone: {dt:.1f} s (two-level {hobj.cphf_two_level}, tol {hobj.cphf_residual_tol}, cheap-model '
+        f'tolerance factor {rhf_hess.TWO_LEVEL_CHEAP_TOL} and floor {rhf_hess.TWO_LEVEL_CHEAP_TOL_FLOOR}); '
+        f'against the stored solution: max |d mo1| {dmo1:.2e}, '
+        f'the Hessian terms of the orbitals max |d| {abs(new - ref)[tril].max():.2e} without and '
+        f'{abs(new + (0 if second is None else second) - ref)[tril].max():.2e} with the second-order term '
+        f'(largest element of that term {0 if second is None else abs(second)[tril].max():.2e})')
+    # for the comparison of two such runs with each other
+    numpy.save(os.path.join(a.out, 'cphf_terms.npy'), new + (0 if second is None else second))
+    table('the CPHF', dt)
+if 'hess' in steps:
+    hobj = hessian_object()
+    if a.save_cphf:
+        solve_mo1 = hobj.solve_mo1
+
+        def solve_and_save(mo_energy, mo_coeff, mo_occ, h1ao, *args, **kwargs):
+            out = solve_mo1(mo_energy, mo_coeff, mo_occ, h1ao, *args, **kwargs)
+            h1occ = kwargs.get('h1occ')
+            spins = 'ab' if UKS else ' '
+            for s, tag in enumerate(spins):
+                tag = tag.strip()
+                parts = {'h1ao': h1ao[s] if UKS else h1ao, 'mo1': out[0][s] if UKS else out[0],
+                         'e1': out[1][s] if UKS else out[1]}
+                if h1occ is not None:
+                    parts['h1occ'] = h1occ[s] if UKS else h1occ
+                for name, v in parts.items():
+                    numpy.save(f'{a.save_cphf}_{name}{tag}.npy', numpy.asarray([v[ia] for ia in range(mol.natm)]))
+            return out
+        hobj.solve_mo1 = solve_and_save
     t = time.perf_counter()
     h = hobj.kernel()
     dt = time.perf_counter() - t

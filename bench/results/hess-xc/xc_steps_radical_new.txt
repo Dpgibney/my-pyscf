@@ -1,0 +1,55 @@
+# xc_terms.py --check --parts: the XC second derivatives at fixed orbitals in one pass (alone, and with the grid response), against the arrays of the old code
+radical: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v, XC grid 446760, 8 threads
+  d2: 12.8 s (CPU/wall 8.0), max |value| 5.569e-01, difference 9.7e-13
+    parts of d2 (12.8 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+         44      4.0      4.0  31.3%   8.00  _grid_d2_pair
+         44      2.4      2.4  18.7%   8.00  _ao_dm_products
+         44      1.6      1.6  12.5%   7.99  _grid_d2_diag
+         44      1.4      1.4  11.1%   7.98  _grid_orbital_response
+         22      1.4      1.4  10.7%   8.00  eval_ao
+         22      1.1      1.1   8.7%   7.96  _block_aos
+         22      0.3      0.3   2.3%   7.96  _grid_fxc_dot
+                          0.6   4.7%         (not in a wrapped part)
+  gr: 15.5 s (CPU/wall 8.0), max |value| 2.649e-04, difference 3.5e-13
+    parts of gr (15.5 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+         54      6.0      6.0  38.9%   8.00  _ao_dm_products
+         54      2.6      2.6  16.9%   7.90  _grid_d2rho_dot
+         27      1.8      1.8  11.4%   7.98  _becke_weight_derivs
+         54      1.4      1.4   9.2%   8.00  _grid_orbital_response
+         27      1.3      1.3   8.5%   8.00  eval_ao
+         27      1.1      1.1   7.4%   7.97  _block_aos
+         81      0.2      0.2   1.4%   7.85  einsum
+                          1.0   6.2%         (not in a wrapped part)
+  d2gr: 21.6 s (CPU/wall 8.0), max |value| 5.569e-01, difference 8.4e-13
+    parts of d2gr (21.6 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+         54      6.0      6.0  28.0%   7.99  _ao_dm_products
+         54      4.0      4.0  18.5%   8.00  _grid_d2_pair
+         54      2.6      2.6  12.1%   7.96  _grid_d2rho_dot
+         27      1.8      1.8   8.2%   7.99  _becke_weight_derivs
+         54      1.6      1.6   7.4%   7.99  _grid_d2_diag
+         54      1.4      1.4   6.6%   8.00  _grid_orbital_response
+         27      1.3      1.3   6.1%   8.00  eval_ao
+         27      1.1      1.1   5.3%   7.98  _block_aos
+         27      0.3      0.3   1.4%   7.98  _grid_fxc_dot
+         81      0.2      0.2   1.1%   8.00  einsum
+                          1.1   5.3%         (not in a wrapped part)
+guard: peak RSS about 3716 MB of 1e6 bytes, exit status 0
+
+# the same for the XC Fock derivative with its kernel potentials from the orbital response
+radical: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v, XC grid 446760, 8 threads
+  h1: 68.5 s (CPU/wall 7.7), max |value| 2.469e-01, difference 2.7e-15
+    parts of h1 (68.5 s): calls, wall inclusive, exclusive, share, CPU/wall of the exclusive part
+         16     29.1     29.1  42.5%   7.75  dot_ao_mo
+        240     15.7     15.7  22.9%   7.99  _dot_ao_ao
+          2     12.2     12.2  17.9%   7.32  dot_terms_owner_mo
+        256      2.8      2.8   4.1%   7.79  _scale_ao
+         16      2.4      2.4   3.5%   7.99  _ao_dm_products
+         16      3.6      1.6   2.3%   7.60  _make_dR_dao_w
+         16      1.4      1.4   2.1%   8.00  _grid_orbital_response
+          8      0.8      0.8   1.1%   7.99  eval_ao
+         16      0.6      0.6   0.9%   1.98  _grid_response_wv_
+          8      0.5      0.5   0.7%   7.98  _block_aos
+          8      0.3      0.3   0.4%   7.98  _grid_fxc_dot
+          8      0.2      0.2   0.3%   8.00  _becke_weight_derivs
+                          0.7   1.1%         (not in a wrapped part)
+guard: peak RSS about 5507 MB of 1e6 bytes, exit status 0

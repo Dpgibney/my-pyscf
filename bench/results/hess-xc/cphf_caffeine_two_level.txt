@@ -1,0 +1,41 @@
+# audit_profile.py --steps cphf: the CPHF equations of the stored Hessian alone (--load, --load-cphf), the two-level solver
+output file: scratch/hess_cphf/caf_cphf_tl09/pyscf.out
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07
+>>> [    2.7 s,   0.4 GB] the orbitals of scratch/audit/caf_e2e_after/orb.npz, no SCF (E = -680.3716132023)
+>>> [  475.5 s,   1.9 GB] CPHF alone: 472.6 s (two-level True, tol 0.0001, cheap-model tolerance factor 0.9); against the stored solution: max |d mo1| 2.94e-04, the Hessian terms of the orbitals max |d| 9.29e-06 without and 4.75e-08 with the second-order term (largest element of that term 9.28e-06)
+>>> [  475.5 s,   1.9 GB] parts of the CPHF (472.6 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         6     184.2     184.2  39.0%   7.95  fused rks_fxc_mo
+         6     160.7     160.7  34.0%   7.57  sgx_jk._get_k_only_many
+         8      52.5      44.9   9.5%   7.69  VV10 response
+        12      37.3      37.3   7.9%   7.66  solvent _int1e_grids_dot
+         6      28.7      28.6   6.0%   7.63  RI-J (df_jk.get_j)
+         2       7.6       7.6   1.6%   7.98  vv10 data
+         2       3.4       3.4   0.7%   1.00  solvent get_D_S
+         2     434.6       2.4   0.5%   5.98  CPHF solve_residual
+         1       2.5       1.7   0.4%   7.58  solvent _make_K
+         6       4.1       1.6   0.3%   7.77  solvent _get_q
+         6      41.5       0.1   0.0%   1.13  solvent response (_B_dot_x)
+         6      16.7       0.0   0.0%   1.45  solvent _get_vmat (charges -> Fock)
+         1     470.6       0.0   0.0%   7.19  CPHF solve_two_level
+         6     161.2       0.0   0.0%  11.98  sgx_jk.get_k_mo
+         6      20.7       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+         6      28.7       0.0   0.0%   0.00  sgx get_jk J (many densities)
+         6      28.7       0.0   0.0%   0.00  SGX.get_jk (object)
+         6      28.7       0.0   0.0%   0.00  response get_jk
+         6      28.7       0.0   0.0%   0.00  response get_j
+                          -1.5  -0.3%         (not in a wrapped part)
+>>> [  475.5 s,   1.9 GB] total 475 s
+guard: peak RSS about 12373 MB of 1e6 bytes, exit status 0
+
+# the solver's lines in the output:
+CPHF response with RI-J and SGX K on grid level 1, 32360 points
+Two-level CPHF: the VV10 response of the trial vectors on grids of level 0, 21312 points; on its own, 97000 points, for the solution
+    CPHF cycle 0 after 84 s: max residual 0.359209, 72 of 72 perturbations left
+    CPHF cycle 1 after 166 s: max residual 0.0565487, 72 of 72 perturbations left
+    CPHF cycle 2 after 245 s: max residual 0.00987688, 72 of 72 perturbations left
+    CPHF cycle 3 after 325 s: max residual 0.00128141, 67 of 72 perturbations left
+    CPHF cycle 4 after 406 s: max residual 0.000166396, 16 of 72 perturbations left
+    CPHF cycle 5 after 434 s: max residual 7.97296e-05, 0 of 72 perturbations left
+CPHF: 5 cycles, 292 trial vectors, max residual 7.97e-05
+    CPU time for the VV10 response of the solution on its own grids    281.26 sec, wall time     36.02 sec
+CPHF: 0 cycles, 0 trial vectors, max residual 8.97e-05

@@ -17,7 +17,7 @@ traces the resident memory of such a run by its parts (`OUTDIR/memory.txt`).
 
 | script | what |
 |---|---|
-| `audit_profile.py` | the single point, gradient and Hessian at the examples' settings by their parts: the functions in its `PARTS` are wrapped (wall and CPU time, inclusive and exclusive); `events.jsonl` has every call of 0.2 s or more with its CLOCK_MONOTONIC interval. `--model rijcosx --steps scf,grad`, `--save/--load` the orbitals, `--release-store` |
+| `audit_profile.py` | the single point, gradient and Hessian at the examples' settings by their parts: the functions in its `PARTS` are wrapped (wall and CPU time, inclusive and exclusive); `events.jsonl` has every call of 0.2 s or more with its CLOCK_MONOTONIC interval. `--model rijcosx --steps scf,grad`, `--save/--load` the orbitals, `--release-store`. `--save-cphf PREFIX` stores the CPHF equations of the Hessian and their solution, and `--steps cphf --load ORBITALS --load-cphf PREFIX` solves them alone, without an SCF (`--cphf-two-level on|off`, `--cphf-tol`; `--cheap-tol` and `--cheap-floor` for `hessian.rhf.TWO_LEVEL_CHEAP_TOL` and its floor): the time by part, the Hessian terms of the solution (`cphf_terms.npy`), and the first-order orbitals and their Hessian terms against the stored solution (2026-12-23) |
 | `perf_symbols.py` | the symbols of a perf.data in a time window (of `events.jsonl`); `--main`: the main thread alone |
 | `refs.py` | the grid-response term of the XC second derivatives and the VV10 second derivatives from saved orbitals: `--save` before a change, `--check` after it (times, largest differences); `--vv10-single 0/1` |
 | `two_level_ab.py` | the two-level SCF with `scf.two_level.REUSE_BUILDS` and `SEED_DIIS` off and on in one process |

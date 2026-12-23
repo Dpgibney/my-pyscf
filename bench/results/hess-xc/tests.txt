@@ -1,0 +1,54 @@
+# PYTEST_JOBS=8 bash scripts/run_tests.sh pyscf hessian df dft scf grad tdscf sgx solvent eph, on the final tree of the section
+# (PySCF perf at d82e35b13 with the two XC changes, the two-level CPHF and its tolerance floor as its working tree), 2026-12-23
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+5 failed, 1190 passed, 66 skipped, 130 warnings, 155 subtests passed in 332.91s (0:05:32)
+
+# The five failures are the known ones: four tests of tdscf need XCFun, which is not built here, and the SMD gradient test
+# misses its reference by 1.17e-4 against 1e-4 on unmodified PySCF too.
+
+# The same nine suites before the floor on the cheap model's tolerance and the two-block case of test_second_order_term:
+5 failed, 1190 passed, 66 skipped, 130 warnings, 155 subtests passed in 332.00s (0:05:32)
+
+# The new and changed tests alone (hessian/test/test_rks.py, test_uks.py, test_sgx_response.py -k 'two_level or second_order or solve or default_solver or exc_deriv2'):
+15 passed, 43 deselected, 12 subtests passed in 21.87s
+
+# Each of the three commits on its own before the push (2026-12-23): checked out in a temporary worktree, lint findings against
+# those of the parent d82e35b13 (the two listed as new are the parent's, with another line number quoted in the message),
+# the libraries built there by scripts/build_pyscf.sh (from scratch for the first commit), scripts/run_tests.sh with 8 workers
+lint, parent d82e35b13: 29 findings
+=== 5fb6a9ebc: hessian: the XC second derivatives at fixed orbitals in one pass over the grid, without AO matrices
+--- lint: 29 findings, new against the parent's: 2
+pyscf/hessian/test/test_rks.py: F811 Redefinition of unused `test_finite_diff_m06l_hess_high_cost` from line 536: `test_finite_diff_m06l_hess_high_cost` redefin
+pyscf/hessian/test/test_rks.py: F811 redefinition of unused 'test_finite_diff_m06l_hess_high_cost' from line 536
+real	0m19.562s
+--- build: OK: all PySCF libs in the worktree resolve cint/xc/BLAS from deps (cint=qcint-pgo xc=libxc-stock blas=openblas ); warnings 39; libraries 16; new kernels in libdft 3
+--- suites: hessian df eph solvent
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 347 passed, 15 skipped, 87 warnings, 25 subtests passed in 184.20s (0:03:04)
+=== a1a495d28: hessian: the kernel potentials of the XC Fock derivatives from the orbital response of the density
+--- lint: 29 findings, new against the parent's: 2
+pyscf/hessian/test/test_rks.py: F811 Redefinition of unused `test_finite_diff_m06l_hess_high_cost` from line 536: `test_finite_diff_m06l_hess_high_cost` redefin
+pyscf/hessian/test/test_rks.py: F811 redefinition of unused 'test_finite_diff_m06l_hess_high_cost' from line 536
+real	0m19.438s
+--- build: OK: all PySCF libs in the worktree resolve cint/xc/BLAS from deps (cint=qcint-pgo xc=libxc-stock blas=openblas ); warnings 39; libraries 16; new kernels in libdft 3
+--- suites: hessian df eph solvent
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 347 passed, 15 skipped, 87 warnings, 25 subtests passed in 181.38s (0:03:01)
+=== c0f5ed6df: hessian, scf: a two-level CPHF, the trial vectors take the VV10 response on coarse grids
+--- lint: 29 findings, new against the parent's: 2
+pyscf/hessian/test/test_rks.py: F811 Redefinition of unused `test_finite_diff_m06l_hess_high_cost` from line 616: `test_finite_diff_m06l_hess_high_cost` redefin
+pyscf/hessian/test/test_rks.py: F811 redefinition of unused 'test_finite_diff_m06l_hess_high_cost' from line 616
+real	0m19.438s
+--- build: OK: all PySCF libs in the worktree resolve cint/xc/BLAS from deps (cint=qcint-pgo xc=libxc-stock blas=openblas ); warnings 39; libraries 16; new kernels in libdft 3
+--- suites: hessian df dft scf grad tdscf sgx solvent eph
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+5 failed, 1190 passed, 66 skipped, 130 warnings, 155 subtests passed in 354.87s (0:05:54)
+=== done 08:45:14

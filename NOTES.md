@@ -13889,6 +13889,261 @@ below; not changed). Every run: 8 threads, one job at a time.
   `tests_aug_etb_deriv.txt`); `bench/results/cpu-audit/memory_radical_option_fit.txt` and
   `memory_caffeine_option_fit.txt`.
 
+## The Hessian after `sgx_deriv`: its XC terms at fixed orbitals in one pass, the kernel part of the XC Fock derivative from the orbitals, and a two-level CPHF (laptop), 2026-12-23
+The user, after the section above: "Let's keep the SMD term as potential future work but continue on with ways the
+hessian calculation may be accelerated", and "Also, is the 2 ghz frequency cap being applied by you?" (answered in
+"The 2 GHz cap" below: no). So SMD's CDS term at a bridging hydrogen stays as it is, recorded above, and this
+section goes on with the Hessian of the examples as they are now (wB97M-V/def2-TZVPD, SMD water, `sgx_deriv` and
+`sgx_response` on, response grids of level 2 and 1). Three changes took caffeine's Hessian from 1209 to 991 s
+(-18%) and the radical's from 558 to 424 s (-24%), none of them a new approximation: the first two give the old
+arrays to 2e-12, and the third solves the same equations to the same tolerance (Hessians within 5e-8 Eh/Bohr^2 and
+frequencies within 7e-5 cm^-1 of those of `perf-2026-12-22c`; the memory peaks as they were). Every run: 8 threads,
+one job at a time, `max_memory` 12000, the 2.0 GHz clock cap. Measured as the working tree of PySCF `perf` at
+d82e35b13 (tag `perf-2026-12-22c`); the changes are its next three commits, tag `perf-2026-12-23` (`libdft`
+changed: rebuild).
+- **Where the time was** (the stored traces of the section above, `memory_*_option_fit.txt`; seconds):
+
+  | step | caffeine (24 atoms, RKS) | radical (16 atoms, UKS) |
+  |---|---|---|
+  | second derivatives at fixed orbitals | 440 | 217 |
+  | ... exchange by SGX (`sgx_deriv`) | 155 | 58 |
+  | ... VV10 | 105 | 40 |
+  | ... XC: pair terms, one-centre terms, grid response | 86 + 40 + 27 | 66 + 29 + 16 |
+  | Fock derivatives: XC, VV10 | 127 + 15 | 79 + 6 |
+  | CPHF | 554 | 232 |
+  | ... XC kernel, SGX K, VV10 | 182 + 162 + 141 | 91 + 67 + 55 |
+  | **Hessian** | **1209** | **558** |
+
+  The CPHF runs the response of 72 (48) perturbations six (seven) times: 360 (268) first-order densities, for which
+  one evaluation costs 0.51 s (XC, on the level-2 grid), 0.45 s (SGX K), 0.39 s (VV10, level-1 grid), 0.11 s
+  (solvent) and 0.08 s (RI-J) on caffeine.
+- **What was done** (PySCF fork):
+  1. **The XC energy's second derivatives at fixed orbitals in one pass over the grid, without AO matrices**
+     (`hessian.rks._get_exc_deriv2`, for RKS and UKS; `partial_hess_elec` of `hessian.rks`, `hessian.uks`,
+     `df.hessian.rks` and `df.hessian.uks` call it). The old code made three passes: the one-centre matrices
+     (`_get_vxc_diag`), the pair matrices of every atom (`_get_vxc_deriv2_dm`, [natm,3,nao,nao] contracted with
+     the density matrix: 86 s of caffeine's Hessian), and the grid response of 2026-12-21. With the density matrix
+     as a sum over the occupied orbitals nothing of the size nao x nao is needed:
+     - the kernel term `w fxc drho_A drho_B` takes the response of the density to the AOs of every atom, O
+       [natm,3,ncomp,ng], which the grid-response pass makes anyway (`VXCgrid_orbital_response`): one product
+       with the kernel per point (`VXCgrid_fxc_dot`, new) and one DGEMM over the points;
+     - the terms of `vxc d2rho` with both derivatives on one AO come from the products X = dm ao that the pass
+       has (`VXCgrid_d2_diag`, new);
+     - those with a derivative on each AO of a pair of atoms are, per point and occupied orbital, a quadratic
+       form in the orbital's derivatives by atom, G^A_x = sum_(mu on A) d_x mu C_mu,i and its gradient H^A.
+       The form of a point is diagonalized by hand (`d2_pair_rows`: the 2 x 2 block of (G, e.H) along the
+       direction e of the potential's gradient part, the tau part on the two directions orthogonal to e), which
+       turns the sum over points and orbitals into two rank-k updates (DSYRK) per chunk of 16 points
+       (`VXCgrid_d2_pair`, new).
+
+     The same pass gives the grid response (`_exc_deriv2_pass`; `_get_exc_deriv2_grid_response` stays as a
+     wrapper).
+  2. **The kernel potentials of the XC Fock derivative from the orbital response**
+     (`_get_vxc_deriv1` of `hessian.rks` and `hessian.uks`). Its `fxc drho_A` potentials were made from four
+     products of the full density matrix with the AOs per block (`_dot_ao_dm`) and an `einsum` per atom
+     (`_make_dR_rho1`, 5904 and 9954 calls on the two molecules); they are now `VXCgrid_fxc_dot` of the O of the
+     same `VXCgrid_orbital_response` (`_block_density_response`). The matrices themselves are untouched: what is
+     left of the step is `dot_ao_mo` (55% on caffeine, BLAS), the 15 GEMMs per block of the `vxc` part
+     (`_dot_ao_ao`, 20%) and `dot_terms_owner_mo` (13%).
+  3. **A two-level CPHF** (`hobj.cphf_two_level`, on by default; `cphf.solve_two_level`,
+     `ucphf.solve_two_level`; "The two-level CPHF" below): the trial vectors take the VV10 response on grids of
+     level 0, and the solution takes it once on the grids of the model. The Hessian is the plain solver's to the
+     solver's tolerance.
+- **By step, old against new** (`bench/diag/hess_xc/xc_terms.py`, from the saved orbitals; seconds, and the
+  largest difference of the arrays):
+
+  | step | caffeine | radical |
+  |---|---|---|
+  | XC second derivatives at fixed orbitals | 128.4 -> 22.0, 1.6e-12 | 95.3 -> 12.8, 9.7e-13 |
+  | the same with the grid response | 154.1 -> 36.3, 1.9e-12 | 110.6 -> 21.6, 8.4e-13 |
+  | XC Fock derivative | 127.9 -> 118.2, 4.3e-15 | 78.8 -> 68.5, 2.7e-15 |
+
+  The one pass with the grid response divides into the products X (23% on caffeine), the pair terms (23%), the
+  weight derivatives (17%), the AO values and their gather (16%), and the rest; it runs on all 8 cores (CPU/wall
+  8.0).
+- **The two-level CPHF.**
+  - *The idea.* The VV10 response of a first-order density sums over all pairs of grid points, so on grids of
+    level 0 it costs a tenth of what it does on the level-1 grids of the response (3.4 against 33.0 s for
+    caffeine's 72 densities, 1.3 against 11.8 s for the radical's 48), and it is nearly the same potential:
+    measured on the converged solutions (`bench/diag/hess_cphf/vv10_levels.py`), the two differ by at most
+    8.7e-5 (caffeine; median 2.0e-5) and 7.2e-5 (radical; median 1.8e-5) in the solver's own measure, the norm
+    of the virtual block over the orbital energy differences, against the tolerance of 1e-4. As an approximation
+    level 0 moved frequencies by up to 0.18 cm^-1 (the docstring of `set_second_nlcgrids`). As the *cheap model*
+    of a two-level solver it costs nothing in accuracy: the equations are solved with it, the difference of the
+    two VV10 responses is evaluated once for the solution, which gives the true residuals of the model's own
+    equations, and the solver goes on with the model's own response for the perturbations whose residual is above
+    the tolerance, if any.
+  - *The pieces.* `cphf.solve_residual` (and `ucphf`) take a start `x0` with its response `v0`, return the
+    orbitals before their last update with `raw`, and hand out the pairs for the second-order term below with
+    `second_order`. `solve_two_level(fvind, fvind_cheap, fvind_diff, ...)` solves the cheap equations to 0.9 of
+    the tolerance (`hessian.rhf.TWO_LEVEL_CHEAP_TOL`, which leaves room for the difference), adds
+    `fvind_diff` of the solution to the response that the solver has from its trial vectors, and calls
+    `solve_residual` for `fvind` from there. `hessian.rks._gen_vind_two_level` makes the two functions for RKS and
+    UKS: the response function of a copy of the SCF object with `second_nlcgrids` of level
+    `hobj.cphf_two_level_nlcgrids_level` (0; a `Grids` object is used as it is), and two calls of
+    `get_vnlc_resp_mo`. It applies with a VV10 functional, the residual solver (`cphf_residual_tol`, the default)
+    and coarse grids of at most half the points; with a solvent, `sgx_response` or density fitting too
+    (density-fitted RKS: its UKS Hessians have no VV10 term). The model's own response function is built only if
+    it is needed (`hessian.rhf._LazyVind`). `hobj.cphf_two_level = False` gives the plain solver.
+  - *The second-order term.* The Hessian takes 4 [(h1 - s1 e)_A x_B - s1oo_A e1_B / 2] from the first-order
+    orbitals of two perturbations. With x the solution before the solver's last update, x0 the uncoupled one and
+    r the residual, this is off by 4 (x_A - x0_A) . r_B at first order in r (2, with the vectors of both spins,
+    for UKS). For the plain solver that is zero: r is orthogonal to the trial vectors, and x - x0 is made of them.
+    For the solution of a cheaper model it is not, 9.3e-6 (caffeine) and 5.5e-6 Eh/Bohr^2 (radical) at the
+    largest. `solve_mo1` computes the term from the pairs of the solver (`hessian.rhf._second_order_term`),
+    keeps it on the Hessian object with a weak reference to the orbitals it belongs to, and `hess_elec`
+    adds it when it gets these orbitals (also from a caller such as `eph`). The same holds between two blocks
+    of atoms of the plain solver when a molecule's perturbations do not fit in one block (not the case for any
+    molecule here: `solve_mo1` takes 2000 MB at the least), where the term was missing before: on the toy
+    problem of the tests solved as two blocks, the terms between the blocks are 3.2e-7 off without it and
+    4.5e-10 with it (`test_second_order_term`).
+  - *Measured* (`audit_profile.py --steps cphf`: the CPHF equations of the stored Hessians alone, from the saved
+    orbitals; seconds):
+
+    | | caffeine | radical |
+    |---|---|---|
+    | plain solver | 554 (5 cycles, 288 trial vectors) | 232 (6 cycles, 220) |
+    | two-level | 473 (5 cycles, 292) | 199 (6 cycles, 224) |
+    | ... of which the VV10 difference for the solution | 36 | 13 |
+    | residuals of the model at the cheap solution, largest | 9.0e-5 | 7.4e-5 |
+    | cycles left for the model's own response | 0 | 0 |
+    | Hessian terms of the orbitals against the plain solver's, without the term | 9.3e-6 | 5.5e-6 |
+    | ... with the term | 4.8e-8 | 1.8e-8 |
+
+    Caffeine's plain time is that of the stored trace; the radical's was run again here (232.5 s, its Hessian
+    terms 2.5e-9 from the stored ones: threads). On small molecules with both solvers converged to 1e-9 the
+    Hessians agree to 2e-12 (RKS and UKS water, with PCM and `sgx_response` too; density-fitted RKS 1.3e-12), and
+    at the default tolerance both are 2e-8 from the converged one. End to end (below) the CPHF of the traced
+    Hessians takes 465 and 199 s.
+  - *A tighter tolerance.* The two responses differ by up to 9e-5 in the solver's measure, so the cheap model's
+    equations are solved to 0.9 of `cphf_residual_tol` but no further than 0.9e-4
+    (`hessian.rhf.TWO_LEVEL_CHEAP_TOL_FLOOR`): what they are solved beyond that, the model's own cycles do again
+    from a new set of trial vectors. The radical's equations at 1e-6 (`cphf_radical_tol6.txt`): plain solver
+    325 s (8 cycles, 337 trial vectors); two-level 313 s (6 cycles and 224 trial vectors with the cheap response,
+    13 s for the difference, 4 cycles and 134 trial vectors with the model's own); without the floor 365 s
+    (8 cycles and 340, then 3 and 109). The Hessian terms of the three agree to 2.0e-11.
+  - *Against the GPU tree's two-level CPHF* (part 40): there the solution takes the VV10 response on the SCF's own
+    grids. Here it is the response grid of the model, level 1 in the examples (`set_second_nlcgrids(1)`, 0.01
+    cm^-1 by its docstring), whose response is 7.7e-6 from the SCF grid's in the solver's measure; without that
+    setting the difference would cost 57 + 3 s on caffeine in place of 33 + 3 s. Not changed in the examples.
+  - *What else was looked at for the cheap model.* The XC kernel's response on the level-1 grid in place of
+    level 2 differs by up to 1.5e-4 (median 4.3e-5, 3 of the radical's 48 perturbations above the tolerance), and
+    its difference would cost the response on both grids for the solution: no gain. The SCF's own VV10 grids
+    against level 1: 7.7e-6 at the largest.
+- **End to end** (`mem_trace.sh`, SCF and Hessian; the Hessian's seconds and the peak of the run):
+
+  | | caffeine | radical |
+  |---|---|---|
+  | `perf-2026-12-22c` (the section above) | 1209.2 s, 12,366 MB | 558.2 s, 12,126 MB |
+  | with the two XC changes | 1074.1 s, 12,364 MB | 456.2 s, 12,132 MB |
+  | ... its Hessian and frequencies against the first line's | 6.8e-11 Eh/Bohr^2, 5.7e-7 cm^-1 | 1.4e-10, 9.0e-7 |
+  | with the two-level CPHF too | 990.7 s, 12,353 MB | 424.2 s, 12,122 MB |
+  | ... its Hessian and frequencies against the first line's | 4.7e-8, 5.0e-5 | 1.7e-8, 6.4e-5 |
+
+  The two-level solver's Hessian differs from the plain solver's by what either differs from the converged one
+  (2e-8 on the small molecules above). The peaks are those of the response's seminumerical K, as before.
+- **Checks.**
+  - The three XC steps against the arrays of the old code on thirteen small cases (LDA, GGA, meta-GGA, wB97M-V;
+    RKS and UKS; one molecule, and molecules far apart whose blocks of points see a part of the AOs; the default
+    blocks and small ones): second derivatives, grid response and both in one pass within 2.0e-12, the Fock
+    derivative within 6.0e-15 (`xc_steps_small_checks.txt`).
+  - New tests: `test_exc_deriv2` (RKS, UKS: the one pass against `_get_vxc_diag` + `_get_vxc_deriv2_dm` + the grid
+    response, by block size), `test_exc_deriv2_kernels` (the three C kernels against numpy),
+    `test_solve_residual_start`, `test_solve_two_level`, `test_second_order_term` (the solvers on toy problems),
+    `test_cphf_two_level` (RKS, UKS: the Hessian against the plain solver's, the model's own response only where
+    needed, the term kept for `hess_elec`, when the plain solver is used, the user's coarse grids, PCM with
+    `sgx_response`).
+  - The suites of hessian, df, dft, scf, grad, tdscf, sgx, solvent and eph on the final tree: 1190 passed, 66
+    skipped, and the five known failures (four tests of tdscf that need XCFun, the SMD gradient's reference);
+    `tests.txt`.
+  - The examples against their runs with `perf-2026-12-22c` (`examples.txt`): `examples/wb97mv_ts.py` on HCN <->
+    HNC and H + H2 in its eight variants (as it is, each switch, all of them, SMD water) takes the same steps in
+    all sixteen searches and prints the same frequencies, with the same E and G within 2e-10 Eh; every Hessian in
+    them went through the two-level solver with no cycle left for the model's own response.
+    `examples/wb97mv_hessian.py` (water): the same E, gradient and frequencies.
+  - At production size, the 57-atom doublet of 2026-11-24 (def2-TZVP, 1198 functions, UKS, 1,511,144 grid
+    points; its stored orbitals; `xc_steps_big57.txt`): the XC second derivatives at fixed orbitals 1206 s with
+    the three passes of the old code and 539 s in one pass, the arrays within 2.7e-11 (largest element 1.0);
+    with the grid response from the same pass 713 s, 3.8 GB at its peak. The gain is smaller there than on
+    caffeine (2.2 against 5.8 times) because of the pair terms, 417 of the 539 s: their rank updates grow with
+    the square of the atoms that a block of points sees, at this size nearly all of them (the locality count of
+    2026-12-22: 99.9% of the pairs of a perturbation and a group of points are non-zero). Not profiled further.
+    Neither the XC Fock derivative nor a CPHF was run at this size.
+  - Lint (the CI's ruff and flake8) on the changed files: the findings of `HEAD`, no new one.
+  - The library: `libdft.so` as every run here used it is byte-identical to a rebuild from the final source
+    (the source's date was later than the library's only through a `git stash` and its pop during the work).
+- **What is left** in the Hessian of the two molecules (the traces of the last line; seconds, before -> after
+  where it changed):
+
+  | step | caffeine | radical |
+  |---|---|---|
+  | second derivatives at fixed orbitals | 440 -> 323 | 217 -> 127 |
+  | ... exchange by SGX, Coulomb by RI-J (`sgx_deriv`) | 155 + 24 | 58 + 8 |
+  | ... VV10 | 105 | 40 |
+  | ... XC | 153 -> 36 | 111 -> 21 |
+  | Fock derivatives: XC | 127 -> 115 | 79 -> 68 |
+  | ... VV10, RI-J, solvent | 15 + 20 + 19 | 6 + 6 + 7 |
+  | CPHF | 554 -> 465 | 232 -> 199 |
+  | ... XC kernel, SGX K | 183 + 161 | 92 + 67 |
+  | ... VV10 | 141 -> 52 | 55 -> 20 |
+  | ... solvent, RI-J | 38 + 28 | 10 + 6 |
+  | the solvent's own second derivatives | 31 | 12 |
+  | **Hessian** | **1209 -> 991** | **558 -> 424** |
+
+  The XC kernel and the seminumerical K of the CPHF's trial vectors are now 35% (caffeine) and 37% (radical) of
+  the Hessian, the exchange terms of `sgx_deriv` 16% and 14%, the XC Fock derivative 12% and 16%, VV10 at fixed
+  orbitals 11% and 9%. Candidates, none of them started:
+  - *Single precision for the trial vectors' XC and K responses in the CPHF.* Both are products of AO values or
+    integrals with the trial densities at BLAS speed, and the solver needs them to a relative 1e-4 at most;
+    SGEMM runs 1.8 to 1.9 times as fast as DGEMM here (`audit_vv10_single_isolated.txt` of the audit). It needs
+    single-precision forms of the fused XC kernel and of the K kernel in C, and its error measured as for the
+    VV10 pair sums; the gain is not measured.
+  - *Translational invariance.* The Fock derivatives and first-order orbitals of one atom are minus the sum of
+    the others' if the derivatives are complete: 1/natm of the Fock derivatives and the CPHF, 26 s (2.7%) for
+    caffeine, 18 s (4.2%) for the radical, a third of these steps for a triatomic, 1.8% of them at 57 atoms.
+    Whether the sum of the Fock derivatives vanishes with the SGX grids and the solvent's surface as they are
+    was not measured.
+  - *The cutoffs of the section on `sgx_deriv`* (response-grid pruning, the 1e-12 integral threshold, the VV10
+    pair cutoff): as assessed there, not approved, untouched.
+  - *Not worth it:* a coarser XC grid as the cheap model of the two-level CPHF (above), and a coarser SGX grid
+    for its K likewise: every evaluation of the difference costs the model's own response for all perturbations
+    left, so a cheap model only pays if its solution leaves next to none (VV10 on level 0: none). The VV10 pair
+    kernels are already tiles of single-precision matrices through SGEMM (2026-12-14).
+- **The 2 GHz cap.** Asked on 2026-12-23 whether I apply it: no. `scaling_max_freq` is 2,000,000 kHz on all 20
+  logical CPUs (CPPC `nominal_freq` 2000 MHz, `boost` 1, governor and EPP `performance`, platform profile
+  `performance`, on AC); under load the cores run at 1.99 GHz. None of my 15,618 shell commands in the 11 stored
+  sessions of this workspace writes a frequency or power setting or uses `sudo`, the sysfs file is writable by root
+  only, and the workspace's scripts only read it. The sudo log has the user's `cpupower -c all frequency-set -u
+  5.1GHz` of 2026-10-27, which did not lift the cap, and the `sysctl kernel.perf_event_paranoid=1` of 2026-12-21.
+  No TLP, auto-cpufreq, tuned or cpupower service runs, and thermald is inactive. What sets it could not be
+  identified without root; the notes of October put it down to the HP firmware. Lifting it would change every
+  absolute timing here.
+- **At 57 atoms** only the XC pass was measured (above). For the rest an estimate from the parts: the VV10
+  response of a first-order density grows with the square of the grid and the XC kernel and K responses with the
+  grid times the basis times the occupied orbitals, so VV10 is about a tenth of a response there against a
+  quarter on caffeine, and the two-level CPHF saves less in percent than the 15% of the CPHF it saves here. The
+  trial vectors' XC and K responses are what a production Hessian spends most of its time on.
+- **Files:** `bench/diag/hess_xc/xc_terms.py` (the XC steps at fixed orbitals: `--save`, `--check`, `--time`,
+  `--parts`, `--old`; the cases `radical`, `caffeine`, `big57` with `--orb`), `bench/diag/hess_cphf/vv10_levels.py`
+  (the VV10 and XC responses of a converged CPHF solution on coarser grids),
+  `bench/diag/cpu_audit/audit_profile.py` (`--save-cphf`, `--load-cphf` and `--steps cphf`: the CPHF equations of
+  a Hessian stored and solved alone; `--cphf-two-level on|off`, `--cphf-tol`, `--cheap-tol`, `--cheap-floor`);
+  results in `bench/results/hess-xc/` (its README lists them).
+- **Commits:** pushed 2026-12-23 (the user, asked whether to commit to the fork's `perf` and the workspace's
+  `main`, tag the fork, move the pin and push both: "Yes"): PySCF `perf` d82e35b13..c0f5ed6df, three commits
+  (`5fb6a9ebc` the XC second derivatives at fixed orbitals in one pass, with their kernels; `a1a495d28` the
+  kernel potentials of the XC Fock derivatives; `c0f5ed6df` the two-level CPHF); annotated tag `perf-2026-12-23`,
+  pinned in `scripts/pins.txt`. `libdft` changed: rebuild. The three commits together are the working tree that
+  was measured and tested, file for file (sha256). Before the push each commit was checked out in a temporary
+  worktree, its lint findings compared with its parent's (29 each, none new), the libraries built there (from
+  scratch for the first) and its suites run: the first, hessian, df, eph and solvent: 347 passed and the one
+  known failure among them (the SMD gradient's reference); the second, the same suites: 347 passed and the same
+  failure; the third, the nine suites: 1190 passed and the five known failures of "Checks" (`tests.txt`). In the
+  workspace: this section, `bench/diag/hess_xc/`, `bench/diag/hess_cphf/`, `bench/results/hess-xc/`, the new
+  options of `audit_profile.py`; the comments of `examples/wb97mv_hessian.py` and `examples/wb97mv_ts.py` name
+  the two-level CPHF and the Hessians' times since this tag (comments only); the README paragraph and the pin in
+  a commit of their own.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

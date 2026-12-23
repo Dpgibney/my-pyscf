@@ -1,0 +1,7 @@
+# vv10_levels.py: the VV10 (and for the radical the XC) response of the converged CPHF solution on the grids of each level, time and difference in the solver's measure
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v, 72 perturbations, 8 threads
+occupied block of mo1 against -s1/2 with these orbitals: max difference 5.5e-10
+  level 1: 97000 points, 33.0 s (33.1 s the first time), VV10 response / (e_a - e_i): largest norm 5.91e-04
+  level 0: 21312 points, 3.4 s (3.4 s the first time), VV10 response / (e_a - e_i): largest norm 6.22e-04; difference to level 1: largest 8.69e-05, median 1.98e-05, 0 of 72 above 1e-4, 25 above 2.5e-5
+  level scf: 157224 points, 57.0 s (76.1 s the first time), VV10 response / (e_a - e_i): largest norm 5.90e-04; difference to level 1: largest 7.68e-06, median 1.76e-06, 0 of 72 above 1e-4, 0 above 2.5e-5
+guard: peak RSS about 1151 MB of 1e6 bytes, exit status 0

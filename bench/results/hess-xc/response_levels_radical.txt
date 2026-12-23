@@ -1,0 +1,9 @@
+# vv10_levels.py: the VV10 (and for the radical the XC) response of the converged CPHF solution on the grids of each level, time and difference in the solver's measure
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v, 48 perturbations, 8 threads
+occupied block of mo1 against -s1/2 with these orbitals: max difference 2.0e-10
+  level 1: 63928 points, 11.8 s (12.0 s the first time), VV10 response / (e_a - e_i): largest norm 7.31e-04
+  level 0: 14120 points, 1.3 s (1.3 s the first time), VV10 response / (e_a - e_i): largest norm 7.19e-04; difference to level 1: largest 7.24e-05, median 1.82e-05, 0 of 48 above 1e-4, 13 above 2.5e-5
+  level scf: 105136 points, 20.1 s (28.2 s the first time), VV10 response / (e_a - e_i): largest norm 7.31e-04; difference to level 1: largest 4.66e-06, median 1.38e-06, 0 of 48 above 1e-4, 0 above 2.5e-5
+  XC level 2: 138480 points, 97.8 s (from the density matrices), XC response / (e_a - e_i): largest norm 5.01e-02
+  XC level 1: 63928 points, 47.8 s (from the density matrices), XC response / (e_a - e_i): largest norm 5.01e-02; difference to level 2: largest 1.50e-04, median 4.29e-05, 3 of 48 above 1e-4
+guard: peak RSS about 5166 MB of 1e6 bytes, exit status 0

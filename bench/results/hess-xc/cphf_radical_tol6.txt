@@ -1,0 +1,59 @@
+# audit_profile.py --steps cphf --cphf-tol 1e-6: the radical's stored CPHF equations at a tolerance of 1e-6 with the plain solver
+# (--cphf-two-level off), the two-level solver, and the two-level solver without the floor on the cheap model's tolerance
+# (--cheap-floor 0: its equations to 0.9e-6 too). 8 threads. Hessian terms of the three (cphf_terms.npy), lower triangle:
+# two-level against plain 2.02e-11, without the floor against plain 1.57e-11.
+
+## plain
+>>> [  326.9 s,   1.2 GB] CPHF alone: 325.4 s (two-level False, tol 1e-06, cheap-model tolerance factor 0.9 and floor 0.0001); against the stored solution: max |d mo1| 7.15e-05, the Hessian terms of the orbitals max |d| 1.03e-08 without and 1.03e-08 with the second-order term (largest element of that term 2.93e-16)
+    CPHF cycle 0 after 42 s: max residual 0.431862, 48 of 48 perturbations left
+    CPHF cycle 1 after 81 s: max residual 0.0920618, 48 of 48 perturbations left
+    CPHF cycle 2 after 119 s: max residual 0.0292693, 48 of 48 perturbations left
+    CPHF cycle 3 after 158 s: max residual 0.00768355, 48 of 48 perturbations left
+    CPHF cycle 4 after 197 s: max residual 0.00133136, 48 of 48 perturbations left
+    CPHF cycle 5 after 235 s: max residual 0.000169516, 48 of 48 perturbations left
+    CPHF cycle 6 after 273 s: max residual 2.09357e-05, 38 of 48 perturbations left
+    CPHF cycle 7 after 305 s: max residual 3.07272e-06, 18 of 48 perturbations left
+    CPHF cycle 8 after 324 s: max residual 4.40598e-07, 0 of 48 perturbations left
+CPHF: 8 cycles, 337 trial vectors, max residual 4.41e-07
+guard: peak RSS about 12116 MB of 1e6 bytes, exit status 0
+
+## floor
+>>> [  314.0 s,   1.3 GB] CPHF alone: 312.5 s (two-level True, tol 1e-06, cheap-model tolerance factor 0.9 and floor 0.0001); against the stored solution: max |d mo1| 7.16e-05, the Hessian terms of the orbitals max |d| 1.17e-07 without and 1.03e-08 with the second-order term (largest element of that term 1.17e-07)
+Two-level CPHF: the VV10 response of the trial vectors on grids of level 0, 14120 points; on its own, 63928 points, for the solution
+    CPHF cycle 0 after 32 s: max residual 0.431855, 48 of 48 perturbations left
+    CPHF cycle 1 after 62 s: max residual 0.0920592, 48 of 48 perturbations left
+    CPHF cycle 2 after 92 s: max residual 0.0298998, 48 of 48 perturbations left
+    CPHF cycle 3 after 122 s: max residual 0.00811036, 48 of 48 perturbations left
+    CPHF cycle 4 after 151 s: max residual 0.00147831, 29 of 48 perturbations left
+    CPHF cycle 5 after 172 s: max residual 0.000192503, 12 of 48 perturbations left
+    CPHF cycle 6 after 184 s: max residual 2.66204e-05, 0 of 48 perturbations left
+CPHF: 6 cycles, 224 trial vectors, max residual 2.66e-05
+    CPU time for the VV10 response of the solution on its own grids    101.40 sec, wall time     12.98 sec
+Two-level CPHF: the residuals of the model itself at this solution, and the cycles that they leave for its own response
+    CPHF cycle 1 after 38 s: max residual 1.67687e-05, 48 of 48 perturbations left
+    CPHF cycle 2 after 77 s: max residual 3.6126e-06, 37 of 48 perturbations left
+    CPHF cycle 3 after 108 s: max residual 1.23141e-06, 1 of 48 perturbations left
+    CPHF cycle 4 after 114 s: max residual 7.80949e-07, 0 of 48 perturbations left
+CPHF: 4 cycles, 134 trial vectors, max residual 7.81e-07
+guard: peak RSS about 12128 MB of 1e6 bytes, exit status 0
+
+## nofloor
+>>> [  366.3 s,   1.3 GB] CPHF alone: 364.8 s (two-level True, tol 1e-06, cheap-model tolerance factor 0.9 and floor 0.0); against the stored solution: max |d mo1| 7.06e-05, the Hessian terms of the orbitals max |d| 1.84e-07 without and 1.03e-08 with the second-order term (largest element of that term 1.85e-07)
+Two-level CPHF: the VV10 response of the trial vectors on grids of level 0, 14120 points; on its own, 63928 points, for the solution
+    CPHF cycle 0 after 32 s: max residual 0.431855, 48 of 48 perturbations left
+    CPHF cycle 1 after 62 s: max residual 0.0920592, 48 of 48 perturbations left
+    CPHF cycle 2 after 93 s: max residual 0.0292679, 48 of 48 perturbations left
+    CPHF cycle 3 after 124 s: max residual 0.00768292, 48 of 48 perturbations left
+    CPHF cycle 4 after 155 s: max residual 0.00131362, 48 of 48 perturbations left
+    CPHF cycle 5 after 185 s: max residual 0.000167008, 48 of 48 perturbations left
+    CPHF cycle 6 after 214 s: max residual 2.10619e-05, 39 of 48 perturbations left
+    CPHF cycle 7 after 240 s: max residual 3.06547e-06, 19 of 48 perturbations left
+    CPHF cycle 8 after 256 s: max residual 4.28211e-07, 0 of 48 perturbations left
+CPHF: 8 cycles, 340 trial vectors, max residual 4.28e-07
+    CPU time for the VV10 response of the solution on its own grids    102.22 sec, wall time     13.11 sec
+Two-level CPHF: the residuals of the model itself at this solution, and the cycles that they leave for its own response
+    CPHF cycle 1 after 37 s: max residual 1.58988e-05, 48 of 48 perturbations left
+    CPHF cycle 2 after 74 s: max residual 2.98754e-06, 19 of 48 perturbations left
+    CPHF cycle 3 after 94 s: max residual 9.90028e-07, 0 of 48 perturbations left
+CPHF: 3 cycles, 109 trial vectors, max residual 9.9e-07
+guard: peak RSS about 12128 MB of 1e6 bytes, exit status 0

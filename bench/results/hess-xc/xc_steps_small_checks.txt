@@ -1,0 +1,130 @@
+# xc_terms.py --check on thirteen small cases (LDA, GGA, meta-GGA, wB97M-V; closed and open shell; one molecule, and
+# molecules far apart, whose blocks of points see a part of the AOs), against the arrays of the old code (--save,
+# PySCF perf at d82e35b13). d2: the XC second derivatives at fixed orbitals; gr: their grid response; d2gr: both in
+# one pass; h1: the XC Fock derivative.
+## d2, gr, d2gr: all thirteen, the blocks of points that max_memory gives
+water_lda: 3 atoms, 58 AOs, occupied [5], RKS svwn, XC grid 19776, 8 threads
+  d2: 0.0 s (CPU/wall 7.8), max |value| 6.728e-01, difference 7.4e-13
+  gr: 0.0 s (CPU/wall 8.2), max |value| 2.201e-02, difference 1.0e-15
+  d2gr: 0.0 s (CPU/wall 7.9), max |value| 6.512e-01, difference 7.4e-13
+water_gga: 3 atoms, 58 AOs, occupied [5], RKS pbe, XC grid 19776, 8 threads
+  d2: 0.1 s (CPU/wall 8.1), max |value| 6.406e-01, difference 4.0e-13
+  gr: 0.1 s (CPU/wall 7.9), max |value| 2.472e-02, difference 2.0e-15
+  d2gr: 0.1 s (CPU/wall 8.0), max |value| 6.644e-01, difference 4.0e-13
+water_mgga: 3 atoms, 58 AOs, occupied [5], RKS tpss, XC grid 19776, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 6.361e-01, difference 6.8e-13
+  gr: 0.1 s (CPU/wall 8.0), max |value| 3.570e-02, difference 1.3e-15
+  d2gr: 0.1 s (CPU/wall 8.0), max |value| 6.667e-01, difference 6.8e-13
+water_wb97mv: 3 atoms, 58 AOs, occupied [5], RKS wb97m-v, XC grid 43760, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 4.528e-01, difference 3.4e-13
+  gr: 0.2 s (CPU/wall 8.0), max |value| 6.210e-03, difference 8.9e-16
+  d2gr: 0.2 s (CPU/wall 8.0), max |value| 4.466e-01, difference 3.4e-13
+oh_lda: 2 atoms, 49 AOs, occupied [5, 4], UKS svwn, XC grid 13104, 8 threads
+  d2: 0.0 s (CPU/wall 7.9), max |value| 3.214e-01, difference 6.8e-13
+  gr: 0.0 s (CPU/wall 8.2), max |value| 2.175e-02, difference 3.3e-16
+  d2gr: 0.0 s (CPU/wall 7.9), max |value| 3.000e-01, difference 6.8e-13
+oh_gga: 2 atoms, 49 AOs, occupied [5, 4], UKS pbe, XC grid 13104, 8 threads
+  d2: 0.0 s (CPU/wall 8.1), max |value| 3.068e-01, difference 3.4e-13
+  gr: 0.1 s (CPU/wall 8.0), max |value| 2.480e-02, difference 4.4e-16
+  d2gr: 0.1 s (CPU/wall 8.0), max |value| 3.068e-01, difference 3.4e-13
+oh_mgga: 2 atoms, 49 AOs, occupied [5, 4], UKS tpss, XC grid 13104, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 3.158e-01, difference 5.7e-13
+  gr: 0.1 s (CPU/wall 8.0), max |value| 2.343e-02, difference 2.2e-16
+  d2gr: 0.1 s (CPU/wall 8.0), max |value| 3.157e-01, difference 5.7e-13
+oh_wb97mv: 2 atoms, 49 AOs, occupied [5, 4], UKS wb97m-v, XC grid 28920, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 2.175e-01, difference 2.3e-13
+  gr: 0.2 s (CPU/wall 8.0), max |value| 6.385e-03, difference 3.9e-16
+  d2gr: 0.2 s (CPU/wall 7.9), max |value| 2.111e-01, difference 2.3e-13
+far_lda: 9 atoms, 72 AOs, occupied [15], RKS svwn, XC grid 59328, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 7.245e-01, difference 9.7e-13
+  gr: 0.2 s (CPU/wall 7.8), max |value| 7.308e-04, difference 6.3e-15
+  d2gr: 0.2 s (CPU/wall 7.9), max |value| 7.240e-01, difference 9.7e-13
+far_gga: 9 atoms, 72 AOs, occupied [15], RKS pbe, XC grid 59328, 8 threads
+  d2: 0.2 s (CPU/wall 8.0), max |value| 7.248e-01, difference 8.5e-13
+  gr: 0.3 s (CPU/wall 7.8), max |value| 1.083e-02, difference 7.3e-15
+  d2gr: 0.4 s (CPU/wall 7.9), max |value| 7.344e-01, difference 8.5e-13
+far_wb97mv: 9 atoms, 72 AOs, occupied [15], RKS wb97m-v, XC grid 54416, 8 threads
+  d2: 0.2 s (CPU/wall 8.0), max |value| 5.276e-01, difference 5.7e-13
+  gr: 0.3 s (CPU/wall 7.9), max |value| 2.787e-02, difference 4.7e-15
+  d2gr: 0.4 s (CPU/wall 7.9), max |value| 5.020e-01, difference 5.7e-13
+faroh_gga: 11 atoms, 91 AOs, occupied [20, 19], UKS pbe, XC grid 72432, 8 threads
+  d2: 0.6 s (CPU/wall 8.0), max |value| 7.248e-01, difference 6.3e-13
+  gr: 0.7 s (CPU/wall 7.7), max |value| 1.084e-02, difference 6.7e-15
+  d2gr: 0.9 s (CPU/wall 7.8), max |value| 7.344e-01, difference 6.3e-13
+faroh_wb97mv: 11 atoms, 91 AOs, occupied [20, 19], UKS wb97m-v, XC grid 66360, 8 threads
+  d2: 0.6 s (CPU/wall 8.0), max |value| 5.276e-01, difference 5.7e-13
+  gr: 0.7 s (CPU/wall 7.6), max |value| 2.788e-02, difference 1.7e-13
+  d2gr: 1.0 s (CPU/wall 7.7), max |value| 5.020e-01, difference 8.8e-13
+guard: peak RSS about 2483 MB of 1e6 bytes, exit status 0
+## d2, gr, d2gr: seven of them with --mem 1 (many small blocks)
+far_lda: 9 atoms, 72 AOs, occupied [15], RKS svwn, XC grid 59328, 8 threads
+  d2: 0.2 s (CPU/wall 8.0), max |value| 7.245e-01, difference 6.3e-13
+  gr: 0.4 s (CPU/wall 8.0), max |value| 7.308e-04, difference 4.0e-13
+  d2gr: 0.5 s (CPU/wall 8.0), max |value| 7.240e-01, difference 5.3e-13
+far_gga: 9 atoms, 72 AOs, occupied [15], RKS pbe, XC grid 59328, 8 threads
+  d2: 0.4 s (CPU/wall 8.0), max |value| 7.248e-01, difference 8.5e-13
+  gr: 0.6 s (CPU/wall 8.0), max |value| 1.083e-02, difference 5.5e-13
+  d2gr: 0.7 s (CPU/wall 8.0), max |value| 7.344e-01, difference 1.0e-12
+far_wb97mv: 9 atoms, 72 AOs, occupied [15], RKS wb97m-v, XC grid 54416, 8 threads
+  d2: 0.4 s (CPU/wall 8.0), max |value| 5.276e-01, difference 8.0e-13
+  gr: 0.6 s (CPU/wall 8.0), max |value| 2.787e-02, difference 1.3e-12
+  d2gr: 0.8 s (CPU/wall 8.0), max |value| 5.020e-01, difference 2.0e-12
+faroh_gga: 11 atoms, 91 AOs, occupied [20, 19], UKS pbe, XC grid 72432, 8 threads
+  d2: 1.0 s (CPU/wall 8.0), max |value| 7.248e-01, difference 6.8e-13
+  gr: 1.5 s (CPU/wall 8.0), max |value| 1.084e-02, difference 5.5e-13
+  d2gr: 2.0 s (CPU/wall 8.0), max |value| 7.344e-01, difference 1.2e-12
+faroh_wb97mv: 11 atoms, 91 AOs, occupied [20, 19], UKS wb97m-v, XC grid 66360, 8 threads
+  d2: 1.2 s (CPU/wall 8.0), max |value| 5.276e-01, difference 6.3e-13
+  gr: 1.5 s (CPU/wall 8.0), max |value| 2.788e-02, difference 5.8e-13
+  d2gr: 2.2 s (CPU/wall 8.0), max |value| 5.020e-01, difference 1.1e-12
+oh_mgga: 2 atoms, 49 AOs, occupied [5, 4], UKS tpss, XC grid 13104, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 3.158e-01, difference 9.1e-13
+  gr: 0.2 s (CPU/wall 8.0), max |value| 2.343e-02, difference 3.8e-13
+  d2gr: 0.2 s (CPU/wall 8.0), max |value| 3.157e-01, difference 8.5e-13
+water_mgga: 3 atoms, 58 AOs, occupied [5], RKS tpss, XC grid 19776, 8 threads
+  d2: 0.1 s (CPU/wall 8.0), max |value| 6.361e-01, difference 1.6e-12
+  gr: 0.2 s (CPU/wall 8.0), max |value| 3.570e-02, difference 6.5e-13
+  d2gr: 0.2 s (CPU/wall 8.0), max |value| 6.667e-01, difference 1.2e-12
+guard: peak RSS about 189 MB of 1e6 bytes, exit status 0
+## h1: all thirteen
+water_lda: 3 atoms, 58 AOs, occupied [5], RKS svwn, XC grid 19776, 8 threads
+  h1: 0.0 s (CPU/wall 7.7), max |value| 2.322e-01, difference 1.6e-15
+water_gga: 3 atoms, 58 AOs, occupied [5], RKS pbe, XC grid 19776, 8 threads
+  h1: 0.1 s (CPU/wall 7.2), max |value| 2.329e-01, difference 6.1e-16
+water_mgga: 3 atoms, 58 AOs, occupied [5], RKS tpss, XC grid 19776, 8 threads
+  h1: 0.1 s (CPU/wall 6.9), max |value| 2.425e-01, difference 8.9e-16
+water_wb97mv: 3 atoms, 58 AOs, occupied [5], RKS wb97m-v, XC grid 43760, 8 threads
+  h1: 0.2 s (CPU/wall 6.6), max |value| 1.905e-01, difference 7.8e-16
+oh_lda: 2 atoms, 49 AOs, occupied [5, 4], UKS svwn, XC grid 13104, 8 threads
+  h1: 0.0 s (CPU/wall 8.1), max |value| 3.524e-01, difference 1.1e-15
+oh_gga: 2 atoms, 49 AOs, occupied [5, 4], UKS pbe, XC grid 13104, 8 threads
+  h1: 0.1 s (CPU/wall 6.9), max |value| 3.545e-01, difference 2.0e-15
+oh_mgga: 2 atoms, 49 AOs, occupied [5, 4], UKS tpss, XC grid 13104, 8 threads
+  h1: 0.1 s (CPU/wall 6.6), max |value| 3.698e-01, difference 8.9e-16
+oh_wb97mv: 2 atoms, 49 AOs, occupied [5, 4], UKS wb97m-v, XC grid 28920, 8 threads
+  h1: 0.3 s (CPU/wall 6.1), max |value| 2.915e-01, difference 8.9e-16
+far_lda: 9 atoms, 72 AOs, occupied [15], RKS svwn, XC grid 59328, 8 threads
+  h1: 0.1 s (CPU/wall 7.6), max |value| 2.737e-01, difference 3.6e-15
+far_gga: 9 atoms, 72 AOs, occupied [15], RKS pbe, XC grid 59328, 8 threads
+  h1: 0.3 s (CPU/wall 7.3), max |value| 2.749e-01, difference 1.3e-15
+far_wb97mv: 9 atoms, 72 AOs, occupied [15], RKS wb97m-v, XC grid 54416, 8 threads
+  h1: 0.3 s (CPU/wall 7.2), max |value| 1.939e-01, difference 1.9e-15
+faroh_gga: 11 atoms, 91 AOs, occupied [20, 19], UKS pbe, XC grid 72432, 8 threads
+  h1: 0.8 s (CPU/wall 7.2), max |value| 2.750e-01, difference 1.7e-15
+faroh_wb97mv: 11 atoms, 91 AOs, occupied [20, 19], UKS wb97m-v, XC grid 66360, 8 threads
+  h1: 0.9 s (CPU/wall 7.3), max |value| 1.939e-01, difference 2.6e-15
+guard: peak RSS about 1173 MB of 1e6 bytes, exit status 0
+## h1: six of them with --mem 1
+far_lda: 9 atoms, 72 AOs, occupied [15], RKS svwn, XC grid 59328, 8 threads
+  h1: 0.6 s (CPU/wall 8.0), max |value| 2.737e-01, difference 6.0e-15
+far_gga: 9 atoms, 72 AOs, occupied [15], RKS pbe, XC grid 59328, 8 threads
+  h1: 1.2 s (CPU/wall 7.9), max |value| 2.749e-01, difference 2.3e-15
+far_wb97mv: 9 atoms, 72 AOs, occupied [15], RKS wb97m-v, XC grid 54416, 8 threads
+  h1: 1.4 s (CPU/wall 7.9), max |value| 1.939e-01, difference 4.9e-15
+faroh_gga: 11 atoms, 91 AOs, occupied [20, 19], UKS pbe, XC grid 72432, 8 threads
+  h1: 0.8 s (CPU/wall 7.3), max |value| 2.750e-01, difference 1.7e-15
+faroh_wb97mv: 11 atoms, 91 AOs, occupied [20, 19], UKS wb97m-v, XC grid 66360, 8 threads
+  h1: 0.9 s (CPU/wall 7.2), max |value| 1.939e-01, difference 2.6e-15
+oh_lda: 2 atoms, 49 AOs, occupied [5, 4], UKS svwn, XC grid 13104, 8 threads
+  h1: 0.0 s (CPU/wall 8.0), max |value| 3.524e-01, difference 1.1e-15
+guard: peak RSS about 1055 MB of 1e6 bytes, exit status 0
