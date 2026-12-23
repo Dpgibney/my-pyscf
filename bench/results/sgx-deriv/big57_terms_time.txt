@@ -1,0 +1,25 @@
+# terms_time.py bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz <the orbitals of the audit of 2026-11-24> --spin 1 --basis def2-tzvp
+# 8 threads, max_memory 12000; the exact terms were not run today (November, 10 threads: second derivatives 943 s + 506 s,
+# the J/K of the Fock derivatives about 1900 s)
+
+## the kernel's first form (the products with the orbitals in Python), 2026-12-22 15:40 to 15:59
+57 atoms, 1198 AOs, UKS/def2-tzvp, occupied orbitals [131, 130], 8 threads, max_memory 12000 MB; SGX grid of level 2: 165032 points
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7c969a91bb30> for omega=0.3
+    seminumerical exchange derivatives: done in 1162 s
+seminumerical exchange derivatives on 165032 points (wall): AO values and F 3.63 s, integrals 745.11 s, products 413.43 s
+    CPU time for seminumerical exchange derivatives   8688.46 sec, wall time   1165.39 sec
+exchange terms (ek and kocc): 1165.4 s, CPU/wall 7.46; max |ek| 0.798, asymmetry 2.8e-17; resident 1.0 GB
+RI-J second derivatives (6388 auxiliary functions, aug_etb): 72.9 s, CPU/wall 7.86; max |ej| 80.66; resident 0.6 GB
+RI-J derivatives of J: 82.9 s, CPU/wall 7.89; resident 0.6 GB
+guard: peak RSS about 4136 MB, exit status 0
+
+## the kernel as kept (contracted in the driver per batch and atom), 2026-12-22 16:20 to 16:38
+57 atoms, 1198 AOs, UKS/def2-tzvp, occupied orbitals [131, 130], 8 threads, max_memory 12000 MB; SGX grid of level 2: 165032 points
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x7278a56b4920> for omega=0.3
+    seminumerical exchange derivatives: done in 956 s
+seminumerical exchange derivatives on 165032 points (wall): AO values and F 6.30 s, integrals and their contractions 950.02 s
+    CPU time for seminumerical exchange derivatives   7586.67 sec, wall time    959.54 sec
+exchange terms (ek and kocc): 959.5 s, CPU/wall 7.91; max |ek| 0.798, asymmetry 2.8e-17; resident 1.1 GB
+RI-J second derivatives (6388 auxiliary functions, aug_etb): 68.4 s, CPU/wall 7.85; max |ej| 80.66; resident 0.6 GB
+RI-J derivatives of J: 82.9 s, CPU/wall 7.89; resident 0.7 GB
+guard: peak RSS about 1611 MB, exit status 0

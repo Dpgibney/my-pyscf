@@ -1,0 +1,22 @@
+# Seminumerical exchange and RI-J for the Hessian's terms at fixed orbitals (`sgx_deriv`), 2026-12-22
+
+NOTES.md, "Seminumerical exchange and RI-J for the Hessian's terms at fixed orbitals". Outputs:
+`bench/results/sgx-deriv/`. Run from the workspace root through `bench/diag/cpu_audit/prun.sh` (the workspace's PySCF,
+a thread count, `max_memory`, a watchdog on the resident memory); one job at a time.
+
+    bash bench/diag/cpu_audit/prun.sh OUTDIR THREADS MAXMEM_MB RSS_LIMIT_GB bench/diag/sgx_deriv/script.py args...
+
+| script | what |
+|---|---|
+| `hess_sgx_deriv.py` | a Hessian at the examples' settings (wB97M-V/def2-TZVPD, SMD, the two-level SCF, grid response, response grids 2/1, `sgx_response` with the RI-J response) with the fixed-orbital J and K terms exact and by `sgx_deriv`, from one SCF in one process: times, the differences of the Hessians and of the frequencies. Variants `exact`, `sgxL` (the exchange terms on grid level L, exact Coulomb terms), `sgxLj` (and RI-J in `aug_etb`); `--ref HESSIAN_NPY` compares with a stored Hessian of the same settings instead of a first variant |
+| `small_hessians.py` | the same comparison for three small molecules without a solvent, tight SCF, by grid level and Coulomb treatment |
+| `aux_scan.py` | the RI-J terms alone (a pure functional): the error by fitting basis |
+| `k_terms.py` | from stored orbitals: `sgx_hess.get_k_deriv` against the exact exchange terms (made once, kept in an npz): the second derivatives, and the derivative of K in AOs and between the orbitals; `--no-fit` without the overlap fitting |
+| `rij_terms.py` | from stored orbitals: `df.hessian.rij.get_j_deriv`, its time and its errors against the exact Coulomb terms |
+| `ek_levels.py` | from stored orbitals: the two parts of the second-derivative exchange term on several grid levels, every combination against the exact term and by the frequency change its error alone makes |
+| `kernel_parts.py` | from stored orbitals: the time of the exchange kernel by part, and (`--blocks`) by the points per block |
+| `terms_time.py` | from stored orbitals: one timed evaluation of the exchange terms and of the RI-J terms, without a reference (`--basis`): for molecules whose exact terms take hours (the 57-atom doublet of `bench/diag/wb97mv/uks_ts_audit/`) |
+| `common.py` | shared: the molecule and the stored orbitals (`orb.npz` of `bench/diag/cpu_audit/audit_profile.py`) |
+
+`bench/diag/cpu_audit/audit_profile.py --sgx-deriv LEVEL --deriv-auxbasis aug_etb` gives the Hessian by its parts with
+the option on.

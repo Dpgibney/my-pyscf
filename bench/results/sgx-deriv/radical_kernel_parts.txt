@@ -1,0 +1,51 @@
+## The kernel's first form (H of a block from the C driver, the products with the orbitals in Python)
+# kernel_parts.py (as scratch parts.py): the driver's time by part
+16 atoms, 402 AOs, 8 threads, 48480 points
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 0.24 s, integrals 75.91 s, products 3.74 s
+    CPU time for seminumerical exchange derivatives    479.56 sec, wall time     80.28 sec
+{}: 80.3 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 0.24 s, integrals 76.07 s, products 3.84 s
+    CPU time for seminumerical exchange derivatives    476.46 sec, wall time     80.16 sec
+{}: 80.2 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 0.17 s, integrals 31.95 s, products 2.45 s
+    CPU time for seminumerical exchange derivatives    217.76 sec, wall time     34.57 sec
+{'with_ek': False}: 34.6 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 0.14 s, integrals 69.12 s, products 1.48 s
+    CPU time for seminumerical exchange derivatives    416.05 sec, wall time     70.75 sec
+{'with_kocc': False}: 70.7 s
+guard: peak RSS about 4641 MB, exit status 0
+
+# kernel_parts.py --blocks (as scratch blk.py): by the points per block; the first run warms up
+16 atoms, 402 AOs, 8 threads, 48480 points
+1 batches of 224 points per block: 93.3 s; RSS 307 MB; against the first: ek 0.0e+00, kocc 0.0e+00
+4 batches of 224 points per block: 79.5 s; RSS 348 MB; against the first: ek 2.2e-16, kocc 1.2e-15
+16 batches of 224 points per block: 80.0 s; RSS 315 MB; against the first: ek 3.3e-16, kocc 7.6e-16
+1 batches of 224 points per block: 80.8 s; RSS 331 MB; against the first: ek 0.0e+00, kocc 0.0e+00
+guard: peak RSS about 4674 MB, exit status 0
+
+## The kernel as kept (contracted in the driver per batch and atom), 2026-12-22
+# kernel_parts.py: all of it twice, without the second derivatives, the second derivatives alone
+16 atoms, 402 AOs, 8 threads, 48480 points
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 1.60 s, integrals and their contractions 55.94 s
+    CPU time for seminumerical exchange derivatives    449.48 sec, wall time     57.94 sec
+{}: 57.9 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 1.61 s, integrals and their contractions 55.93 s
+    CPU time for seminumerical exchange derivatives    446.07 sec, wall time     57.54 sec
+{}: 57.5 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 0.33 s, integrals and their contractions 24.04 s
+    CPU time for seminumerical exchange derivatives    192.57 sec, wall time     24.37 sec
+{'with_ek': False}: 24.4 s
+seminumerical exchange derivatives on 48480 points (wall): AO values and F 1.52 s, integrals and their contractions 49.04 s
+    CPU time for seminumerical exchange derivatives    390.83 sec, wall time     50.57 sec
+{'with_kocc': False}: 50.6 s
+guard: peak RSS about 578 MB, exit status 0
+
+# kernel_parts.py --blocks 1,2,4,16,32,64: by the batches of 224 points per block (one run each, after a warm-up run)
+16 atoms, 402 AOs, 8 threads, 48480 points
+1 batches of 224 points per block: 79.3 s; against the first: ek 0.0e+00, kocc 0.0e+00
+2 batches of 224 points per block: 68.6 s; against the first: ek 1.1e-16, kocc 0.0e+00
+4 batches of 224 points per block: 61.4 s; against the first: ek 1.1e-16, kocc 0.0e+00
+16 batches of 224 points per block: 58.6 s; against the first: ek 2.2e-16, kocc 3.9e-16
+32 batches of 224 points per block: 57.7 s; against the first: ek 2.2e-16, kocc 3.9e-16
+64 batches of 224 points per block: 64.1 s; against the first: ek 3.9e-16, kocc 3.9e-16
+guard: peak RSS about 858 MB, exit status 0

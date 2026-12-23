@@ -1,0 +1,5 @@
+16 atoms, 402 AOs, 8 threads; overlap fitting True; smallest eigenvalues of the overlap matrix [6.49094297e-07 1.31186344e-06 1.82822264e-06]; max |C| occupied 0.64, virtual 162.6
+level 2, 48480 points, 62 s: ek off-diagonal blocks max err 4.50e-06 rms 5.97e-07; blocks of an atom with itself 4.69e-06
+   spin 0: dK in AOs max err 2.38e-05 rms 7.45e-08 (max |dK| 0.193); oo max 5.41e-06; vo max 1.88e-05 rms 6.36e-07; vo of the 50 lowest virtuals rms 2.66e-07
+   spin 1: dK in AOs max err 2.10e-05 rms 7.03e-08 (max |dK| 0.191); oo max 5.46e-06; vo max 1.57e-05 rms 6.17e-07; vo of the 50 lowest virtuals rms 2.63e-07
+guard: peak RSS about 1036 MB, exit status 0

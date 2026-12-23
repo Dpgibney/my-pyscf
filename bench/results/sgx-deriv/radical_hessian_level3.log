@@ -1,0 +1,6 @@
+output file: scratch/sgxhess/abc_rad_l3/pyscf.out
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 99.2 s, E = -421.3778788823, converged True
+ref: the stored Hessian scratch/sgxhess/abc_rad/hessian_exact.npy; lowest frequencies 88.84 153.04 242.73 245.56 331.82 396.52
+sgx3j: Hessian 660.0 s; lowest frequencies 88.83 153.03 242.70 245.56 331.79 396.52
+    against the first: max |dH| 1.28e-05 Eh/Bohr^2 (max |H| 0.778), max |d freq| 0.041 cm-1 (mode at 1472 cm-1; of 42 modes), rms 0.015; below 500 cm-1: max 0.031
+guard: peak RSS about 13607 MB, exit status 0

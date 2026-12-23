@@ -1,0 +1,21 @@
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, UKS wB97M-V/def2-tzvpd, XC grid 446760 points (small_rho_cutoff 1e-07), 8 threads; extent [13.7  5.6  6.9] Bohr, largest interatomic distance 13.7 Bohr
+19 s; 16 kernel calls, 3.833e+05 (perturbation, group) pairs of 112 points, largest weighted potential 6.56e-03
+threshold on the largest value in the group: pairs kept, share of sum |potential| left out, largest sum over the left-out points of one perturbation (a bound of the change of a matrix element for AO x MO values up to 1)
+     0e+00    1.0000    0.00e+00    0.00e+00
+     1e-16    0.9996    7.66e-17    6.94e-15
+     1e-14    0.9973    5.25e-14    5.45e-12
+     1e-12    0.9882    2.36e-11    1.31e-09
+     1e-11    0.9739    6.39e-10    3.40e-08
+     1e-10    0.9503    1.01e-08    3.86e-07
+     1e-09    0.9047    2.29e-07    6.73e-06
+     1e-08    0.8198    4.28e-06    1.41e-04
+     1e-06    0.5142    1.01e-03    2.02e-02
+distance between the atom and the group (Bohr): pairs kept, share left out, the same bound
+         6    0.4351    2.03e-01    5.40e+00
+         9    0.7511    3.21e-02    1.14e+00
+        12    0.9327    1.17e-03    3.60e-02
+        16    0.9927    1.44e-05    6.54e-04
+        20    0.9993    1.30e-07    2.08e-05
+        25    1.0000    0.00e+00    0.00e+00
+        30    1.0000    0.00e+00    0.00e+00
+guard: peak RSS about 3811 MB, exit status 0

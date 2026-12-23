@@ -1,0 +1,10 @@
+# hess_sgx_deriv.py CAFFEINE --variants sgx2j --ref <the exact Hessian of caffeine_hessians.log>
+# the kernel as kept (contracted in the driver per batch and atom); caffeine_hessians.log has the first form's 1359.5 s,
+# of which the kernel 206 s (153 s here) and the common parts slower than in its exact Hessian (CPHF 627 s; 564 s here)
+output file: scratch/sgxhess/v2_caf/pyscf.out
+24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 250.9 s, E = -680.3716132023, converged True
+ref: the stored Hessian scratch/sgxhess/ab_caf/hessian_exact.npy; lowest frequencies -124.00 25.99 108.06 170.79 186.69 200.26
+sgx2j: Hessian 1225.8 s; lowest frequencies -124.02 25.92 108.04 170.81 186.69 200.24
+    against the first: max |dH| 2.31e-05 Eh/Bohr^2 (max |H| 0.897), max |d freq| 0.112 cm-1 (mode at 262 cm-1; of 66 modes), rms 0.029; below 500 cm-1: max 0.112
+guard: peak RSS about 12595 MB, exit status 0
+the Hessian against the first form's (sgx2j of caffeine_hessians.log, a separate SCF): max |dH| 7.51e-11

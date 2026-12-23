@@ -1,0 +1,7 @@
+16 atoms, 402 AOs, level 2, 8 threads
+screening off: 81.3 s wall, 482 s CPU, 48480 points
+screening auto: 80.8 s wall, 479 s CPU, 48480 points; ek within 3.2e-15, kocc within 2.4e-13
+screening 1e-9: 72.8 s wall, 433 s CPU, 48480 points; ek within 7.8e-08, kocc within 4.0e-08
+screening 1e-7: 72.7 s wall, 430 s CPU, 48480 points; ek within 7.8e-08, kocc within 4.0e-08
+screening 1e-5: 72.8 s wall, 431 s CPU, 48480 points; ek within 7.8e-08, kocc within 4.0e-08
+guard: peak RSS about 2493 MB, exit status 0

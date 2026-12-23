@@ -1,0 +1,6 @@
+16 atoms, 402 AOs, 8 threads, 48480 points
+T2_TOL None: 71.8 s; ek off-diagonal max err 4.50e-06 rms 5.97e-07; diagonal 4.69e-06; against the first 0.00e+00; frequencies from the error of ek alone: max 0.102 cm-1 (mode at 243), rms 0.017
+T2_TOL 1e-10: 69.8 s; ek off-diagonal max err 4.50e-06 rms 5.98e-07; diagonal 4.70e-06; against the first 4.84e-08; frequencies from the error of ek alone: max 0.102 cm-1 (mode at 243), rms 0.017
+T2_TOL 1e-09: 69.5 s; ek off-diagonal max err 4.49e-06 rms 5.96e-07; diagonal 4.72e-06; against the first 4.98e-07; frequencies from the error of ek alone: max 0.104 cm-1 (mode at 243), rms 0.017
+T2_TOL 1e-08: 73.0 s; ek off-diagonal max err 4.20e-06 rms 6.36e-07; diagonal 5.19e-06; against the first 2.96e-06; frequencies from the error of ek alone: max 0.105 cm-1 (mode at 243), rms 0.019
+guard: peak RSS about 2443 MB, exit status 0

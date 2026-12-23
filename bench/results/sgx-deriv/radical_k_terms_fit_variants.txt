@@ -1,0 +1,29 @@
+# The exchange terms of the radical against the exact ones by the form of the overlap fitting (scratch term_err.py, the
+# kernel of 2026-12-22 with a switch it no longer has; k_terms.py is the kept script: the fit of the density side or none).
+
+## no fitting (grid levels 2 and 3)
+16 atoms, 402 AOs, 8 threads; smallest overlap eigenvalues [6.49094297e-07 1.31186344e-06 1.82822264e-06]; max |C| occ 0.64 vir 162.6
+level 2, 48480 points, 84 s: ek off-diagonal max err 4.50e-06 rms 5.97e-07; diagonal 4.69e-06
+   spin 0: dK AO max err 2.38e-05 rms 3.53e-07 (max 0.193); oo 6.56e-06; vo max 6.52e-04 rms 1.27e-05 (ref max 13.487); worst vo: atom 2 virtual 130 of 368; rms over the lowest 50 virtuals 5.17e-06
+   spin 1: dK AO max err 2.11e-05 rms 3.41e-07 (max 0.191); oo 6.68e-06; vo max 6.62e-04 rms 1.26e-05 (ref max 13.796); worst vo: atom 2 virtual 131 of 369; rms over the lowest 50 virtuals 5.20e-06
+level 3, 96552 points, 158 s: ek off-diagonal max err 1.58e-06 rms 1.68e-07; diagonal 1.60e-06
+   spin 0: dK AO max err 4.89e-06 rms 8.64e-08 (max 0.193); oo 1.67e-06; vo max 1.02e-04 rms 3.01e-06 (ref max 13.487); worst vo: atom 2 virtual 146 of 368; rms over the lowest 50 virtuals 1.22e-06
+   spin 1: dK AO max err 5.22e-06 rms 8.50e-08 (max 0.191); oo 1.68e-06; vo max 1.12e-04 rms 3.07e-06 (ref max 13.796); worst vo: atom 2 virtual 147 of 369; rms over the lowest 50 virtuals 1.25e-06
+
+## SGX's symmetric fit, 1/2 (S_n^-1 S + 1) on both functions of the grid pair
+16 atoms, 402 AOs, 8 threads; smallest overlap eigenvalues [6.49094297e-07 1.31186344e-06 1.82822264e-06]; max |C| occ 0.64 vir 162.6
+level 2, 48480 points, 79 s: ek off-diagonal max err 2.95e-06 rms 3.55e-07; diagonal 4.57e-06
+   spin 0: dK AO max err 9.28e-05 rms 5.26e-07 (max 0.193); oo 9.22e-06; vo max 1.45e-04 rms 2.84e-06 (ref max 13.487); worst vo: atom 0 virtual 95 of 368; rms over the lowest 50 virtuals 2.62e-06
+   spin 1: dK AO max err 9.27e-05 rms 5.25e-07 (max 0.191); oo 8.12e-06; vo max 1.46e-04 rms 2.86e-06 (ref max 13.796); worst vo: atom 0 virtual 96 of 369; rms over the lowest 50 virtuals 2.62e-06
+
+## S_n^-1 S on the function contracted with the density (the one kept, for the derivative of K)
+16 atoms, 402 AOs, 8 threads; smallest overlap eigenvalues [6.49094297e-07 1.31186344e-06 1.82822264e-06]; max |C| occ 0.64 vir 162.6
+level 2, 48480 points, 78 s: ek off-diagonal max err 3.97e-06 rms 4.19e-07; diagonal 6.23e-06
+   spin 0: dK AO max err 2.38e-05 rms 7.45e-08 (max 0.193); oo 5.41e-06; vo max 1.88e-05 rms 6.36e-07 (ref max 13.487); worst vo: atom 3 virtual 130 of 368; rms over the lowest 50 virtuals 2.66e-07
+   spin 1: dK AO max err 2.10e-05 rms 7.03e-08 (max 0.191); oo 5.46e-06; vo max 1.57e-05 rms 6.17e-07 (ref max 13.796); worst vo: atom 2 virtual 131 of 369; rms over the lowest 50 virtuals 2.63e-07
+
+## S_n^-1 S on the other function
+16 atoms, 402 AOs, 8 threads; smallest overlap eigenvalues [6.49094297e-07 1.31186344e-06 1.82822264e-06]; max |C| occ 0.64 vir 162.6
+level 2, 48480 points, 78 s: ek off-diagonal max err 4.50e-06 rms 5.97e-07; diagonal 4.69e-06
+   spin 0: dK AO max err 1.86e-04 rms 1.05e-06 (max 0.193); oo 1.88e-05; vo max 2.90e-04 rms 5.63e-06 (ref max 13.487); worst vo: atom 0 virtual 95 of 368; rms over the lowest 50 virtuals 5.23e-06
+   spin 1: dK AO max err 1.85e-04 rms 1.05e-06 (max 0.191); oo 1.60e-05; vo max 2.92e-04 rms 5.69e-06 (ref max 13.796); worst vo: atom 0 virtual 96 of 369; rms over the lowest 50 virtuals 5.23e-06

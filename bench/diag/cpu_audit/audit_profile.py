@@ -6,6 +6,8 @@ Usage: audit_profile.py XYZ|NAME [--charge 0] [--spin 0] [--basis def2-tzvpd] [-
            [--steps scf,grad,hess] [--model exact|rijcosx] [--sgx-response] [--response-auxbasis aug_etb]
            [--no-grid-response] [--rho-cutoff 1e-7] [--plain] [--save PREFIX] [--load PREFIX] [--out DIR]
            [--release-store]   (drop the SCF's stored ERIs before the gradient and the Hessian)
+           [--sgx-deriv LEVEL] [--deriv-auxbasis aug_etb]   (HessianBase.sgx_deriv on that grid level, and
+                               its Coulomb terms by RI-J in that basis)
   NAME            a molecule of bench/molecules.py (CAFFEINE, ...)
   --model         exact: exact J and K (the model of the Hessian); rijcosx: mf.RIJCOSX(aug_etb) (single point and
                   gradient only: it has no analytical Hessian)
@@ -31,6 +33,7 @@ p.add_argument('--plain', action='store_true'); p.add_argument('--save'); p.add_
 p.add_argument('--out', default='.'); p.add_argument('--xc', default='wb97m-v')
 p.add_argument('--conv-tol', type=float); p.add_argument('--hess-out')
 p.add_argument('--release-store', action='store_true')
+p.add_argument('--sgx-deriv', type=int); p.add_argument('--deriv-auxbasis')
 a = p.parse_args()
 steps = a.steps.split(',')
 os.makedirs(a.out, exist_ok=True)
@@ -128,7 +131,8 @@ from pyscf.scf import diis as scf_diis  # noqa: E402
 from pyscf.dft import numint, gen_grid, rks as rks_mod  # noqa: E402
 from pyscf.df import df_jk  # noqa: E402
 from pyscf.df.grad import rhf as df_grad  # noqa: E402
-from pyscf.sgx import sgx as sgx_mod, sgx_jk  # noqa: E402
+from pyscf.sgx import sgx as sgx_mod, sgx_jk, sgx_hess  # noqa: E402
+from pyscf.df.hessian import rij as rij_hess  # noqa: E402
 from pyscf.sgx.grad import rhf as sgx_grad  # noqa: E402
 from pyscf.grad import rhf as rhf_grad, rks as rks_grad, uks as uks_grad  # noqa: E402
 from pyscf.hessian import rhf as rhf_hess, uhf as uhf_hess, rks as rks_hess, uks as uks_hess, thermo  # noqa: E402
@@ -171,6 +175,7 @@ PARTS = [
     (sgx_grad, 'get_jk_grad', 'sgx grad get_jk_grad'), (sgx_grad, 'get_k_grad_only', 'sgx grad K'),
     (df_grad, 'get_j', 'RI-J gradient'), (df_grad, '_get_j_engine', 'RI-J gradient (engine)'),
     # --- the Hessian: the energy's second derivative at fixed orbitals
+    (sgx_hess, 'get_k_deriv', 'sgx_deriv: exchange terms'), (rij_hess, 'get_j_deriv', 'sgx_deriv: RI-J Coulomb terms'),
     (rhf_hess, 'hess_jk_energy', 'hess_jk_energy', lambda lab, args, kw: lab + (' LR' if kw.get('omega') else '')),
     (rhf_hess, '_hcore_deriv2_dm_', 'hess hcore second derivatives'),
     (uks_hess, '_get_vxc_diag', 'XC d2: diagonal'), (uks_hess, '_get_vxc_deriv2_dm', 'XC d2: pair terms'),
@@ -296,11 +301,16 @@ if 'hess' in steps:
         hobj.sgx_response = True
     if a.response_auxbasis:
         hobj.sgx_response_auxbasis = a.response_auxbasis
+    if a.sgx_deriv is not None:
+        hobj.sgx_deriv = True
+        hobj.sgx_deriv_level = a.sgx_deriv
+        hobj.sgx_deriv_auxbasis = a.deriv_auxbasis
     t = time.perf_counter()
     h = hobj.kernel()
     dt = time.perf_counter() - t
     say(f'Hessian: {dt:.1f} s (grid_response {hobj.grid_response}, sgx_response {hobj.sgx_response}, response '
-        f'auxbasis {hobj.sgx_response_auxbasis})')
+        f'auxbasis {hobj.sgx_response_auxbasis}; sgx_deriv {hobj.sgx_deriv}, level {hobj.sgx_deriv_level}, its '
+        f'auxbasis {hobj.sgx_deriv_auxbasis})')
     table('the Hessian', dt)
     numpy.save(a.hess_out or os.path.join(a.out, 'hessian.npy'), h)
     w = thermo.harmonic_analysis(mol, h, imaginary_freq=False)['freq_wavenumber']

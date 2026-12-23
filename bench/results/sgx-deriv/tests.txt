@@ -1,0 +1,19 @@
+# PySCF's suites on the tree with sgx_deriv (perf at cdb8ee504 + the working tree, the exchange kernel as kept), scripts/run_tests.sh, 8 workers, 2026-12-22 17:38
+## hessian sgx df solvent grad (they include the 16 new tests: sgx/test/test_sgx_hess.py, df/test/test_rij_hessian.py, hessian/test/test_sgx_deriv.py)
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 652 passed, 30 skipped, 95 warnings, 143 subtests passed in 299.96s (0:04:59)
+   test_grad_solvent: the SMD gradient's reference value, 1.17e-4 off against 1e-4 on unmodified PySCF too
+## scf dft tdscf
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+4 failed, 522 passed, 36 skipped, 35 warnings in 88.77s (0:01:28)
+   the four: module 'pyscf.dft' has no attribute 'xcfun' (XCFun is not built here)
+## the same counts on the tree with the kernel's first form earlier in the day (305.67 s and 87.34 s)
+## each commit in a temporary worktree, built from scratch (scripts/build_pyscf.sh ... qcint-pgo libxc-stock -DNUMINT_X86_64_V3=ON), 2026-12-22 18:15
+13c4d6872 (df.hessian.rij), df hessian: 149 passed, 6 skipped, 79 warnings, 13 subtests passed in 153.66s
+8c3fb633f (sgx.sgx_hess and its kernel), sgx df: 107 passed, 1 skipped, 79 warnings in 55.44s
+92d1a78e0 (the option; tag perf-2026-12-22b), hessian sgx df solvent grad: 1 failed, 652 passed, 30 skipped, 95 warnings, 143 subtests passed in 299.90s
+92d1a78e0, scf dft tdscf: 4 failed, 522 passed, 36 skipped, 35 warnings in 88.73s
+   the same five failures as above

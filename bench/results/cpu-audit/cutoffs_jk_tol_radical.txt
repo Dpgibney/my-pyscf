@@ -1,0 +1,17 @@
+16 atoms, 402 AOs, 8 threads; omega 0.3, alpha 1.0, hyb 0.15000000000000002; lowest frequencies of the stored Hessian [ 88.8 153.  242.7]
+tol 1e-13: J + K   85.9 s (5.498e+07 orbits), long-range K   72.5 s (5.131e+07 orbits)
+tol 1e-12: J + K   80.6 s (5.265e+07 orbits), long-range K   64.9 s (4.774e+07 orbits)
+tol 1e-11: J + K   74.1 s (4.974e+07 orbits), long-range K   54.8 s (4.282e+07 orbits)
+tol 1e-10: J + K   66.0 s (4.597e+07 orbits), long-range K   42.0 s (3.595e+07 orbits)
+first pass / long-range pass: time of the two, largest change of a block (J alone, K alone, long-range K alone), largest and mean change of a frequency (cm^-1)
+  1e-13 / 1e-13:  158.3 s, 0.0e+00 (0.0e+00, 0.0e+00, 0.0e+00), 0.0e+00 0.0e+00; asymmetry of the change 0.0e+00
+  1e-13 / 1e-12:  150.8 s, 5.6e-09 (0.0e+00, 0.0e+00, 6.6e-09), 1.5e-05 4.7e-06; asymmetry of the change 8.9e-16
+  1e-13 / 1e-11:  140.7 s, 4.3e-08 (0.0e+00, 0.0e+00, 5.1e-08), 1.9e-04 4.6e-05; asymmetry of the change 1.8e-15
+  1e-13 / 1e-10:  127.8 s, 8.4e-07 (0.0e+00, 0.0e+00, 9.9e-07), 2.2e-03 5.0e-04; asymmetry of the change 8.9e-16
+  1e-12 / 1e-12:  145.5 s, 5.0e-09 (1.1e-09, 5.0e-10, 6.6e-09), 1.4e-05 4.2e-06; asymmetry of the change 7.1e-15
+  1e-12 / 1e-11:  135.5 s, 4.3e-08 (1.1e-09, 5.0e-10, 5.1e-08), 1.9e-04 4.5e-05; asymmetry of the change 8.9e-15
+  1e-12 / 1e-10:  122.6 s, 8.4e-07 (1.1e-09, 5.0e-10, 9.9e-07), 2.2e-03 5.0e-04; asymmetry of the change 7.1e-15
+  1e-11 / 1e-11:  128.9 s, 3.8e-08 (2.7e-08, 8.6e-09, 5.1e-08), 1.8e-04 4.1e-05; asymmetry of the change 1.1e-14
+  1e-11 / 1e-10:  116.0 s, 8.3e-07 (2.7e-08, 8.6e-09, 9.9e-07), 2.2e-03 5.0e-04; asymmetry of the change 1.1e-14
+  1e-10 / 1e-10:  108.0 s, 6.3e-07 (2.2e-07, 6.8e-08, 9.9e-07), 1.9e-03 5.4e-04; asymmetry of the change 1.1e-14
+guard: peak RSS about 499 MB, exit status 0

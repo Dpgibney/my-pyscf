@@ -1,0 +1,24 @@
+formamide: 6 atoms, 141 AOs, wb97x/def2-tzvpd, 8 threads, converged True
+exact: 15.3 s; frequencies 212.4 583.8 616.1 1042.0 1072.0 1290.4 1401.7 1621.6 1761.8 3066.7 3652.8 3788.6
+sgx_deriv level 1, J exact: 15.2 s; max |dH| 2.89e-05; max |d freq| 0.047 cm-1; asymmetry 1.1e-13
+sgx_deriv level 1, J aug_etb: 12.9 s; max |dH| 2.70e-05; max |d freq| 0.119 cm-1; asymmetry 1.2e-13
+sgx_deriv level 2, J exact: 18.9 s; max |dH| 2.67e-06; max |d freq| 0.054 cm-1; asymmetry 9.2e-14
+sgx_deriv level 2, J aug_etb: 16.6 s; max |dH| 7.63e-06; max |d freq| 0.125 cm-1; asymmetry 9.1e-14
+sgx_deriv level 3, J exact: 25.6 s; max |dH| 4.41e-07; max |d freq| 0.001 cm-1; asymmetry 1.2e-13
+sgx_deriv level 3, J aug_etb: 23.5 s; max |dH| 7.89e-06; max |d freq| 0.072 cm-1; asymmetry 1.2e-13
+ch3o: 5 atoms, 104 AOs, wb97m-v/def2-tzvpd, 8 threads, converged True
+exact: 26.9 s; frequencies -3085.2 1039.1 1190.2 1342.2 1364.3 1479.0 2970.1 3019.0 3043.2
+sgx_deriv level 1, J exact: 27.7 s; max |dH| 6.50e-05; max |d freq| 0.059 cm-1; asymmetry 3.3e-11
+sgx_deriv level 1, J aug_etb: 26.9 s; max |dH| 6.82e-05; max |d freq| 0.070 cm-1; asymmetry 1.8e-11
+sgx_deriv level 2, J exact: 29.7 s; max |dH| 5.01e-06; max |d freq| 0.006 cm-1; asymmetry 1.3e-11
+sgx_deriv level 2, J aug_etb: 29.1 s; max |dH| 1.93e-05; max |d freq| 0.040 cm-1; asymmetry 3.9e-11
+sgx_deriv level 3, J exact: 33.5 s; max |dH| 3.34e-07; max |d freq| 0.001 cm-1; asymmetry 3.3e-11
+sgx_deriv level 3, J aug_etb: 33.0 s; max |dH| 1.92e-05; max |d freq| 0.038 cm-1; asymmetry 2.0e-11
+water2: 6 atoms, 116 AOs, wb97x/def2-tzvpd, 8 threads, converged True
+exact: 8.5 s; frequencies -160.2 -89.4 92.0 190.0 336.9 591.2 1635.7 1655.8 3799.0 3878.9 3957.6 3971.1
+sgx_deriv level 1, J exact: 9.4 s; max |dH| 1.79e-05; max |d freq| 0.792 cm-1; asymmetry 6.5e-14
+sgx_deriv level 1, J aug_etb: 8.5 s; max |dH| 2.08e-05; max |d freq| 0.697 cm-1; asymmetry 6.2e-14
+sgx_deriv level 2, J exact: 11.7 s; max |dH| 1.25e-06; max |d freq| 0.064 cm-1; asymmetry 5.1e-14
+sgx_deriv level 2, J aug_etb: 10.9 s; max |dH| 1.04e-05; max |d freq| 0.065 cm-1; asymmetry 5.2e-14
+sgx_deriv level 3, J exact: 15.9 s; max |dH| 1.48e-07; max |d freq| 0.007 cm-1; asymmetry 3.1e-14
+sgx_deriv level 3, J aug_etb: 15.2 s; max |dH| 1.08e-05; max |d freq| 0.104 cm-1; asymmetry 3.1e-14

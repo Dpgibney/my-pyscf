@@ -1,0 +1,15 @@
+output file: scratch/sgxhess/ab_rad/pyscf.out
+WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+WARN: HOMO -0.185792977021933 >= LUMO -0.185792977021922
+WARN: 1 small eigenvectors of overlap matrix removed because of linear dependency between AOs.
+
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 100.7 s, E = -421.3778788823, converged True
+WARN: Using finite difference scheme for CDS contribution.
+WARN: Mole.unit (angstrom) is changed to B
+exact: Hessian 882.3 s; lowest frequencies 88.84 153.04 242.73 245.56 331.82 396.52
+WARN: Using finite difference scheme for CDS contribution.
+WARN: Mole.unit (angstrom) is changed to B
+sgx2: Hessian 714.2 s; lowest frequencies 88.83 153.00 242.69 245.53 331.62 396.60
+    against the first: max |dH| 7.82e-05 Eh/Bohr^2 (max |H| 0.778), max |d freq| 0.198 cm-1 (mode at 332 cm-1; of 42 modes), rms 0.041; below 500 cm-1: max 0.198
+guard: peak RSS about 12850 MB, exit status 0

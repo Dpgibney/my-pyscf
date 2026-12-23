@@ -1,0 +1,23 @@
+level 0: 11704 points, 17.6 s
+level 1: 21792 points, 32.3 s
+level 2: 48480 points, 73.0 s
+level 3: 96552 points, 155.9 s
+T2, largest difference from level 3: level 0 7.30e-05, level 1 9.09e-06, level 2 8.86e-07
+M34 + M34^T, largest difference from level 3: level 0 1.92e-04, level 1 2.20e-05, level 2 3.61e-06
+the block of an atom with itself from the sum over the other atoms, its antisymmetric part: level 0 2.24e-04, level 1 2.81e-05, level 2 3.86e-06, level 3 4.46e-07
+T2 on level 0, M34 on level 0: ek off-diagonal blocks max err 2.44e-04 rms 3.46e-05; of an atom with itself 4.06e-04; frequencies: max 0.688 cm-1 (mode at 89), rms 0.293
+T2 on level 0, M34 on level 1: ek off-diagonal blocks max err 1.47e-04 rms 1.78e-05; of an atom with itself 2.99e-04; frequencies: max 0.869 cm-1 (mode at 89), rms 0.265
+T2 on level 0, M34 on level 2: ek off-diagonal blocks max err 1.47e-04 rms 1.71e-05; of an atom with itself 2.93e-04; frequencies: max 0.804 cm-1 (mode at 89), rms 0.252
+T2 on level 0, M34 on level 3: ek off-diagonal blocks max err 1.46e-04 rms 1.71e-05; of an atom with itself 2.92e-04; frequencies: max 0.801 cm-1 (mode at 89), rms 0.249
+T2 on level 1, M34 on level 0: ek off-diagonal blocks max err 1.96e-04 rms 2.69e-05; of an atom with itself 4.45e-04; frequencies: max 0.716 cm-1 (mode at 153), rms 0.207
+T2 on level 1, M34 on level 1: ek off-diagonal blocks max err 2.93e-05 rms 3.93e-06; of an atom with itself 2.90e-05; frequencies: max 0.280 cm-1 (mode at 243), rms 0.049
+T2 on level 1, M34 on level 2: ek off-diagonal blocks max err 1.75e-05 rms 1.77e-06; of an atom with itself 1.95e-05; frequencies: max 0.086 cm-1 (mode at 243), rms 0.024
+T2 on level 1, M34 on level 3: ek off-diagonal blocks max err 1.82e-05 rms 1.72e-06; of an atom with itself 2.05e-05; frequencies: max 0.056 cm-1 (mode at 153), rms 0.021
+T2 on level 2, M34 on level 0: ek off-diagonal blocks max err 1.93e-04 rms 2.67e-05; of an atom with itself 4.46e-04; frequencies: max 0.784 cm-1 (mode at 153), rms 0.216
+T2 on level 2, M34 on level 1: ek off-diagonal blocks max err 2.28e-05 rms 3.35e-06; of an atom with itself 1.68e-05; frequencies: max 0.296 cm-1 (mode at 243), rms 0.050
+T2 on level 2, M34 on level 2: ek off-diagonal blocks max err 4.50e-06 rms 5.97e-07; of an atom with itself 4.69e-06; frequencies: max 0.102 cm-1 (mode at 243), rms 0.017
+T2 on level 2, M34 on level 3: ek off-diagonal blocks max err 1.97e-06 rms 2.94e-07; of an atom with itself 4.09e-06; frequencies: max 0.035 cm-1 (mode at 243), rms 0.007
+T2 on level 3, M34 on level 0: ek off-diagonal blocks max err 1.93e-04 rms 2.67e-05; of an atom with itself 4.46e-04; frequencies: max 0.771 cm-1 (mode at 153), rms 0.215
+T2 on level 3, M34 on level 1: ek off-diagonal blocks max err 2.21e-05 rms 3.35e-06; of an atom with itself 1.49e-05; frequencies: max 0.267 cm-1 (mode at 243), rms 0.046
+T2 on level 3, M34 on level 2: ek off-diagonal blocks max err 4.32e-06 rms 5.37e-07; of an atom with itself 5.60e-06; frequencies: max 0.073 cm-1 (mode at 243), rms 0.012
+T2 on level 3, M34 on level 3: ek off-diagonal blocks max err 1.58e-06 rms 1.68e-07; of an atom with itself 1.60e-06; frequencies: max 0.006 cm-1 (mode at 243), rms 0.001

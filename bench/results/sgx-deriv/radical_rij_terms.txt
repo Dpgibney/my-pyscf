@@ -1,0 +1,17 @@
+16 atoms, 402 AOs, 2066 auxiliary functions (aug_etb), 8 threads
+exact: second derivatives 76.2 s, J matrix derivatives 40.8 s
+    CPU time for RI-J derivative terms     46.79 sec, wall time      5.96 sec
+both: 6.0 s
+   ej: max err 1.22e-05 (off-diagonal blocks 6.45e-06, rms 9.48e-07); max 26.845
+   vj: max err 1.09e-04, rms 7.94e-07; max 9.010
+   vj in MOs, spin 0: vo max 1.00e-05 rms 2.97e-07; oo max 5.48e-07
+   vj in MOs, spin 1: vo max 1.06e-05 rms 2.93e-07; oo max 5.67e-07
+    CPU time for RI-J derivative terms     32.86 sec, wall time      4.21 sec
+ej only: 4.2 s
+   ej: max err 1.22e-05 (off-diagonal blocks 6.45e-06, rms 9.48e-07); max 26.845
+    CPU time for RI-J derivative terms     24.82 sec, wall time      3.17 sec
+vj only: 3.2 s
+   vj: max err 1.09e-04, rms 7.94e-07; max 9.010
+   vj in MOs, spin 0: vo max 1.00e-05 rms 2.97e-07; oo max 5.48e-07
+   vj in MOs, spin 1: vo max 1.06e-05 rms 2.93e-07; oo max 5.67e-07
+guard: peak RSS about 565 MB, exit status 0

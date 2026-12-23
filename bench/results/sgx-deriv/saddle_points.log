@@ -1,0 +1,43 @@
+# hess_sgx_deriv.py XYZ --spin 1 --variants exact,sgx2,sgx2j,sgx3j (8 threads): the two saddle points of ../prune/
+## ch3_ch4_ts.xyz
+output file: scratch/sgxhess/ts_ch3_ch4/pyscf.out
+9 atoms, 137 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 8.4 s, E = -80.2756383047, converged True
+exact: Hessian 58.8 s; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+sgx2: Hessian 60.1 s; lowest frequencies -1758.55 54.91 308.62 310.69 513.43 682.65
+    against the first: max |dH| 1.24e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.136 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.041; below 500 cm-1: max 0.136
+sgx2j: Hessian 58.3 s; lowest frequencies -1758.54 54.85 308.59 310.67 513.42 682.63
+    against the first: max |dH| 1.09e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.196 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.052; below 500 cm-1: max 0.196
+sgx3j: Hessian 66.0 s; lowest frequencies -1758.40 54.85 308.55 310.67 513.43 682.63
+    against the first: max |dH| 7.34e-06 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.189 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.050; below 500 cm-1: max 0.189
+guard: peak RSS about 4903 MB, exit status 0
+## meo_meoh_ts.xyz
+output file: scratch/sgxhess/ts_meo_meoh/pyscf.out
+11 atoms, 217 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 21.9 s, E = -230.7562762581, converged True
+exact: Hessian 146.2 s; lowest frequencies -2619.80 37.46 147.11 176.24 180.17 241.49
+sgx2: Hessian 144.3 s; lowest frequencies -2619.79 37.37 147.05 176.24 180.15 241.49
+    against the first: max |dH| 3.34e-06 Eh/Bohr^2 (max |H| 0.579), max |d freq| 0.097 cm-1 (mode at 37 cm-1; of 27 modes), rms 0.023; below 500 cm-1: max 0.097
+sgx2j: Hessian 134.2 s; lowest frequencies -2619.81 37.35 147.03 176.24 180.14 241.49
+    against the first: max |dH| 1.28e-05 Eh/Bohr^2 (max |H| 0.579), max |d freq| 0.114 cm-1 (mode at 37 cm-1; of 27 modes), rms 0.035; below 500 cm-1: max 0.114
+sgx3j: Hessian 154.5 s; lowest frequencies -2619.82 37.43 147.08 176.23 180.16 241.49
+    against the first: max |dH| 1.14e-05 Eh/Bohr^2 (max |H| 0.579), max |d freq| 0.039 cm-1 (mode at 1423 cm-1; of 27 modes), rms 0.021; below 500 cm-1: max 0.030
+guard: peak RSS about 9789 MB, exit status 0
+## ch3_ch4_ts.xyz by the grid level of the exchange terms, exact Coulomb terms: --variants exact,sgx1,sgx2,sgx3,sgx4,sgx5
+output file: scratch/sgxhess/ts_ch3_ch4_levels/pyscf.out
+9 atoms, 137 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 8.4 s, E = -80.2756383047, converged True
+exact: Hessian 59.1 s; lowest frequencies -1758.46 55.04 308.59 310.73 513.43 682.65
+sgx1: Hessian 58.1 s; lowest frequencies -1758.57 51.78 309.16 310.21 513.43 682.78
+    against the first: max |dH| 9.30e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 3.268 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.742; below 500 cm-1: max 3.268
+sgx2: Hessian 60.2 s; lowest frequencies -1758.55 54.91 308.62 310.69 513.43 682.65
+    against the first: max |dH| 1.24e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.136 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.041; below 500 cm-1: max 0.136
+sgx3: Hessian 67.2 s; lowest frequencies -1758.41 54.91 308.57 310.70 513.43 682.64
+    against the first: max |dH| 5.85e-06 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.130 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.031; below 500 cm-1: max 0.130
+sgx4: Hessian 78.7 s; lowest frequencies -1758.45 55.03 308.58 310.73 513.43 682.65
+    against the first: max |dH| 1.43e-06 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.016 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.005; below 500 cm-1: max 0.016
+sgx5: Hessian 96.4 s; lowest frequencies -1758.45 55.04 308.59 310.73 513.43 682.65
+    against the first: max |dH| 1.79e-07 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.001 cm-1 (mode at -1758 cm-1; of 21 modes), rms 0.000; below 500 cm-1: max 0.001
+guard: peak RSS about 5070 MB, exit status 0
+Exchange derivative terms at fixed orbitals by SGX on grid level 1, 11960 points
+Exchange derivative terms at fixed orbitals by SGX on grid level 2, 27176 points
+Exchange derivative terms at fixed orbitals by SGX on grid level 3, 54664 points
+Exchange derivative terms at fixed orbitals by SGX on grid level 4, 91312 points
+Exchange derivative terms at fixed orbitals by SGX on grid level 5, 152504 points

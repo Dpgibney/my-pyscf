@@ -23,5 +23,7 @@ when these were written; committed as 15a6dea6b, 0a51ff180 and cdb8ee504, tag `p
 | `audit_gridresp_blocks.txt` | the audit, ruled out: the block size of the grid-response term (`gridresp_blocks.py`, the radical) |
 | `audit_vv10_single_isolated.txt` | the audit: the VV10 kernel sums in single precision in numpy, and sgemm against dgemm (`vv10_fp32.py`) |
 | `audit_scf_variants.txt` | the audit: the prototype of the two-level change and the variants not taken (`scf_variants.py`, caffeine) |
+| `cutoffs_jk_tol_radical.txt` | the cutoff assessment of 2026-12-22 (NOTES.md, the section on `sgx_deriv`): `jk_tol_scan.py`, the radical: the two exact second-derivative passes at thresholds 1e-13 (the default) to 1e-10 |
+| `cutoffs_xc_locality_rad.txt`, `_caf.txt`, `_big.txt` | the cutoff assessment: `xc_locality.py` for the radical, caffeine and the 57-atom case of November (def2-TZVP) |
 
 The perf data, PySCF's outputs and the Hessians of these runs are in `scratch/audit/` (not tracked).

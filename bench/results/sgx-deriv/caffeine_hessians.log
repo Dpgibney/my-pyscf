@@ -1,0 +1,5 @@
+output file: scratch/sgxhess/ab_caf/pyscf.out
+24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 250.6 s, E = -680.3716132023, converged True
+exact: Hessian 2212.7 s; lowest frequencies -124.00 25.99 108.06 170.79 186.69 200.26
+sgx2j: Hessian 1359.5 s; lowest frequencies -124.02 25.92 108.04 170.81 186.69 200.24
+    against the first: max |dH| 2.31e-05 Eh/Bohr^2 (max |H| 0.897), max |d freq| 0.112 cm-1 (mode at 262 cm-1; of 66 modes), rms 0.029; below 500 cm-1: max 0.112

@@ -21,3 +21,5 @@ resident memory); one job at a time.
 | `vv10_fp32.py` | the audit: the VV10 kernel sums in single precision in numpy, sgemm against dgemm |
 | `gridresp_blocks.py` | the audit: the grid-response term against its block size |
 | `cphf_precond.py` | the audit: a CPHF preconditioner with the Coulomb coupling |
+| `jk_tol_scan.py` | the cutoff assessment of 2026-12-22: the screening threshold of the exact second-derivative integrals (`JK_ENERGY_TOL`), the two passes at looser thresholds from saved orbitals: times, the change of the blocks and of the frequencies |
+| `xc_locality.py` | the cutoff assessment: how many (nuclear perturbation, group of grid points) pairs the XC Fock-derivative kernel would leave out with a threshold on the potential or with a distance, and what that leaves out |

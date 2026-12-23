@@ -13219,6 +13219,317 @@ Ruled out by measurement:
 - A Hessian of production size (the 57-atom case of November) was not rerun: there the grid work is the larger
   part, so the grid-response term and the VV10 sums should weigh more than here.
 
+## Seminumerical exchange and RI-J for the Hessian's terms at fixed orbitals: `sgx_deriv` (laptop), 2026-12-22
+The user, after the audit above, asked where a Hessian's time now goes ("Could you walk me through where the time is
+being spent now in the hessian calculations?") and whether cutoffs would save some of it ("Do you see areas here
+where time could be saved? For example introducing a cutoff for low valued terms or none local ones?"; "The cutoffs"
+below), and of that answer's larger options chose: "Let's work on Seminumerical exchange for the fixed-orbital
+integrals". Those integrals are the exact two-electron derivative work at fixed orbitals: the second derivatives of
+the J and K energies (two passes for a range-separated hybrid) and the J/K part of the Fock-matrix derivatives, 54%
+of caffeine's Hessian and 37% of the radical's after the audit. Every run below: 8 threads, one job at a time, the
+laptop at its 2.0 GHz cap.
+- **What was done:** a Hessian option, off by default, for RKS and UKS. `hobj.sgx_deriv = True` takes the exchange
+  part of those terms from seminumerical exchange on SGX's grid of level `hobj.sgx_deriv_level` (2);
+  `hobj.sgx_deriv_auxbasis = 'aug_etb'` (or a fitting basis) takes their Coulomb part from RI-J. The SCF and its
+  orbitals are untouched: these approximate the derivative integrals at the orbitals of the exact (or two-level)
+  SCF, as `sgx_response` approximates the CPHF's response. With both on and that response by RI-J, a Hessian
+  evaluates no four-index integral.
+- **Result:** with both on (grid level 2, `aug_etb`) caffeine's Hessian takes 1225.8 s in place of 2212.7 s
+  (-44.6%) and the radical's 562.2 s in place of 813.1 s (-30.9%); at 9 to 11 atoms nothing is gained. Against the
+  Hessian with the exact terms the frequencies change by at most 0.20 cm^-1 on the four molecules compared (rms
+  0.03 to 0.05; the imaginary modes of the two saddle points by at most 0.09 cm^-1). The exchange terms converge
+  to the exact ones with the grid level (0.136, 0.130, 0.016, 0.001 cm^-1 on levels 2 to 5 for a 9-atom saddle
+  point); level 1 is too coarse (3.3 cm^-1). At 57 atoms (def2-TZVP) the terms take 1111 s where the exact ones
+  took about 3350 s in November on 10 threads; no Hessian was run at that size. Off by default.
+- **Workload:** the audit's: wB97M-V/def2-TZVPD, grids (99,590), VV10 grids (50,194), `small_rho_cutoff` 1e-7, SMD
+  water, the two-level SCF, `max_memory` 12000, Hessians with `grid_response`, response grids 2/1 and `sgx_response`
+  with the RI-J response in `aug_etb`; caffeine (24 atoms, 614 functions, RKS), the methoxyphenoxyl radical (16
+  atoms, 402 functions, UKS) and the two saddle points of the pruning measurements (CH3 + CH4, 9 atoms; CH3O +
+  CH3OH, 11 atoms; UKS). For the small checks: formamide, a methoxy radical and the water dimer at def2-TZVPD
+  without a solvent, `conv_tol` 1e-11.
+- **Trees:** PySCF `perf` at `cdb8ee504` (tag `perf-2026-12-22`) with the changes below (measured as the working
+  tree; they are its next three commits, tag `perf-2026-12-22b`); qcint 3474509. `libcvhf` changed (a new source
+  file, `nr_sgx_hess.c`): rebuild.
+- **Tools** (new, `bench/diag/sgx_deriv/`, see the README there): `hess_sgx_deriv.py` (a Hessian at the workload's
+  settings with the terms exact and by the option from one SCF in one process), `small_hessians.py`, `aux_scan.py`,
+  and from stored orbitals `k_terms.py`, `rij_terms.py`, `ek_levels.py`, `kernel_parts.py`, `terms_time.py`.
+  `audit_profile.py` of the audit takes `--sgx-deriv LEVEL --deriv-auxbasis aug_etb`. The cutoffs:
+  `bench/diag/cpu_audit/jk_tol_scan.py`, `xc_locality.py`.
+- **Data:** `bench/results/sgx-deriv/` (its README names the files); the cutoffs' in `bench/results/cpu-audit/`
+  (`cutoffs_*`).
+- **Commits:** pushed 2026-12-22 (the user, asked whether to commit, tag, pin and push: "Yes"): PySCF `perf`
+  cdb8ee504..92d1a78e0, three commits (`13c4d6872` the RI-J terms, `8c3fb633f` the exchange terms and their kernel,
+  `92d1a78e0` the option); annotated tag `perf-2026-12-22b`, pinned in `scripts/pins.txt`. `libcvhf` changed:
+  rebuild. Before the push: each commit checked out and built from scratch in a temporary worktree and tested
+  there (the first: the df and hessian suites, 149 passed; the second: sgx and df, 107 passed; the third: the eight
+  suites, 1174 passed and the five known failures of "Checks"). In the workspace: this section,
+  `bench/diag/sgx_deriv/`, `bench/results/sgx-deriv/`, the cutoffs' scripts and data in `bench/diag/cpu_audit/` and
+  `bench/results/cpu-audit/`, and `audit_profile.py`'s `--sgx-deriv`.
+
+### The cutoffs
+Asked before the choice above; two diagnostics from saved orbitals, nothing implemented.
+- **The threshold of the exact second-derivative integrals** (`jk_tol_scan.py`, the radical; `JK_ENERGY_TOL`, the
+  bound by two density elements, 1e-13): the J + full-range K pass and the long-range K pass at looser thresholds.
+
+  | threshold, both passes | time of the two | largest change of a block | of a frequency (largest, mean) |
+  |---|---|---|---|
+  | 1e-13 | 158.3 s | | |
+  | 1e-12 | 145.5 s | 5.0e-9 | 1.4e-5, 4.2e-6 cm^-1 |
+  | 1e-11 | 128.9 s | 3.8e-8 | 1.8e-4, 4.1e-5 cm^-1 |
+  | 1e-10 | 108.0 s | 6.3e-7 | 1.9e-3, 5.4e-4 cm^-1 |
+
+  The long-range pass carries most of the change and of the saving (1e-13 and 1e-11 for the two: 140.7 s, 1.9e-4
+  cm^-1). 1e-12 is safe and worth 8% of these passes, 1.6% of the radical's Hessian. Moot under `sgx_deriv`, which
+  has no such pass.
+- **The locality of the XC Fock derivative** (`xc_locality.py`): its kernel takes the weighted potentials of the 3
+  natm nuclear perturbations for every group of 112 grid points and leaves a (perturbation, group) out only where
+  the potential is exactly zero. The share of the pairs it would keep with a threshold on the largest value in the
+  group, and a bound of the change of a matrix element:
+
+  | threshold | radical (13.7 Bohr across) | caffeine (15.1) | 57 atoms, def2-TZVP (24.0) |
+  |---|---|---|---|
+  | 1e-12 | 98.8%, 1.3e-9 | 96.5%, 3.8e-9 | 89.8%, 7.8e-9 |
+  | 1e-10 | 95.0%, 3.9e-7 | 88.7%, 7.9e-7 | 75.4%, 1.5e-6 |
+  | 1e-9 | 90.5%, 6.7e-6 | 81.1%, 9.3e-6 | 63.2%, 2.3e-5 |
+  | 1e-8 | 82.0%, 1.4e-4 | 70.5%, 1.4e-4 | 48.3%, 3.1e-4 |
+
+  A distance between the atom and the group does worse: at 57 atoms 16 Bohr keeps 85% for a bound of 1.9e-2, 20
+  Bohr 97% for 1.1e-3. Molecules 14 to 24 Bohr across with a diffuse basis have little that is both small and far.
+- The answer's estimate: such cutoffs (this one, the integral threshold, the VV10 pair cutoff of the pruning
+  measurements) are worth 5 to 10% of a Hessian together. The user chose the exchange terms instead.
+
+### The exchange terms (`sgx/sgx_hess.py`, `lib/vhf/nr_sgx_hess.c`)
+With (pq|rs) ~ sum_g w_g X_p(g) X_q(g) A_rs(g), A_rs(g) = (rs|1/|r - g|), the exchange energy of D = C C^T is E =
+sum_g w_g F_g^T A(g) F_g with F_rg = sum_p X_pg D_pr. `get_k_deriv(sgx, mos_occ, omega, mix)` returns, for the
+occupied orbitals of each spin, `ek` (the second derivatives of that energy at fixed D, the `ek` of
+`hess_jk_energy`), `kocc` ((dK/dR) C_occ, what the split `make_h1` takes) or `kao` (dK/dR in AOs), for one operator
+or for hyb/r12 + (alpha - hyb) erf(omega r12)/r12 in one evaluation of the mixed-range integrals. They approximate
+the derivative integrals; they are not derivatives of the SGX energy, so there are no weight or grid-position terms.
+- **Where the derivatives sit.** On the analytic pair r, s wherever the term allows it: with H[3a+x,n,g] = sum_{l
+  in a} (d_x l n|g) F_lg + [n in a] sum_l (d_x n l|g) F_lg, dK/dR_ax = -(K' + K'^T), K'_mn = sum_g w X_mg
+  H[3a+x,n,g] (`int1e_grids_ip`). The second derivatives of two atoms a != b: T2 = sum_g w sum_{r in a, s in b} F_r
+  (d_x r d_y s|g) F_s (`int1e_grids_ipvip`, both on the analytic pair) and M34 = sum_g w sum_r FA_rg[x]
+  H[3b+y,r,g], FA the F of the derivatives of the functions of atom a (one derivative has to be on the grid pair);
+  ek = 2 T2 + M34 + M34^T. T2 with its derivatives on the grid pair was 3 to 5 times less accurate in the
+  prototype.
+- **Translational invariance** gives the blocks of an atom with itself, as in `hess_jk_energy`. Taking both
+  derivatives of one function on the grid instead lost three orders of magnitude: the one-centre quadrature errors
+  are large and cancel in the sum rule. The sum over the other atoms has a small antisymmetric part, quadrature
+  error (the radical: 3.9e-6 on level 2, 4.5e-7 on level 3; `radical_ek_levels.txt`); the block keeps the
+  symmetric part, so the Hessian stays symmetric.
+- **The overlap fitting.** The radical's basis is nearly linearly dependent (smallest eigenvalues of the overlap
+  matrix 6.5e-7, 1.3e-6; virtual orbital coefficients up to 163), which amplified the quadrature error of dK/dR
+  between virtual and occupied orbitals: the first Hessian with the terms (no fitting, exact J) was 0.198 cm^-1 off
+  where the small molecules were 0.02 to 0.03. The forms tried on the radical's terms (level 2, errors against the
+  exact terms, spin alpha; `radical_k_terms_fit_variants.txt`):
+
+  | fitting | dK/dR vo: max, rms | oo max | in AOs: max, rms | ek: off-diagonal blocks, of an atom with itself |
+  |---|---|---|---|---|
+  | none | 6.5e-4, 1.3e-5 | 6.6e-6 | 2.4e-5, 3.5e-7 | 4.5e-6, 4.7e-6 |
+  | none, level 3 (twice the time) | 1.0e-4, 3.0e-6 | 1.7e-6 | 4.9e-6 | 1.6e-6 |
+  | SGX's symmetric fit, both functions of the grid pair | 1.5e-4, 2.8e-6 | 9.2e-6 | 9.3e-5, 5.3e-7 | 3.0e-6, 4.6e-6 |
+  | S_n^-1 S on the function contracted with the density | 1.9e-5, 6.4e-7 | 5.4e-6 | 2.4e-5, 7.5e-8 | 4.0e-6, 6.2e-6 |
+  | S_n^-1 S on the other function | 2.9e-4, 5.6e-6 | 1.9e-5 | 1.9e-4, 1.1e-6 | 4.5e-6, 4.7e-6 |
+
+  Kept: the fit of the density side for dK/dR (35 times better between virtual and occupied orbitals than none,
+  better than level 3 without it), the plain functions for ek, where the fit gains nothing (on formamide the
+  frequencies were 0.50 and 0.13 cm^-1 off on levels 1 and 2 with ek fitted, 0.05 and 0.05 with it plain). The
+  kernel takes both sets of F in one pass over the integrals. `sgx_hess.OVLP_FIT = False` switches it off.
+- **Screening:** the shell pairs of a batch of 224 points as SGX's K with `sgx_tol_pair` 1e-9 (the object of
+  `sgx_response`): 10% of the kernel's time for 8e-8 in ek and 4e-8 in kocc on the radical against no screening.
+  A threshold of its own for T2 by the bound of a pair's share of the energy (1e-10 to 1e-8) saved nothing (71.8 s
+  against 69.5 to 73.0 s; `radical_pair_threshold.txt`) and is not in the code.
+- **The kernel, first form** (the one behind the first end-to-end runs below): the C driver filled H for a block of
+  points, [sets of F, 3 natm, functions, points], its threads sharing the atoms of one batch of 224 points, and
+  Python made the products with the orbitals and the basis functions. The radical (level 2, 48,480 points): 80.6 s,
+  the driver 75.2 s and the products 4.9 s, 6.0 of the 8 threads busy; without ek 35 s, ek alone 71 s. The 57-atom
+  doublet of the November audit (def2-TZVP, 1198 functions, 165,032 points; `terms_time.py`,
+  `big57_terms_time.txt`): 1165 s, the products 413 s of it. They scale as atoms x occupied orbitals x functions x
+  points and multiply mostly zeros: the H of an atom has rows only for the functions near it, and a batch sees a
+  part of the basis. H of one batch was 1.5 GB there, the run's peak 4.1 GB.
+- **The kernel as kept:** the driver's unit of work is a pair of a batch and an atom, and its threads share the
+  pairs of a block (32 batches or 400 MB). For a pair it evaluates the integrals of the atom's shell pairs on the
+  batch into the H of that atom alone (thread-private, 3 x sets x functions x 224), then contracts it where it
+  lies: with the occupied orbitals at the points and with the functions that do not vanish on the batch for the two
+  halves of (dK/dR) C, with the orbitals and D times the gradients of those functions for M34, on the rows of the
+  shells that had integrals only (`dgemm` on the gathered rows and columns). A row of an output belongs to an atom,
+  which two threads can hold for different batches: the additions are made under the atom's lock. Python evaluates
+  the basis functions and F of a block and calls the driver once; no H is kept.
+
+  | | first form | as kept |
+  |---|---|---|
+  | the radical: both terms | 80.6 s, CPU/wall 6.0 | 58.0 s, 7.8 |
+  | the radical: (dK/dR) C alone, ek alone | 35.2, 70.8 s | 24.4, 50.6 s |
+  | 57 atoms: both terms | 1165.4 s, CPU/wall 7.5 | 959.5 s, 7.9 |
+  | 57 atoms: peak resident memory of the run | 4.1 GB | 1.6 GB |
+
+  The outputs of the two forms from the same orbitals agree to 5e-15 (the radical: ek, both spins of (dK/dR) C and
+  of dK/dR in AOs, each alone and together, one operator without the fitting). The batches per block matter now that
+  the threads share a block's pairs: 79.3, 68.6, 61.4, 58.6, 57.7 and 64.1 s for 1, 2, 4, 16, 32 and 64 batches (the
+  radical, one run each); the default is 32 batches or 400 MB, which is 10 batches at 57 atoms. One pass serves both
+  `partial_hess_elec` and `make_h1`: the kocc of the call with ek are kept on the Hessian object for the next call
+  with the same orbitals.
+- **The grid level by part** (`ek_levels.py`, the radical; the error of ek alone on the exact Hessian):
+
+  | T2 on level | M34 on level | ek: off-diagonal max, rms | frequencies: max, rms |
+  |---|---|---|---|
+  | 1 | 1 | 2.9e-5, 3.9e-6 | 0.280, 0.049 cm^-1 |
+  | 1 | 2 | 1.8e-5, 1.8e-6 | 0.086, 0.024 |
+  | 2 | 2 | 4.5e-6, 6.0e-7 | 0.102, 0.017 |
+  | 2 | 3 | 2.0e-6, 2.9e-7 | 0.035, 0.007 |
+  | 3 | 3 | 1.6e-6, 1.7e-7 | 0.006, 0.001 |
+
+  Level 2's error is ek's, and mostly M34's (the part with a derivative on the grid pair converges 4 times slower:
+  3.6e-6 against 8.9e-7 from level 3): the whole Hessian with the terms is 0.106 cm^-1 off, ek alone accounts for
+  0.102. T2 on level 1 would save 24 s of the first form's 80 for 4 times the error in the elements: not taken. Levels
+  cost 17, 32, 71 to 73 and 140 to 156 s for ek (0 to 3, the first form).
+
+### The Coulomb terms (`df/hessian/rij.py`)
+`get_j_deriv(mol, auxmol, dm)`: with gam_P = sum D_ij (ij|P), c = V^-1 gam, r^x = gam^x - V^x c: J^x = sum_P (ij|P)^x
+c_P + sum_P (ij|P) (V^-1 r^x)_P and E^xy = c.gam^xy - 1/2 c^T V^xy c + r^x^T V^-1 r^y. Every term is a pass of the
+fork's J-engine (`rij_engine.c`) over shells of the derivatives, as in the RI-J gradient: the derivative of an AO is
+a combination of two shells (l+1, l-1), that of an auxiliary function a shell of l+1; no (ij|P) array, no new C.
+Translational invariance gives the blocks of an atom with itself, so only derivatives on two different functions
+occur.
+- **Against finite differences** of a dense RI-J matrix and gradient (Richardson, steps 2e-3 and 4e-3 Bohr): 6e-11
+  to 2e-10 for dJ/dR and 4e-11 to 9e-11 for the second derivatives (HOOH/def2-SVP and def2-TZVPD with
+  def2-universal-jfit, NH3/def2-TZVPD with `aug_etb`); now `df/test/test_rij_hessian.py`.
+- **The radical** (2066 auxiliary functions; `radical_rij_terms.txt`): 6.0 s for both terms (4.2 s and 3.2 s each
+  by itself, as the Hessian calls them) against 76.2 s for the exact second derivatives of J and 40.8 s for its
+  Fock derivatives. Errors: the second derivatives 6.5e-6 in the off-diagonal blocks (rms 9.5e-7; 1.2e-5 of an atom
+  with itself); dJ/dR 1.0e-5 between virtual and occupied orbitals (rms 3.0e-7), 5.5e-7 between occupied ones.
+- **The fitting basis** (`aux_scan.py`: PBE/def2-TZVPD, the RI-J terms alone; largest change of a frequency for the
+  water dimer, formamide, PClH2): `aug_etb` 0.06, 0.05, 0.04 cm^-1; its beta 1.6: 0.05, 0.02, 0.03;
+  aug-cc-pVTZ-JKFIT 0.07, 0.19, 0.11; def2-universal-JKFIT 0.72, 0.57, 0.42; aug-cc-pVQZ-RI 0.52, 0.82, 0.13;
+  def2-universal-JFIT 4.9, 2.5, 1.3. A J-fitting basis made for energies is not enough for these derivatives;
+  `aug_etb` is the one the response uses already. For a small orbital basis it is poorer (HOOH/def2-SVP: 1.3e-4 in
+  the Hessian, 1.3e-5 with beta 1.5).
+
+### The option (`hessian/rhf.py`, `rks.py`, `uks.py`)
+- `HessianBase.sgx_deriv` (False), `sgx_deriv_level` (2), `sgx_deriv_auxbasis` (None: exact Coulomb terms).
+  `partial_hess_elec` takes ek from `_sgx_deriv_k` and ej from `_rij_deriv_j` and skips the exact passes;
+  `make_h1` adds kocc to the occupied-orbital part of the split form (or kao to the AO matrices with
+  `rks.H1_OCC = False`) and the RI-J matrices to the AO part, and its loop over the atoms keeps only the core
+  Hamiltonian's derivative. The solvent's Hessian wraps these unchanged.
+- Refused (NotImplementedError): RHF and UHF Hessians, and density-fitted SCF objects, which would otherwise ignore
+  the option. Cartesian functions, which the J-engine does not take: the Coulomb terms stay exact, with a warning.
+- `df.aug_etb` prints the exponents of every element at verbose 4; the Hessian's two uses (this one and
+  `sgx_response_auxbasis`) now go through `_aug_etb`, which does not.
+
+### End to end
+`hess_sgx_deriv.py`: one SCF, then the Hessian with the terms exact and by the option in one process; the CPHF and
+every other term are the same. The table and the bullets under it are the runs with the kernel's first form; the
+kept kernel's follow. `sgx2`: the exchange terms on grid level 2 with exact Coulomb terms; `sgx2j`: and the
+Coulomb terms by RI-J in `aug_etb`; `sgx3j`: level 3. Each cell: the Hessian's wall time; the largest and the rms
+change of a frequency against the exact one.
+
+| | exact | `sgx2` | `sgx2j` | `sgx3j` |
+|---|---|---|---|---|
+| caffeine (24 atoms, 614 functions, RKS) | 2212.7 s | | 1359.5 s (-38.6%); 0.112, 0.029 cm^-1 | |
+| the radical (16 atoms, 402, UKS) | 813.1 s | 678.1 s; 0.106, 0.018 | 588.4 s (-27.6%); 0.130, 0.027 | 660.0 s (-18.8%); 0.041, 0.015 |
+| CH3O + CH3OH saddle point (11 atoms, 217, UKS) | 146.2 s | 144.3 s; 0.097, 0.023 | 134.2 s; 0.114, 0.035 | 154.5 s; 0.039, 0.021 |
+| CH3 + CH4 saddle point (9 atoms, 137, UKS) | 58.8 s | 60.1 s; 0.136, 0.041 | 58.3 s; 0.196, 0.052 | 66.0 s; 0.189, 0.050 |
+
+- **The gain grows with the molecule:** nothing at 9 to 11 atoms, 28% at 16, 39% at 24. Caffeine's output: the two
+  exact second-derivative passes took 372 s and 314 s and the exact J/K of the Fock derivatives about 460 s (the
+  audit's figure); in their place the exchange kernel takes 206 s (71,544 points on level 2) and the RI-J terms a
+  few seconds.
+- **The largest changes are at the softest modes:** 55 cm^-1 (CH3 + CH4, a torsion of the two methyl groups), 37
+  cm^-1 (CH3O + CH3OH), 243 cm^-1 (the radical), 262 cm^-1 (caffeine); none above 0.2 cm^-1. The imaginary modes:
+  -1758.46 cm^-1 exact, -1758.55 (`sgx2`), -1758.54 (`sgx2j`), -1758.40 (`sgx3j`); -2619.80 exact, -2619.79,
+  -2619.81, -2619.82. Largest change of an element of the Hessian: 5.5e-6 (`sgx2`) and 1.4e-5 (`sgx2j`) for the
+  radical, 2.3e-5 for caffeine, 1.1e-5 to 1.3e-5 for the saddle points with RI-J.
+- **It is quadrature error, without a floor.** CH3 + CH4's 55 cm^-1 mode did not improve from level 2 to 3, so the
+  exchange terms were run on levels 1 to 5 with exact Coulomb terms (`saddle_points.log`):
+
+  | level | points | Hessian | largest change of an element | of a frequency (largest, rms) |
+  |---|---|---|---|---|
+  | 1 | 11,960 | 58.1 s | 9.3e-5 | 3.268, 0.742 cm^-1 |
+  | 2 | 27,176 | 60.2 s | 1.2e-5 | 0.136, 0.041 |
+  | 3 | 54,664 | 67.2 s | 5.9e-6 | 0.130, 0.031 |
+  | 4 | 91,312 | 78.7 s | 1.4e-6 | 0.016, 0.005 |
+  | 5 | 152,504 | 96.4 s | 1.8e-7 | 0.001, 0.000 |
+
+  Level 1 is not usable (3.3 cm^-1 at the torsion); level 2 is the default; the terms converge to the exact ones.
+  With RI-J the fit adds 0.02 to 0.06 cm^-1 at these modes (`sgx2` to `sgx2j`), which no grid level removes.
+- **Level 3** costs the radical 72 s more than level 2 (the first form's kernel 157 s on 96,552 points against 80 s)
+  for 0.04 cm^-1 in place of 0.13 (`radical_hessian_level3.log`, against the stored exact Hessian of the first run:
+  two exact Hessians of separate runs agree to 4e-11).
+- **With the kept kernel** (`sgx2j` alone in a process, against the stored exact Hessians of the runs above;
+  `radical_hessian_kept_kernel.log`, `caffeine_hessian_kept_kernel.log`):
+
+  | | exact | `sgx2j`, first form | `sgx2j`, kept kernel |
+  |---|---|---|---|
+  | caffeine | 2212.7 s | 1359.5 s (-38.6%) | 1225.8 s (-44.6%); 0.112, 0.029 cm^-1 |
+  | the radical | 813.1 s | 588.4 s (-27.6%) | 562.2 s (-30.9%); 0.130, 0.027 cm^-1 |
+
+  The Hessians of the two forms agree to 5.9e-11 (the radical) and 7.5e-11 (caffeine), the scatter of two runs
+  from separate SCFs (4e-11 between two exact Hessians), so the frequency changes above stand. The kernel itself:
+  80 s to 57 s (the radical), 206 s to 153 s (caffeine). The rest of caffeine's 134 s is not the kernel's: its
+  first-form Hessian was the second of its process and ran the parts common to both slower than the exact one
+  before it (the CPHF 627 s against 572 s, the XC and VV10 terms at fixed orbitals 326 s against 288 s); the kept
+  kernel's run has them as the exact one (564 s, 291 s). Against the audit's exact Hessians, separate runs of
+  2158.5 s and 774.9 s, the kept kernel's are -43.2% and -27.4%.
+- **Memory:** peak resident 12.6 GB (caffeine) and 13.7 GB (the radical) with the kept kernel, the SCF's stored
+  integrals as in the audit (13.0 and 14.2 GB in the runs of the table, with the exact Hessian in the same
+  process); the option adds no array beyond a block of 400 MB.
+- **The radical's Hessian by parts with the option** (`audit_profile.py --sgx-deriv 2 --deriv-auxbasis aug_etb`,
+  `radical_parts.log`; the audit's table above is its counterpart): 583.4 s in place of 774.9 s.
+
+  | part | exact (the audit) | with the option |
+  |---|---|---|
+  | J/K second derivatives (two passes) | 158.1 s | |
+  | J/K of the Fock derivatives | 129.2 s | |
+  | the exchange kernel (both terms, one pass) | | 79.9 s, CPU/wall 5.96 (kept kernel: 57 s, 7.8) |
+  | the RI-J terms (two calls) | | 7.3 s |
+  | CPHF | 231.3 s | 236.7 s |
+  | XC second derivatives: pair terms, grid response, diagonal | 65.8, 15.3, 29.5 s | 67.3, 15.8, 29.4 s |
+  | XC Fock derivative | 78.8 s | 79.1 s |
+  | VV10 second derivatives, Fock derivative | 40.3, 6.2 s | 40.2, 6.6 s |
+
+  That run had the kernel's first form; the kept one takes 57 s there (the Hessian 562 s). The CPHF is then 42%
+  of the Hessian (the XC kernel 90 s, the seminumerical K 73 s, VV10 55 s), the XC terms at fixed orbitals 34%,
+  the exchange kernel 10%.
+
+### Checks
+- **New tests** (16, all pass): `sgx/test/test_sgx_hess.py` (the terms against the exact ones on two grid levels,
+  one operator, the long-range one and their mix, the one-pass mix against two passes, the products with the
+  orbitals against the AO matrices, blocks of one batch against the default, two spins, the screening and the
+  fitting), `df/test/test_rij_hessian.py` (finite differences, the parts and `vj_out`, a diffuse basis, the refusal
+  of Cartesian functions), `hessian/test/test_sgx_deriv.py` (RKS and UKS Hessians against the exact ones, levels 2
+  and 3, a subset of the atoms, the split and the AO form of `make_h1`, a global hybrid, wB97M-V, a pure functional
+  with RI-J alone, the grid response with a PCM solvent, the refusals, Cartesian functions).
+- **PySCF's suites** on the final tree (8 workers; `tests.txt`): hessian, sgx, df, solvent, grad: 652 passed, 30
+  skipped, 1 failed, the SMD gradient's reference value, which fails on unmodified PySCF too (the audit above); scf,
+  dft, tdscf: 522 passed, 36 skipped, 4 failed, the XCFun tests (XCFun is not built). The same counts as with the
+  kernel's first form earlier in the day, and again on the last commit built from scratch in a temporary worktree.
+- **The kept kernel against the first form:** the terms of the radical to 5e-15 from the same orbitals, their errors
+  against the exact terms the same to three digits (`radical_k_terms.txt`), the Hessians of the radical and of
+  caffeine to 5.9e-11 and 7.5e-11.
+- **With the option off the Hessians are the tag's:** the exact Hessians of these runs against the audit's of
+  2026-12-21 on `perf-2026-12-22`: 3.7e-11 (the radical), 5.1e-11 (caffeine).
+- **Lint** (the CI's ruff with the repository's configuration, its NPY check, flake8) on the changed and the new
+  files: an unused variable in `hessian/rks.py` and three long lines in `hessian/uks.py`, all in the tagged tree
+  already; none new.
+
+### Not done
+- **A Hessian at production size** (the 57-atom doublet, 5 to 6 h on the laptop): not run with the option. Its
+  terms alone were timed from the November orbitals (def2-TZVP, 8 threads; `big57_terms_time.txt`): the exchange
+  kernel 960 s and the two RI-J calls 68 s and 83 s, 1111 s in all, where the exact terms took about 3350 s in
+  November on 10 threads (943 s and 506 s for the two second-derivative passes, about 1900 s for the J/K of the
+  Fock derivatives). Their error at that size is not measured: there is no exact Hessian of that molecule to compare
+  with, and the largest one compared is caffeine's.
+- **The kernel's contractions at that size** are what its second form reduced (1165 s to 960 s); what is left of
+  them was not profiled. The integrals with both derivatives on the analytic pair are more than half of the kernel
+  on the radical.
+- **RHF and UHF Hessians, density-fitted SCF objects, Cartesian functions for the RI-J terms:** refused or exact, as
+  above. No GPU counterpart.
+- **The examples** (`wb97mv_hessian.py`, `wb97mv_ts.py`) do not set the option.
+- **The cutoffs** of the first subsection (the response-grid pruning, the 1e-12 integral threshold, the VV10 pair
+  cutoff): not implemented, not asked for.
+- **T2 on a coarser grid than M34**, single precision for the kernel's integrals: measured or considered above, not
+  taken.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.
