@@ -1,0 +1,53 @@
+# perf record of the radical's 48 perturbations once, XC response (rad_perf_xc) and seminumerical K (rad_perf_k): response_parts.py through prun.sh --perf, 8 threads, 2.0 GHz
+=== rad_perf_xc: by shared object
+    87.63%  libopenblasp-r0.3.34.so                          
+    10.42%  libdft.so                                        
+     0.80%  [unknown]                                        
+     0.41%  libc.so.6                                        
+     0.26%  libgomp.so.1.0.0                                 
+     0.14%  libcgto.so                                       
+     0.13%  libpython3.12.so.1.0                             
+     0.09%  libm.so.6                                        
+--- by symbol
+    65.68%  libopenblasp-r0.3.34.so                            [.] dgemm_kernel_COOPERLAKE                                        
+    10.47%  libopenblasp-r0.3.34.so                            [.] dgemm_oncopy_COOPERLAKE                                        
+     7.70%  libdft.so                                          [.] _ao_mo_dot                                                     
+     5.06%  libopenblasp-r0.3.34.so                            [.] dgemm_itcopy_COOPERLAKE                                        
+     3.83%  libopenblasp-r0.3.34.so                            [.] dgemm_small_kernel_b0_nt_COOPERLAKE                            
+     1.55%  libopenblasp-r0.3.34.so                            [.] dgemm_otcopy_COOPERLAKE                                        
+     1.26%  libdft.so                                          [.] _lowrank_rho                                                   
+     1.22%  libdft.so                                          [.] _fxc_lowrank._omp_fn.0                                         
+     0.73%  libopenblasp-r0.3.34.so                            [.] dgemm_incopy_COOPERLAKE                                        
+     0.38%  libc.so.6                                          [.] __memset_avx512_unaligned_erms                                 
+     0.16%  libgomp.so.1.0.0                                   [.] 0x0000000000026a82                                             
+     0.12%  libdft.so                                          [.] _ao_mo_shared                                                  
+     0.12%  libcgto.so                                         [.] GTOshell_eval_grid_cart_deriv1                                 
+     0.11%  libopenblasp-r0.3.34.so                            [.] dgemm_tn                                                       
+     0.10%  libgomp.so.1.0.0                                   [.] 0x0000000000026c72                                             
+     0.07%  libopenblasp-r0.3.34.so                            [.] blas_memory_alloc                                              
+=== rad_perf_k: by shared object
+    55.67%  libcvhf.so                                       
+    17.06%  libopenblasp-r0.3.34.so                          
+    15.23%  libcint.so.6.2.0                                 
+     4.18%  libgomp.so.1.0.0                                 
+     4.10%  [unknown]                                        
+     1.23%  libc.so.6                                        
+     0.77%  libm.so.6                                        
+     0.76%  libmvec.so.1                                     
+--- by symbol
+    13.18%  libcvhf.so                                         [.] _sgx_row1_avx2                                                 
+    12.50%  libcvhf.so                                         [.] _sgx_row3_avx2                                                 
+    11.62%  libcvhf.so                                         [.] SGXnr_direct_k_many_groups._omp_fn.0                           
+    10.92%  libopenblasp-r0.3.34.so                            [.] dgemm_kernel_COOPERLAKE                                        
+     9.84%  libcvhf.so                                         [.] _sgx_row5_avx2                                                 
+     6.74%  libcvhf.so                                         [.] _sgx_row7_avx2                                                 
+     5.09%  libopenblasp-r0.3.34.so                            [.] dgemm_small_kernel_b0_nn_COOPERLAKE                            
+     3.83%  libcint.so.6.2.0                                   [.] CINTgout1e_grids                                               
+     3.77%  libcint.so.6.2.0                                   [.] CINTg0_1e_grids                                                
+     3.43%  libcint.so.6.2.0                                   [.] _grids_roots_set                                               
+     3.04%  libgomp.so.1.0.0                                   [.] 0x0000000000026c72                                             
+     1.67%  libcvhf.so                                         [.] _shell_fnorm                                                   
+     1.35%  libcint.so.6.2.0                                   [.] CINTrys_roots_chunk                                            
+     1.25%  [unknown]                                          [k] 0xffffffffb7e36a6a                                             
+     1.10%  libc.so.6                                          [.] __memmove_avx512_unaligned_erms                                
+     0.99%  libgomp.so.1.0.0                                   [.] 0x0000000000026a82                                             

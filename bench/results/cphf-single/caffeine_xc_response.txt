@@ -1,0 +1,41 @@
+The same for the 72 perturbations of caffeine's Hessian
+
+=== caf_base
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  xc: 36.06 s (0.501 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02
+guard: peak RSS about 1103 MB of 1e6 bytes, exit status 0
+
+=== caf_xc_r0
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  single_precision_rows(0): 614 of 614 AO rows in double precision
+  xc: 28.09 s (0.390 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/sp/caf_ref: largest 7.72e-09, median 1.04e-09 (largest element difference 1.6e-07 of the largest element)
+guard: peak RSS about 1102 MB of 1e6 bytes, exit status 0
+
+=== caf_xc_r8
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  single_precision_rows(8): 141 of 614 AO rows in double precision
+  xc: 21.60 s (0.300 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/sp/caf_ref: largest 2.54e-08, median 9.43e-09 (largest element difference 9.2e-07 of the largest element)
+guard: peak RSS about 1096 MB of 1e6 bytes, exit status 0
+
+=== caf_xc_r16
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  single_precision_rows(16): 72 of 614 AO rows in double precision
+  xc: 19.53 s (0.271 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/sp/caf_ref: largest 6.00e-08, median 2.25e-08 (largest element difference 1.4e-06 of the largest element)
+guard: peak RSS about 1096 MB of 1e6 bytes, exit status 0
+
+=== caf_xc_r32
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  single_precision_rows(32): 28 of 614 AO rows in double precision
+  xc: 18.24 s (0.253 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/sp/caf_ref: largest 1.35e-07, median 5.49e-08 (largest element difference 3.2e-06 of the largest element)
+guard: peak RSS about 1095 MB of 1e6 bytes, exit status 0
+
+=== caf_xc_s
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  xc: 16.69 s (0.232 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/sp/caf_ref: largest 3.04e-07, median 1.05e-07 (largest element difference 6.9e-06 of the largest element)
+guard: peak RSS about 1093 MB of 1e6 bytes, exit status 0

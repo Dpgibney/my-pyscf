@@ -1,0 +1,42 @@
+The XC-kernel response of the 48 perturbations of the radical's Hessian on its stored first-order orbitals (bench/diag/hess_cphf/response_parts.py, 8 threads): double precision, and single precision with the AO rows of single_precision_rows(A) in double precision (r0: all rows, r4/r8/r16: A = 4, 8, 16, s: no row); errors against the stored double-precision response
+
+=== rad_base
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  xc: 15.91 s (0.331 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02
+  k: 10.60 s (0.221 s a perturbation, 21792 points) [AO values 0.04 s, F = X D 0.97 s, G = A F 8.40 s, K = X^T w G 1.14 s]; response / (e_a - e_i): largest norm 4.464e-01
+guard: peak RSS about 12128 MB of 1e6 bytes, exit status 0
+
+=== rad_xc_r0
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  single_precision_rows(0): 402 of 402 AO rows in double precision
+  xc: 12.62 s (0.263 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/sp/rad_ref: largest 6.14e-09, median 1.74e-09 (largest element difference 6.1e-08 of the largest element)
+guard: peak RSS about 730 MB of 1e6 bytes, exit status 0
+
+=== rad_xc_r4
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  single_precision_rows(4): 167 of 402 AO rows in double precision
+  xc: 10.43 s (0.217 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/sp/rad_ref: largest 1.35e-08, median 5.33e-09 (largest element difference 3.2e-07 of the largest element)
+guard: peak RSS about 720 MB of 1e6 bytes, exit status 0
+
+=== rad_xc_r8
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  single_precision_rows(8): 111 of 402 AO rows in double precision
+  xc: 9.52 s (0.198 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/sp/rad_ref: largest 3.24e-08, median 1.23e-08 (largest element difference 9.3e-07 of the largest element)
+guard: peak RSS about 719 MB of 1e6 bytes, exit status 0
+
+=== rad_xc_r16
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  single_precision_rows(16): 71 of 402 AO rows in double precision
+  xc: 8.78 s (0.183 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/sp/rad_ref: largest 7.32e-08, median 3.35e-08 (largest element difference 1.7e-06 of the largest element)
+guard: peak RSS about 719 MB of 1e6 bytes, exit status 0
+
+=== rad_xc_s
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: ['xc']
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  xc: 7.78 s (0.162 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/sp/rad_ref: largest 5.39e-07, median 1.94e-07 (largest element difference 3.8e-06 of the largest element)
+guard: peak RSS about 707 MB of 1e6 bytes, exit status 0

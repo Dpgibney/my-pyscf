@@ -1,0 +1,19 @@
+# The Hessians and frequencies of the runs above against each other (hess_cmp.py and freq_delta.py of the session):
+# end-to-end, each with its own SCF: the single-precision runs and the stored Hessian of perf-2026-12-23 (double precision, 2.0 GHz) against today's double-precision run
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 42 frequencies from 88.8 to 3241.7 cm^-1; reference scratch/sp/e2e_rad_d/hessian.npy
+  scratch/sp/e2e_rad/hessian.npy: max |d H| 1.08e-09 Eh/Bohr^2, max |d freq| 2.3e-06 cm^-1 (at 88.8), rms 7.0e-07
+  scratch/sp/e2e_rad2/hessian.npy: max |d H| 9.25e-10 Eh/Bohr^2, max |d freq| 1.5e-06 cm^-1 (at 88.8), rms 6.4e-07
+  scratch/hess_xc/e2e2_rad/hessian.npy: max |d H| 1.38e-10 Eh/Bohr^2, max |d freq| 8.4e-07 cm^-1 (at 760.4), rms 1.4e-07
+CAFFEINE: 24 atoms, 66 frequencies from -124.0 to 3294.0 cm^-1; reference scratch/sp/e2e_caf_d/hessian.npy
+  scratch/sp/e2e_caf/hessian.npy: max |d H| 1.67e-09 Eh/Bohr^2, max |d freq| 2.7e-06 cm^-1 (at 108.0), rms 7.9e-07
+  scratch/hess_xc/e2e2_caf/hessian.npy: max |d H| 7.53e-11 Eh/Bohr^2, max |d freq| 5.6e-07 cm^-1 (at 25.9), rms 8.7e-08
+
+# the CPHF alone from the stored orbitals: the Hessian terms of the first-order orbitals against those of the double-precision run (d), applied to the stored Hessian
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 42 frequencies from 88.8 to 3241.7 cm^-1; asymmetry of the stored Hessian 2.9e-09
+  scratch/sp/rad_cphf_s8: max |d H| 1.22e-09 Eh/Bohr^2, max |d freq| 1.4e-06 cm^-1 (at 242.6 cm^-1), rms 4.4e-07
+  scratch/sp/rad_cphf_s16: max |d H| 1.26e-09 Eh/Bohr^2, max |d freq| 1.2e-06 cm^-1 (at 245.6 cm^-1), rms 5.0e-07
+  scratch/sp/rad_cphf_sall: max |d H| 4.56e-09 Eh/Bohr^2, max |d freq| 3.9e-06 cm^-1 (at 242.6 cm^-1), rms 1.5e-06
+  scratch/sp/rad_cphf_g: max |d H| 1.23e-09 Eh/Bohr^2, max |d freq| 1.2e-06 cm^-1 (at 245.6 cm^-1), rms 5.1e-07
+CAFFEINE: 24 atoms, 66 frequencies from -124.0 to 3294.0 cm^-1; asymmetry of the stored Hessian 1.3e-09
+  scratch/sp/caf_cphf_s16: max |d H| 1.51e-09 Eh/Bohr^2, max |d freq| 2.2e-06 cm^-1 (at 3294.0 cm^-1), rms 6.7e-07
+  scratch/sp/caf_cphf_g: max |d H| 1.48e-09 Eh/Bohr^2, max |d freq| 2.0e-06 cm^-1 (at 3294.0 cm^-1), rms 6.5e-07

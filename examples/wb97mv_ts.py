@@ -74,7 +74,8 @@ mol = gto.M(
 # 2213 -> 1209 s and a 16-atom radical's 769 -> 558 s, their frequencies within 0.10 and 0.11 cm^-1 of those with the
 # exact terms; the saddle points of CH3 + CH4 and CH3O + CH3OH within 0.15 and 0.11 cm^-1, their imaginary modes
 # within 0.09 cm^-1, and no time saved at those 9 and 11 atoms. False: the exact integrals. (Since perf-2026-12-23,
-# whose XC terms and CPHF are faster, the two Hessians with the option take 991 and 424 s.)
+# whose XC terms and CPHF are faster, the two Hessians with the option take 991 and 424 s, and since
+# perf-2026-12-23b, whose CPHF takes the XC response of its trial vectors in single precision, 9 to 12% less.)
 SGX_DERIV = True
 # For larger molecules: RI-J and seminumerical K (RIJCOSX) in the optimization's gradients, with the start Hessian and
 # the frequencies still from an SCF with exact J and K. On HCN <-> HNC and Cl- + CH3Cl (def2-TZVPD, SMD water) it

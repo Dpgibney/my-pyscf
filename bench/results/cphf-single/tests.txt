@@ -1,0 +1,10 @@
+# PYTEST_JOBS=8 bash scripts/run_tests.sh pyscf hessian df dft scf grad tdscf sgx solvent eph on the working tree (PySCF perf at c0f5ed6df with the single-precision XC response), 2026-12-23
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+5 failed, 1194 passed, 66 skipped, 130 warnings, 155 subtests passed in 228.54s (0:03:48)
+
+# The five failures are the known ones: four tests of tdscf need XCFun, which is not built here, and the SMD gradient test
+# misses its reference by 1.17e-4 against 1e-4 on unmodified PySCF too.

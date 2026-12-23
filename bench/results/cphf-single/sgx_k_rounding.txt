@@ -1,0 +1,21 @@
+The seminumerical exchange of the radical's 48 perturbations (response_parts.py --parts k): its split, what rounding its contracted integrals G to single precision would do at the least (--k-round), and its G step on 1, 4 and 8 threads
+
+=== rad_k_round
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+  k: 10.85 s (0.226 s a perturbation, 21792 points) [AO values 0.05 s, F = X D 1.02 s, G = A F 8.36 s, K = X^T w G 1.15 s]; response / (e_a - e_i): largest norm 4.464e-01; against scratch/sp/rad_ref: largest 1.58e-14, median 5.60e-15 (largest element difference 4.4e-14 of the largest element)
+  k, every AO row of G rounded: error largest 5.15e-08, median 1.46e-08
+  k, the AO rows of G rounded but the 30 of 402 of single_precision_rows(32): error largest 1.77e-08, median 7.09e-09
+  k, the AO rows of G rounded but the 71 of 402 of single_precision_rows(16): error largest 7.84e-09, median 3.07e-09
+  k, the AO rows of G rounded but the 111 of 402 of single_precision_rows(8): error largest 2.52e-09, median 1.05e-09
+  k, the AO rows of G rounded but the 402 of 402 of single_precision_rows(0): error largest 0.00e+00, median 0.00e+00
+guard: peak RSS about 12119 MB of 1e6 bytes, exit status 0
+
+=== rad_k_t1
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 1 threads, single precision: none
+  k: 71.32 s (1.486 s a perturbation, 21792 points) [AO values 0.08 s, F = X D 6.35 s, G = A F 56.38 s, K = X^T w G 6.73 s]; response / (e_a - e_i): largest norm 4.464e-01
+guard: peak RSS about 12055 MB of 1e6 bytes, exit status 0
+
+=== rad_k_t4
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 4 threads, single precision: none
+  k: 19.38 s (0.404 s a perturbation, 21792 points) [AO values 0.05 s, F = X D 1.69 s, G = A F 15.21 s, K = X^T w G 1.94 s]; response / (e_a - e_i): largest norm 4.464e-01
+guard: peak RSS about 12067 MB of 1e6 bytes, exit status 0

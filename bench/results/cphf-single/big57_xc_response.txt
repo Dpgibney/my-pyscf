@@ -1,0 +1,40 @@
+The XC-kernel response of 24 random first-order orbitals of the 57-atom doublet of the audit of 2026-11-24 (def2-TZVP, 1198 AOs, its stored orbitals; response_parts.py --random 24 --parts xc), under one clock (about 3.1 GHz): double precision, single precision (A = 16, single_precision_sets), double precision again. The first pair, big57_base and big57_xc_r16, straddles the change of the clock between 10:38 and 10:41 (the XC kernel's own 3.6 and 2.4 s show it) and is no comparison
+
+=== big57_d1
+bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v/def2-tzvp, 24 perturbations, 8 threads, single precision: none
+  |AO coefficients| / |orbital coefficients| of the first-order orbitals: 23.47 to 26.09, median 25.06
+XC kernel on the response grid: 504272 points, 2.2 s; MGGA, fxc (2, 5, 2, 5, 504272)
+  xc: 98.39 s (4.100 s a perturbation); response / (e_a - e_i): largest norm 8.413e-01
+guard: peak RSS about 3502 MB of 1e6 bytes, exit status 0
+
+=== big57_s
+bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v/def2-tzvp, 24 perturbations, 8 threads, single precision: ['xc']
+  |AO coefficients| / |orbital coefficients| of the first-order orbitals: 23.47 to 26.09, median 25.06
+XC kernel on the response grid: 504272 points, 2.3 s; MGGA, fxc (2, 5, 2, 5, 504272)
+  single_precision_rows(16): 13 of 1198 AO rows in double precision
+  single_precision_sets: 24 of 24 perturbations in single precision
+  xc: 50.37 s (2.099 s a perturbation); response / (e_a - e_i): largest norm 8.413e-01; against scratch/sp/big57_ref2: largest 1.41e-06, median 1.29e-06 (largest element difference 2.1e-06 of the largest element)
+guard: peak RSS about 3539 MB of 1e6 bytes, exit status 0
+
+=== big57_d2
+bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v/def2-tzvp, 24 perturbations, 8 threads, single precision: none
+  |AO coefficients| / |orbital coefficients| of the first-order orbitals: 23.47 to 26.09, median 25.06
+XC kernel on the response grid: 504272 points, 2.3 s; MGGA, fxc (2, 5, 2, 5, 504272)
+  xc: 99.23 s (4.135 s a perturbation); response / (e_a - e_i): largest norm 8.413e-01; against scratch/sp/big57_ref2: largest 0.00e+00, median 0.00e+00 (largest element difference 0.0e+00 of the largest element)
+guard: peak RSS about 3560 MB of 1e6 bytes, exit status 0
+
+=== big57_base
+bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v/def2-tzvp, 24 perturbations, 8 threads, single precision: none
+  |AO coefficients| / |orbital coefficients| of the first-order orbitals: 23.47 to 26.09, median 25.06
+XC kernel on the response grid: 504272 points, 3.6 s; MGGA, fxc (2, 5, 2, 5, 504272)
+  xc: 143.01 s (5.959 s a perturbation); response / (e_a - e_i): largest norm 8.413e-01
+guard: peak RSS about 3502 MB of 1e6 bytes, exit status 0
+
+=== big57_xc_r16
+bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz: 57 atoms, 1198 AOs, occupied [131, 130], UKS wb97m-v/def2-tzvp, 24 perturbations, 8 threads, single precision: ['xc']
+  |AO coefficients| / |orbital coefficients| of the first-order orbitals: 23.47 to 26.09, median 25.06
+XC kernel on the response grid: 504272 points, 2.4 s; MGGA, fxc (2, 5, 2, 5, 504272)
+  single_precision_rows(16): 13 of 1198 AO rows in double precision
+  single_precision_sets: 24 of 24 perturbations in single precision
+  xc: 55.26 s (2.303 s a perturbation); response / (e_a - e_i): largest norm 8.413e-01; against scratch/sp/big57_ref: largest 1.41e-06, median 1.29e-06 (largest element difference 2.1e-06 of the largest element)
+guard: peak RSS about 3538 MB of 1e6 bytes, exit status 0

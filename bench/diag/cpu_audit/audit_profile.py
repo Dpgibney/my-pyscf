@@ -8,6 +8,8 @@ Usage: audit_profile.py XYZ|NAME [--charge 0] [--spin 0] [--basis def2-tzvpd] [-
            [--release-store]   (drop the SCF's stored ERIs before the gradient and the Hessian)
            [--sgx-deriv LEVEL] [--deriv-auxbasis aug_etb]   (HessianBase.sgx_deriv on that grid level, and
                                its Coulomb terms by RI-J in that basis)
+           [--cphf-xc-single on|off] [--xc-amplification A]   (HessianBase.cphf_xc_single, and the bound of
+                               numint.single_precision_rows on the rows it rounds)
            [--save-cphf PREFIX]   (the CPHF equations of the Hessian and their solution, PREFIX_*.npy: the
                                Fock derivatives h1ao, h1occ and the first-order orbitals mo1, e1 of each spin,
                                for bench/diag/hess_cphf/)
@@ -39,6 +41,7 @@ p.add_argument('--release-store', action='store_true')
 p.add_argument('--sgx-deriv', type=int); p.add_argument('--deriv-auxbasis')
 p.add_argument('--save-cphf'); p.add_argument('--load-cphf')
 p.add_argument('--cphf-two-level', choices=('on', 'off')); p.add_argument('--cheap-tol', type=float)
+p.add_argument('--cphf-xc-single', choices=('on', 'off')); p.add_argument('--xc-amplification', type=float)
 p.add_argument('--cphf-tol', type=float); p.add_argument('--cheap-floor', type=float)
 a = p.parse_args()
 steps = a.steps.split(',')
@@ -327,6 +330,10 @@ def hessian_object():
         hobj.sgx_deriv_auxbasis = a.deriv_auxbasis
     if a.cphf_two_level:
         hobj.cphf_two_level = a.cphf_two_level == 'on'
+    if a.cphf_xc_single:
+        hobj.cphf_xc_single = a.cphf_xc_single == 'on'
+    if a.xc_amplification is not None:
+        numint.FXC_SINGLE_AMPLIFICATION = a.xc_amplification
     if a.cphf_tol:
         hobj.cphf_residual_tol = a.cphf_tol
     if a.cheap_tol:
@@ -373,7 +380,9 @@ if 'cphf' in steps:
     ref = cphf_terms(mo1_ref, e1_ref)
     second = rhf_hess._take_second_order(hobj, mo1)
     tril = numpy.tril(numpy.ones((mol.natm, mol.natm), dtype=bool))
-    say(f'CPHF alone: {dt:.1f} s (two-level {hobj.cphf_two_level}, tol {hobj.cphf_residual_tol}, cheap-model '
+    say(f'CPHF alone: {dt:.1f} s (two-level {hobj.cphf_two_level}, XC response in single precision '
+        f'{getattr(hobj, "cphf_xc_single", None)} with amplification {getattr(numint, "FXC_SINGLE_AMPLIFICATION", None)}, '
+        f'tol {hobj.cphf_residual_tol}, cheap-model '
         f'tolerance factor {rhf_hess.TWO_LEVEL_CHEAP_TOL} and floor {rhf_hess.TWO_LEVEL_CHEAP_TOL_FLOOR}); '
         f'against the stored solution: max |d mo1| {dmo1:.2e}, '
         f'the Hessian terms of the orbitals max |d| {abs(new - ref)[tril].max():.2e} without and '

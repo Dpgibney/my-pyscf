@@ -14144,6 +14144,256 @@ changed: rebuild).
   the two-level CPHF and the Hessians' times since this tag (comments only); the README paragraph and the pin in
   a commit of their own.
 
+## The CPHF's XC response with matrix products in single precision; the seminumerical K assessed (laptop), 2026-12-23
+The user, after the section above: "Could you look into the single precision suggestions you had?", the first
+candidate of its "What is left": single precision for the XC-kernel and seminumerical-K responses of the CPHF's
+trial vectors, 35% and 37% of the two Hessians. The XC response now runs its matrix products in single precision
+(`hobj.cphf_xc_single`, on by default since `perf-2026-12-23b`): it takes 0.55 to 0.57 of its time in the CPHF
+(caffeine 183.0 -> 100.4 s, radical 90.5 -> 51.8 s; 0.51 at 57 atoms and def2-TZVP), the CPHF 469 -> 387 s and
+198 -> 159 s, and the Hessians 8.6% (caffeine) and 10 to 12% (radical) less. The solver takes the same cycles and
+trial vectors to the same residuals, the Hessians are within 1.7e-9 Eh/Bohr^2 and the frequencies within 3e-6
+cm^-1 of those in double precision. The seminumerical K was measured and left alone: 4 to 6% of a Hessian at the
+most, for a rewrite of its kernels.
+Every run: 8 threads, one job at a time, `max_memory` 12000; the working tree of PySCF `perf` at c0f5ed6df (tag
+`perf-2026-12-23`), which is what `perf-2026-12-23b` then committed. **The clock changed during the work**
+(below): the runs up to the CPHF alone are at the 2.0 GHz cap, the whole Hessians and the 57-atom response at
+3.0 to 3.3 GHz, and no time of one is compared with one of the other. Committed and pushed the same day at the
+user's word ("Commits" below).
+- **Where the time of the two responses is** (`perf`, the radical's 48 perturbations once, at the 2.0 GHz cap;
+  `perf_radical_responses.txt`):
+  - *XC kernel* (15.9 s, 0.33 s a perturbation): 87.6% in OpenBLAS (the DGEMM kernel 66%, its packing copies
+    18%) and 10.4% in the fused kernel's own loops (`_ao_mo_dot` 7.7%, the densities 1.3%). Per group of 112
+    points the kernel multiplies the AO values with the occupied orbitals and with the factors of every trial
+    density, forms the densities and the potentials, and multiplies the weighted AO values of all densities with
+    the occupied block in one stacked product: nearly all of it is matrix products.
+  - *Seminumerical K* (10.7 s, 0.22 s a perturbation: AO values 0.05 s, F = X D 1.0 s, the integrals contracted
+    with F on each point, G = A F, 8.4 s, K = X^T w G 1.15 s): 55.7% in `libcvhf` (the four AVX2 row kernels
+    that contract a shell pair's integrals 42.3%, the driver's loop 11.6%), 17.1% in OpenBLAS, 15.2% in the
+    integrals of `libcint`. On 1, 4 and 8 threads the G step takes 56.4, 15.2 and 8.4 s: nothing shared holds
+    it back.
+- **What rounding does: two amplifications, and what bounds each.** SGEMM runs 1.8 to 1.9 times as fast as DGEMM
+  here, and a single-precision product is wrong by about 6e-8 of its terms. With every product of the kernel
+  rounded the response of the converged first-order orbitals was wrong by 5.4e-7 (radical) and 3.0e-7 (caffeine)
+  in the solver's measure (the norm of the virtual-occupied block over the orbital energy differences, in which
+  the solver stops at 1e-4 and the responses themselves are 5.0e-2 and 3.0e-2): 1e-5 of the response, some 170
+  times the rounding of one product.
+  1. *On the way out.* The kernel makes v1 Q in the AO basis on the left, and `out = P^T (v1 Q)` with all
+     orbitals P. The rounding errors of the AO rows are independent, and the transformation multiplies that of
+     row i by the row P[i], whose squared norm is (S^-1)_ii: 1 in an orthonormal basis, and large for the diffuse
+     functions of def2-TZVPD, whose values cancel between nearly dependent AOs while their errors do not (the
+     smallest eigenvalue of S is 6.5e-7 for the radical; the rms row norm of the orbitals is 83.5 and 58.6).
+     With the densities alone from rounded values and every row of the last product in double precision the
+     error is 6e-9 and 8e-9. `numint.single_precision_rows(P, A)` flags the rows of the largest norms until the
+     mean squared norm of the rest is at most A^2, and the kernel takes its last product by DGEMM for the flagged
+     rows and by SGEMM for the others (the XC response alone at the 2.0 GHz cap, `radical_xc_response.txt`,
+     `caffeine_xc_response.txt`; double precision 15.91 and 36.06 s):
+
+     | rows kept in double | radical: rows of 402, time, error | caffeine: rows of 614, time, error |
+     |---|---|---|
+     | all (densities alone rounded) | 402, 12.62 s, 6.1e-9 | 614, 28.09 s, 7.7e-9 |
+     | A = 4 | 167, 10.43 s, 1.4e-8 | |
+     | A = 8 | 111, 9.52 s, 3.2e-8 | 141, 21.60 s, 2.5e-8 |
+     | **A = 16** | **71, 8.78 s, 7.3e-8** | **72, 19.53 s, 6.0e-8** |
+     | A = 32 | | 28, 18.24 s, 1.35e-7 |
+     | none | 0, 7.78 s, 5.4e-7 | 0, 16.69 s, 3.0e-7 |
+
+     A = 16 is the default (`numint.FXC_SINGLE_AMPLIFICATION`): 1.81 and 1.85 times the speed of double
+     precision where no row in double gives 2.04 and 2.16, with an error of 7e-8 and 6e-8, 1.5e-6 and 2.0e-6 of
+     the response.
+  2. *On the way in.* The kernel rounds the factors of the trial densities, A[k] = P x[k]. A vector with
+     weight on the orbitals of large AO coefficients has AO coefficients far larger than its orbital
+     coefficients, which cancel in the density, and the rounding of A[k] does not cancel; this error is the same
+     on every point, so the sum over the points does not average it, and the rows of (1) do nothing for it.
+     Found with random trial vectors, whose norm of AO coefficients is up to 136 times that of their orbital
+     coefficients in bases with diffuse functions (72 for benzene at def2-TZVPD), where the solutions of the two
+     Hessians' CPHF equations are at 2.5 to 15 (`xc_single_basis.py`, PBE, 12 random first-order orbitals, the
+     largest error as a fraction of the response; `basis_scan.txt`):
+
+     | molecule, basis | AOs | smallest eigenvalue of S | rms of the row norms of P | AO / orbital norm | all rounded | rows of A = 16 in double | vectors that pass, their error | weights reduced to a ratio of 45 |
+     |---|---|---|---|---|---|---|---|---|
+     | water, def2-TZVP | 43 | 8.3e-3 | 2.9 | 2.5 | 1.1e-7 | 0: 1.1e-7 | 12 of 12: 1.1e-7 | |
+     | water, def2-TZVPD | 58 | 1.9e-3 | 5.3 | 5.4 | 2.9e-7 | 0: 2.9e-7 | 12: 2.9e-7 | |
+     | water, aug-cc-pVTZ | 92 | 3.9e-4 | 9.0 | 6.8 | 4.0e-7 | 0: 4.0e-7 | 12: 4.0e-7 | |
+     | water, aug-cc-pVQZ | 172 | 8.6e-5 | 13.6 | 10.7 | 7.9e-7 | 0: 7.9e-7 | 12: 7.9e-7 | |
+     | water, aug-cc-pVTZ + a diffuse shell | 126 | 1.4e-5 | 30.4 | 26.2 | 1.4e-6 | 7: 1.3e-6 | 12: 1.3e-6 | |
+     | water dimer, the same | 252 | 8.9e-6 | 40.3 | 35.8 | 4.3e-6 | 25: 1.8e-6 | 12: 1.8e-6 | |
+     | benzene, def2-TZVPD | 276 | 6.2e-7 | 83.0 | 72.4 | 7.0e-6 | 47: 3.3e-6 | 0 | 10 of 12: 2.0e-6 |
+     | benzene, aug-cc-pVTZ | 414 | 3.2e-7 | 81.5 | 89.5 | 7.9e-6 | 63: 3.9e-6 | 0 | 11 of 12: 2.3e-6 |
+     | benzene, aug-cc-pVTZ + a diffuse shell | 564 | 2.1e-9 | 143.8 | 136.3 | 1.5e-5 | 238: 7.4e-6 | 0 | 12 of 12: 1.8e-6 |
+
+     The errors measured are 1.2 to 2.9 times 6e-8 times the rms row norm on the way out (2.2 and 2.9 for the
+     solutions of the two Hessians) and 0.7 to 0.9 times 6e-8 times the ratio of the vector's norms on the way
+     in. `numint.single_precision_sets(A, x)` admits a density to single precision if the norm of its AO
+     coefficients is at most 3 A = 48 times that of its orbital coefficients (`FXC_SINGLE_VECTOR_FACTOR`), where
+     the second error is about the size of the first; the others go through the kernel in double precision, in
+     the same call. At the edge of what it admits the error is 2e-6 of the response in every basis of the table
+     (last column: the random vectors with their weight on the orbitals of large AO coefficients reduced until
+     the ratio is 45), the same as that of the solutions above.
+     What it does in a CPHF (the ratio of every trial vector of the two Hessians' solvers; `radical_cphf.txt`,
+     `caffeine_cphf.txt`, the TRIAL lines):
+
+     | response call | radical: vectors, median, largest ratio, in double | caffeine: the same |
+     |---|---|---|
+     | 1 | 48, 8.2, 16.5, 0 | 72, 5.9, 18.0, 0 |
+     | 2 | 48, 6.4, 144.7, 3 | 72, 4.5, 136.3, 3 |
+     | 3 | 45, 16.1, 40.0, 0 | 69, 10.0, 20.3, 0 |
+     | 4 | 45, 19.0, 33.8, 0 | 69, 13.2, 22.2, 0 |
+     | 5 | 45, 26.3, 48.5, 1 | 66, 20.0, 40.7, 0 |
+     | 6 | 29, 31.4, 40.6, 0 | 16, 21.4, 27.3, 0 |
+     | 7 | 12, 38.5, 52.7, 1 | |
+
+     The trial vectors of the later cycles are normalized corrections with more weight on the high virtual
+     orbitals, at medians of 20 to 38; three vectors of the second call are beyond 48 in both molecules, up to
+     145. 5 of 272 and 3 of 364 responses go through the kernel in double precision, which costs 1.8 and 1.2 s
+     of the two CPHFs.
+- **What was done** (PySCF fork, `perf-2026-12-23b`):
+  1. `VXCfused_fxc_lowrank_s` and `VXCfused_fxc_lowrank_uks_s` (`lib/dft/nr_numint_fused.c`): the fused kernel
+     of 2026-10-30 with the AO values, their products with the occupied orbitals and the factors rounded once,
+     the products of the AO values with the factors of each density by SGEMM, the densities summed and the
+     potentials made in double precision, the stacked product of the weighted AO values with the occupied block
+     by SGEMM for the unflagged rows and by DGEMM for the flagged ones, and the sums over the groups of points
+     in double precision. Potentials of 1e17 and more on a group are scaled by a power of two before they are
+     rounded; a factor beyond 1e17 or not finite sends the call to the double-precision kernel. The threads set
+     flush-to-zero and denormals-are-zero for the kernel and restore the mode. The kernel gives the same bits
+     from call to call, on 1 and on 8 threads.
+  2. `numint.single_precision_rows` and `numint.single_precision_sets` (above), and the keywords `single` and
+     `single_sets` of `_FusedXC.rks_fxc_mo` and `uks_fxc_mo`: the admitted densities first, then the others
+     through the double-precision kernel.
+  3. `scf._response_functions`: `vind_mo(dm1, x, xc_single=True)` of both response functions (and the solvent's
+     wrapper, which passes it on) makes the row flags once and the vector flags of each call; one line in the
+     output at the first response ("XC response from the factors with matrix products in single precision (71 of
+     402 AO rows of the last one in double precision), here for 48 of 48 densities").
+  4. `hessian.rhf`: `HessianBase.cphf_xc_single` (True; `hessian_rhf_cphf_xc_single` in the config) for a DFT
+     Hessian with the residual solver at `cphf_residual_tol` of `CPHF_XC_SINGLE_MIN_TOL` = 1e-5 or more;
+     `gen_vind(mf, mo_coeff, mo_occ, xc_single)` of `hessian.rhf` and `hessian.uhf`, the cheap model of the
+     two-level solver included. Nothing else calls the kernel in single precision: the XC Fock derivatives, the
+     SCF, TDDFT and the Z-vector equations of the TD gradients are as they were.
+     `hobj.cphf_xc_single = False`: double precision.
+- **The CPHF alone** (at the 2.0 GHz cap; the stored orbitals and first-order orbitals of the two Hessians,
+  two-level solver, tolerance 1e-4; `audit_profile.py --steps cphf --cphf-xc-single on|off --xc-amplification A`;
+  times in seconds, the Hessian terms of the orbitals and the frequencies they change against double precision):
+
+  | | radical: CPHF, XC response | max d H (Eh/Bohr^2), d freq (cm^-1) | caffeine: CPHF, XC response | max d H, d freq |
+  |---|---|---|---|---|
+  | double precision | 197.7, 90.5 | | 469.1, 183.0 | |
+  | single, A = 8, every vector | 162.1, 54.5 | 1.22e-9, 1.4e-6 | | |
+  | single, A = 16, every vector | 157.3, 50.0 | 1.26e-9, 1.2e-6 | 385.7, 99.2 | 1.51e-9, 2.2e-6 |
+  | single, no row in double, every vector | 147.8, 40.7 | 4.56e-9, 3.9e-6 | | |
+  | **as the code has it** (A = 16, the vectors that pass) | **159.3, 51.8** | **1.23e-9, 1.2e-6** | **386.8, 100.4** | **1.48e-9, 2.0e-6** |
+
+  Every run: 6 cycles and 224 trial vectors to a largest residual of 2.66e-5 (radical), 5 cycles and 292 trial
+  vectors to 7.97e-5 (caffeine), and no cycle left for the model's own response, as in double precision; the
+  other parts of the CPHF within 0.5 s (seminumerical K 67 and 160 s, VV10 20 and 52 s). The memory peaks are
+  the same (12.13 GB; 12.37 and 12.38 GB).
+- **The clock.** Until 10:35 on 2026-12-23 every run of the day shows the 2.0 GHz of the earlier sections (the K
+  response of the five CPHF runs of the radical within 0.2 s). The first 57-atom pair, 10:38 to 10:41, has the
+  change in it: the XC kernel on the response grid, the same step in both runs, took 3.6 s in the first and
+  2.4 s in the second, and the "2.59 times" of that pair is the clock's. From then on the busy cores read 3.0 to
+  3.3 GHz (`scaling_cur_freq`), Tctl 98 to 100 C, 42 W on the `amdgpu` power sensor, the fan at 4300 rpm:
+  thermally limited, where the cap had kept the chip cool. `scaling_max_freq` still reads 2,000,000 on all CPUs, governor, EPP and platform profile
+  are `performance` and the laptop is on AC as before; the readable journal has no power, thermal, cpufreq or
+  sudo line between 10:15 and 10:50, and no command of mine writes such a setting. What lifted the cap is not
+  known. The SCFs take 66 s where they took 99 s (radical) and 171 s where they took 251 s (caffeine), the nine
+  suites 229 s for 332 s; the parts of a Hessian gain 1.3 to 1.5 times, not all the same; and times repeat to
+  about 3% (the radical's Hessian twice: 274.6 and 266.6 s) where they repeated to 0.5% under the cap.
+  `clock_log.txt` has the clock every 10 s from 10:53:50 on. The absolute times of the earlier sections, the
+  README and the examples' comments are those of the cap.
+- **End to end** (SCF and Hessian in one traced run each, `mem_trace.sh`; at 3.0 to 3.3 GHz, the double-precision
+  runs with `--cphf-xc-single off` between the single-precision ones; seconds):
+
+  | | radical: double | single (before, after) | caffeine: double | single |
+  |---|---|---|---|---|
+  | SCF | 65.1 | 66.4, 66.0 | 171.4 | 170.9 |
+  | XC response of the trial vectors | 64.3 | 36.7, 32.6 | 129.3 | 71.4 |
+  | seminumerical K of the trial vectors | 49.2 | 48.6, 47.4 | 124.3 | 122.3 |
+  | CPHF | 139.8 | 111.3, 105.9 | 338.9 | 278.1 |
+  | second derivatives at fixed orbitals | 92.2 | 90.6, 90.6 | 230.0 | 228.6 |
+  | **Hessian** | **304.5** | **274.6, 266.6** | **716.9** | **655.3** |
+  | memory peak (MB) | 12137 | 12122, 12102 | 12375 | 12370 |
+
+  -9.8% and -12.4% for the radical, -8.6% for caffeine; the XC response 1.75 to 1.97 and 1.81 times as fast, as
+  under the cap (1.75 and 1.82). The Hessians in single precision are within 1.08e-9 and 9.3e-10 (radical) and
+  1.67e-9 Eh/Bohr^2 (caffeine) of the double-precision run of the same hour, the frequencies within 2.3e-6 and
+  2.7e-6 cm^-1; that run is within 1.4e-10 and 7.5e-11 of the Hessian stored for `perf-2026-12-23`
+  (`hessians_and_frequencies.txt`). The output has the line of (3) and the same solver lines as before.
+- **Reproducibility.** A Hessian in double precision is the same from run to run to 1e-13 (the OH radical at
+  def2-TZVPD, two repeats: 1.4e-13 and 4.6e-14 for wB97M-V, 1e-15 for PBE). With the XC response in single
+  precision it is the same to 1e-10 only (2.3e-10 and 1.3e-10; PBE 4e-12 and 8e-12): the kernel itself is
+  reproducible to the bit, but a change in the last digit of a trial vector, which the threads' order of
+  summation in other steps gives, becomes one of 1e-7 of its response when the factors are rounded. This is
+  below the 1e-9 that single precision itself moves the result by (1.4e-9 and 2.8e-10 against double for the two
+  functionals), and far below the solver's own 5e-8 of the section above.
+- **At 57 atoms** (the doublet of 2026-11-24 at def2-TZVP, 1198 AOs, occupied 131 and 130, 504,272 points on
+  the response grid; its stored orbitals, 24 random first-order orbitals, the XC response alone, as double,
+  single, double at 3.0 to 3.3 GHz; `big57_xc_response.txt`): 98.4 and 99.2 s in double precision (4.1 s a
+  density) around 50.4 s in single (2.1 s), 1.96 times the speed, with 13 of 1198 rows in double (no diffuse
+  functions) and all 24 vectors admitted (ratios of 23 to 26); the error is 1.7e-6 of the response, and the two
+  double-precision runs agree to the bit. No CPHF and no Hessian was run at this size.
+- **The seminumerical K: measured, not done.**
+  - What single precision could save: the contractions of the row kernels and the driver's copies (54% of K)
+    and the matrix products (17%) at up to twice the speed, the integrals (15%) as they are: 25 to 35% of K at
+    the most, which is 16% of both Hessians, so 4 to 6% of a Hessian.
+  - What it would cost in accuracy, at the least (`response_parts.py --k-round`: the K of the kernels as they
+    are with G rounded to single precision after the double-precision contraction; `sgx_k_rounding.txt`): 5.2e-8
+    in the solver's measure with every AO row of G rounded (the K response is 0.446, nine times the XC's), 1.8e-8,
+    7.8e-9 and 2.5e-9 with the rows of A = 32, 16 and 8 kept. A kernel that contracted in single precision would
+    add the rounding of its sums over the shell pairs and of the factors F on the way in, as in (2) above, which
+    this does not show.
+  - What it needs: single-precision forms of the four row kernels (with their AVX2 and scalar paths) and of the
+    driver, the row flags inside the contraction, and the measurements above again. Not started: the gain is
+    half of what the XC response gave for several times the code, in the kernels that every SGX step uses.
+  - Not tried: more trial densities per pass over a point's integrals. K is bitwise reproducible as it is.
+- **Checks.**
+  - New tests: `dft/test/test_numint.py` `test_fxc_lowrank_single` (both kernels for LDA, GGA and meta-GGA with
+    every row, a third of the rows and no row in single precision, a subset of the densities, the fallback for a
+    factor of 1e20 and the scaling of potentials of 1e30) and `test_single_precision_rows` (the row flags and
+    the vector flags, both spins); `hessian/test/test_rks.py` and `test_uks.py` `test_cphf_xc_single` (the
+    response functions in single against double precision, the rules of `_cphf_xc_single`, what the Hessian's
+    CPHF passes to the kernel, the Hessian within 1e-8 of double precision, double precision at a tolerance of
+    1e-7). With the kernel's and the two-level solver's older tests: 9 passed on 1 and on 8 threads.
+  - The nine suites (hessian, df, dft, scf, grad, tdscf, sgx, solvent, eph; `tests.txt`): 1194 passed and the
+    five known failures (four need XCFun, the SMD gradient's reference).
+  - The examples, old against new (`examples.txt`): `examples/wb97mv_ts.py` on HCN <-> HNC and H + H2 in its
+    eight variants takes the same steps in all sixteen searches and prints the same frequencies, with the same E
+    and G within 1e-10 Eh; all 32 Hessians in them went through the single-precision kernel (9 of 9 densities,
+    no row in double) and the two-level solver with no cycle left for the model's own response.
+    `examples/wb97mv_hessian.py` (water): the same E, gradient and frequencies.
+  - Lint (the CI's ruff and flake8) on the nine changed Python files: the findings of `HEAD` (17 and 30), no
+    new one.
+  - The library: a comment of the kernel was corrected after the CPHF and end-to-end single-precision runs; the
+    rebuilt `libdft.so` disassembles to the same code (sha256 of `objdump -d`), and the kernel's tests were run
+    again on it.
+  - Not run: a production-size CPHF or Hessian; a basis with diffuse functions at that size; the GPU tree, which
+    this does not touch.
+- **What is left.** After this (the single-precision runs of the table) the seminumerical K of the trial vectors
+  is the largest part of both Hessians (19% and 18%), then the exchange terms of `sgx_deriv` (17% and 15%), the XC
+  Fock derivative (13% and 18%), the XC response (11% and 13%) and VV10 at fixed orbitals (11% and 10%).
+  Candidates in the same vein, none started: the matrix products of the XC Fock derivatives in single precision
+  (they are the right-hand sides of the CPHF, whose error no solver's residual sees, and how much of them is
+  matrix products was not profiled: perhaps 3 to 4% of a Hessian); the seminumerical K as above; translational
+  invariance and the cutoffs as in the section above (not approved, untouched). At 57 atoms the XC and K
+  responses of the trial vectors are a larger share of a Hessian than here, and the 1.96 times measured there on
+  the XC response would weigh more than the 9 to 12% of the test molecules; that needs a production-size
+  Hessian to say.
+- **Files:** `bench/diag/hess_cphf/response_parts.py` (the XC and K responses of a stored CPHF solution or of
+  `--random` vectors alone: `--single xc`, `--xc-rows`, `--xc-sets`, `--k-round`, `--save`, `--ref`),
+  `bench/diag/hess_cphf/xc_single_basis.py` (the rounding error against the conditioning of the basis),
+  `bench/diag/cpu_audit/audit_profile.py` (`--cphf-xc-single on|off`, `--xc-amplification`); results in
+  `bench/results/cphf-single/` (its README lists them, with the clock of each).
+- **Commits:** pushed 2026-12-23 (the user, asked whether to commit to the fork's `perf` and the workspace's
+  `main`, tag the fork, move the pin and push both: "Yes"): PySCF `perf` c0f5ed6df..3acb2a14b, two commits
+  (`53074a5cf` the single-precision kernels, `single` and `single_sets` of NumInt's `rks_fxc_mo` /
+  `uks_fxc_mo`, the row and vector flags and their tests; `3acb2a14b` `hobj.cphf_xc_single` and `xc_single` of
+  the response functions, with the Hessian tests); annotated tag `perf-2026-12-23b`, pinned in
+  `scripts/pins.txt`. `libdft` changed: rebuild. The two commits together are the working tree that was measured
+  and tested, file for file (sha256). Before the push each commit was checked out in a temporary worktree, its
+  lint findings compared with its parent's (47 each, none new), the libraries built there from scratch (no
+  compiler warning that the parent's build does not give) and the nine suites run: the first 1192 passed, the
+  second 1194, each with the five known failures of "Checks". In the workspace: this section, the two scripts of
+  `bench/diag/hess_cphf/`, `bench/results/cphf-single/`, the new options of `audit_profile.py`; the comments of
+  `examples/wb97mv_hessian.py` and `examples/wb97mv_ts.py` name the option and what it takes off the two
+  Hessians' times (comments only); the README paragraph and the pin in a commit of their own.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.
