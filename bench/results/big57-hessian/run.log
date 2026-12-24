@@ -1,0 +1,71 @@
+    (not wrapped, no such name: Hessian.solve_mo1)
+output file: scratch/big57/e2e/pyscf.out
+>>> [    0.0 s, mono 198612.167,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model exact, small_rho_cutoff 1e-07
+>>> [  877.7 s, mono 199489.873,   4.4 GB] SCF (exact): 877.7 s, E = -2067.4800910711, converged True, 2 Fock builds of the model; XC grid 1511144 points, VV10 grid 313528, 12812 surface points
+>>> [  877.7 s, mono 199489.874,   4.4 GB] parts of the SCF (877.7 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        14     231.9     229.4  26.1%   7.93  sgx_jk.get_k_only
+         2     213.8     213.8  24.4%   8.00  exact get_jk JK
+         2     141.5     141.5  16.1%   8.00  exact get_jk K LR
+        16     102.0     102.0  11.6%   7.76  fused nr_uks
+        32      69.0      69.0   7.9%   7.83  solvent _int1e_grids_dot
+        14      41.3      40.8   4.6%   7.77  RI-J (df_jk.get_j)
+        16      30.0      30.0   3.4%   7.97  VV10 nr_nlc_vxc
+         1      16.1      14.1   1.6%   7.77  solvent _make_K
+         2       9.3       9.3   1.1%   1.00  solvent get_D_S
+        16      22.5       6.4   0.7%   6.89  solvent _get_q
+         4       6.3       6.3   0.7%   7.93  grids pruning
+        14       6.0       6.0   0.7%   4.11  eig
+         2       2.5       2.5   0.3%   7.45  SGXData.build
+        33       2.3       2.3   0.3%   7.00  get_fock (DIIS)
+         6       1.9       1.9   0.2%   7.17  grids build
+        16     102.2       0.2   0.0%   7.00  XC nr_uks
+         6     174.0       0.1   0.0%   2.18  two-level build: the cheap model
+         2     442.5       0.0   0.0%   2.36  two-level build: the model
+        16      98.9       0.0   0.0%   3.64  solvent _get_vind
+        16      34.3       0.0   0.0%   9.99  solvent _get_vmat (charges -> Fock)
+        42     546.4       0.0   0.0%   6.66  SGX.get_jk (object)
+        16      34.7       0.0   0.0%   6.86  solvent _get_v (density -> potential)
+        14     273.6       0.0   0.0%   0.00  sgx get_jk JK LR
+                           0.7   0.1%         (not in a wrapped part)
+WARN: MGGA Hessian is sensitive to dft grids. (99, 590) may not be dense enough.
+WARN: Using finite difference scheme for CDS contribution.
+WARN: Mole.unit (angstrom) is changed to B
+>>> [16983.0 s, mono 215595.143,   5.3 GB] Hessian: 16105.2 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+>>> [16983.0 s, mono 215595.143,   5.3 GB] parts of the Hessian (16105.2 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        16    4428.4    4428.4  27.5%   7.52  sgx_jk._get_k_only_many
+        18    3268.5    3268.5  20.3%   7.96  fused uks_fxc_mo
+         1    2431.3    2273.5  14.1%   7.40  XC Fock derivative
+        22    1149.5    1106.3   6.9%   7.64  VV10 response
+       104     834.8     834.8   5.2%   7.83  solvent _int1e_grids_dot
+        38     654.9     654.1   4.1%   7.69  RI-J (df_jk.get_j)
+         1     648.7     646.6   4.0%   7.93  sgx_deriv: exchange terms
+         1     505.8     452.0   2.8%   7.77  XC d2: one pass, with the grid response
+         1     912.3     430.6   2.7%   7.87  VV10 d2
+         2     304.0     304.0   1.9%   7.98  vv10.weight1_pair
+         1     327.5     299.7   1.9%   5.41  VV10 Fock derivative
+         2     209.0     203.7   1.3%   7.90  sgx_deriv: RI-J Coulomb terms
+         3     166.0     166.0   1.0%   7.63  fused dot_terms_owner_mo
+         1     158.3     148.0   0.9%   7.43  solvent Fock derivative
+         4     143.0     140.8   0.9%   7.85  sgx_jk.get_k_only
+         1     126.5     126.5   0.8%   7.54  solvent hess_qv
+         3      91.2      91.2   0.6%   7.94  vv10 data
+         4    9971.9      88.3   0.5%   6.00  CPHF solve_residual
+         1      85.9      82.3   0.5%   4.77  solvent hess_solver
+       225      78.6      78.6   0.5%   7.99  Becke weight derivatives
+         1   10673.5      76.6   0.5%   2.45  solve_mo1
+         2      73.1      73.1   0.5%   7.94  vv10.grid_response_pair
+         1     424.5      31.9   0.2%   7.75  VV10 d2: grid response terms
+         2   10592.1       2.0   0.0%   5.98  CPHF solve_two_level
+         1    2158.0       0.7   0.0%   1.68  partial_hess_elec
+        52     389.6       0.5   0.0%   1.35  solvent _get_vmat (charges -> Fock)
+        51     852.1       0.0   0.0%   2.72  solvent response (_B_dot_x)
+        52     445.7       0.0   0.0%   3.92  solvent _get_v (density -> potential)
+        42     870.4       0.0   0.0%   3.12  SGX.get_jk (object)
+        20    4430.4       0.0   0.0%   3.42  sgx_jk.get_k_mo
+        36     644.4       0.0   0.0%   1.00  sgx get_jk J (many densities)
+        40     797.8       0.0   0.0%   1.00  response get_jk
+        36     644.4       0.0   0.0%   0.92  response get_j
+                           6.8   0.0%         (not in a wrapped part)
+>>> [16983.0 s, mono 215595.152,   5.3 GB] lowest frequencies (cm-1): -208.5 -205.0 -68.1 -41.4 21.7 27.5 32.5 52.4
+>>> [16983.0 s, mono 215595.152,   5.3 GB] total 16983 s
+guard: peak RSS about 15594 MB of 1e6 bytes, exit status 0

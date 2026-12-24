@@ -1,0 +1,659 @@
+67906 samples over 16983 s; peak 15594 MB, +1594 MB against max_memory 14000; above the limit for 3795 s
+the peak was set between 10370.0 and 10370.2 s, inside:
+    depth 0: solve_mo1 (10673.5 s)
+    depth 1: CPHF solve_two_level (7686.0 s)
+    depth 2: CPHF solve_residual (6995.3 s)
+    depth 3: sgx_jk.get_k_mo (524.8 s)
+    depth 4: sgx_jk._get_k_only_many (524.8 s)
+
+parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+     0.6    32.1     332    4295    2948  solvent _get_vind
+     0.6     7.3     332    1981    1583    solvent surface build
+     0.6     7.3     332    1981    1583      solvent get_D_S
+     9.8    20.9    1585    4295    2932    solvent _get_q
+     9.8    16.1    1585    4295    2931      solvent _make_K
+    38.4    15.0    3963    6166    4632  sgx get_jk JK LR
+    38.4    15.0    3963    6166    4632    SGX.get_jk (object)
+    41.8    11.5    4160    6166    4632      SGX.get_jk (object)
+    41.8    11.5    4160    6166    4632        sgx_jk.get_k_only
+    63.0    10.9    4715    6343    4751  sgx get_jk JK LR
+    63.0    10.9    4715    6343    4751    SGX.get_jk (object)
+    65.8     8.1    4746    6343    4751      SGX.get_jk (object)
+    65.8     8.1    4746    6343    4751        sgx_jk.get_k_only
+    83.9    25.4    5044    8168    5318  sgx get_jk JK LR
+    84.3    25.0    4542    8168    5318    SGX.get_jk (object)
+    87.5    21.8    4519    8168    5318      SGX.get_jk (object)
+    87.5    21.8    4519    8168    5318        sgx_jk.get_k_only
+   119.0    12.5    5401    8367    5448  sgx get_jk JK LR
+   119.0    12.5    5401    8367    5448    SGX.get_jk (object)
+   121.5    10.0    5432    8367    5448      SGX.get_jk (object)
+   121.5    10.0    5432    8367    5448        sgx_jk.get_k_only
+   141.0    22.1    5600    8422    5572  sgx get_jk JK LR
+   141.0    22.1    5600    8422    5572    SGX.get_jk (object)
+   144.0    19.0    5503    8422    5572      SGX.get_jk (object)
+   144.0    19.0    5503    8422    5572        sgx_jk.get_k_only
+   172.4    21.7    5733    8547    5628  sgx get_jk JK LR
+   172.4    21.7    5733    8547    5628    SGX.get_jk (object)
+   175.5    18.7    5635    8547    5628      SGX.get_jk (object)
+   175.5    18.7    5635    8547    5628        sgx_jk.get_k_only
+   203.5    21.8    5842    8656    5737  sgx get_jk JK LR
+   203.5    21.8    5842    8656    5737    SGX.get_jk (object)
+   206.5    18.8    5744    8656    5737      SGX.get_jk (object)
+   206.5    18.8    5744    8656    5737        sgx_jk.get_k_only
+   234.7    21.7    5957    8794    5874  sgx get_jk JK LR
+   234.7    21.7    5957    8794    5874    SGX.get_jk (object)
+   237.7    18.7    5900    8794    5874      SGX.get_jk (object)
+   237.7    18.7    5900    8794    5874        sgx_jk.get_k_only
+   256.6   235.6    5874    6525    5879  two-level build: the model
+   268.0    24.7    5876    6243    5876    XC nr_uks
+   268.0    24.7    5876    6243    5876      fused nr_uks
+   292.7    10.9    5876    5876    5876    VV10 nr_nlc_vxc
+   303.6   112.0    5876    6525    5879    exact get_jk JK
+   415.7    76.6    5879    6202    5879    exact get_jk K LR
+   493.4    30.5    5929    8943    6093  two-level build: the cheap model
+   502.2    21.7    6024    8943    6093    sgx get_jk JK LR
+   502.2    21.7    6024    8943    6093      SGX.get_jk (object)
+   505.2    18.7    6024    8943    6093        SGX.get_jk (object)
+   505.2    18.7    6024    8943    6093          sgx_jk.get_k_only
+   524.5    30.7    6127    9104    6185  two-level build: the cheap model
+   533.3    21.8    6290    9104    6185    sgx get_jk JK LR
+   533.3    21.8    6290    9104    6185      SGX.get_jk (object)
+   536.3    18.8    6192    9104    6185        SGX.get_jk (object)
+   536.3    18.8    6192    9104    6185          sgx_jk.get_k_only
+   555.7    29.2    6231    9150    6300  two-level build: the cheap model
+   564.6    20.3    6336    9150    6300    sgx get_jk JK LR
+   564.6    20.3    6336    9150    6300      SGX.get_jk (object)
+   567.6    17.3    6231    9150    6300        SGX.get_jk (object)
+   567.6    17.3    6231    9150    6300          sgx_jk.get_k_only
+   585.6    27.9    6300    9150    6231  two-level build: the cheap model
+   593.9    19.6    6336    9150    6300    sgx get_jk JK LR
+   593.9    19.6    6336    9150    6300      SGX.get_jk (object)
+   596.6    16.9    6254    9150    6300        SGX.get_jk (object)
+   596.6    16.9    6254    9150    6300          sgx_jk.get_k_only
+   614.2    27.9    6231    9148    6229  two-level build: the cheap model
+   622.5    19.6    6334    9148    6229    sgx get_jk JK LR
+   622.5    19.6    6334    9148    6229      SGX.get_jk (object)
+   625.2    16.8    6236    9148    6229        SGX.get_jk (object)
+   625.2    16.8    6236    9148    6229          sgx_jk.get_k_only
+   642.7    27.8    6229    9171    6252  two-level build: the cheap model
+   651.1    19.5    6357    9171    6252    sgx get_jk JK LR
+   651.1    19.5    6357    9171    6252      SGX.get_jk (object)
+   653.8    16.8    6259    9171    6252        SGX.get_jk (object)
+   653.8    16.8    6259    9171    6252          sgx_jk.get_k_only
+   670.6   206.9    6252    7082    6275  two-level build: the model
+   674.7    25.2    6252    6987    6252    XC nr_uks
+   674.7    25.1    6252    6987    6252      fused nr_uks
+   699.8    11.0    6252    6401    6401    VV10 nr_nlc_vxc
+   710.8   101.7    6401    7082    6303    exact get_jk JK
+   812.6    64.9    6303    6690    6275    exact get_jk K LR
+   878.0  2158.0    4373   13685    8519  partial_hess_elec
+   878.3    75.7    4373    6310    4379    sgx_deriv: RI-J Coulomb terms
+   954.4    14.2    4379    4688    4379    hess hcore second derivatives
+   969.3   648.7    4379    5961    5579    sgx_deriv: exchange terms
+  1617.9   505.8    5579   11207    5125    XC d2: one pass, with the grid response
+  2123.7   912.3    5125   13685    8519    VV10 d2
+  2123.7    48.0    5125    5129    5129      vv10 data
+  2611.5   424.5    8540   13685    8519      VV10 d2: grid response terms
+  2611.5    15.4    8540    8612    8612        Becke weight derivatives
+  2627.1   304.0    9317    9877    9877        vv10.weight1_pair
+  2932.1    73.1   10391   13206   12758        vv10.grid_response_pair
+  3036.4  2431.3    8519   14473   12944  XC Fock derivative
+  5317.7    74.6   14349   14473   14473    fused dot_terms_owner_mo
+  5392.3    75.4   14473   14473   12944    fused dot_terms_owner_mo
+  5467.7   327.5   12944   13449    9708  VV10 Fock derivative
+  5779.0    16.1   10145   10531   10531    fused dot_terms_owner_mo
+  5795.5   133.4    9708   11204    9272  sgx_deriv: RI-J Coulomb terms
+  5930.7   158.3    8844   12364   11051  solvent Fock derivative
+  5930.7     6.7    8844    8844    8844    solvent _get_vind
+  6090.1 10673.5    5160   15594    7237  solve_mo1
+  6108.1  7686.0    6221   15594    8619    CPHF solve_two_level
+  6108.1  6995.3    6221   15594    7575      CPHF solve_residual
+  6109.1   416.7    7789   10927    8119        fused uks_fxc_mo
+  6525.8   493.4    8119   14734    8488        sgx_jk.get_k_mo
+  6527.7   491.4    8317   14734    8488          sgx_jk._get_k_only_many
+  7019.3    59.9    8488   10760    9170        VV10 response
+  7080.4    36.3    8951   10468    9235        response get_j
+  7080.4    36.3    8951   10468    9235          response get_jk
+  7080.4    36.3    8951   10468    9235            sgx get_jk J (many densities)
+  7080.4    36.3    8951   10468    9235              SGX.get_jk (object)
+  7080.4    36.3    8951   10468    9235                RI-J (df_jk.get_j)
+  7117.9    35.5    9277   10515    9262        response get_j
+  7117.9    35.5    9277   10515    9262          response get_jk
+  7117.9    35.5    9277   10515    9262            sgx get_jk J (many densities)
+  7117.9    35.5    9277   10515    9262              SGX.get_jk (object)
+  7117.9    35.5    9277   10515    9262                RI-J (df_jk.get_j)
+  7154.1     5.2    8790    8900    8239        response get_j
+  7154.1     5.2    8790    8900    8239          response get_jk
+  7154.1     5.2    8790    8900    8239            sgx get_jk J (many densities)
+  7154.1     5.2    8790    8900    8239              SGX.get_jk (object)
+  7154.1     5.2    8790    8900    8239                RI-J (df_jk.get_j)
+  7160.0    29.1    9069    9612    8680        solvent response (_B_dot_x)
+  7160.0    15.9    9069    9127    9127          solvent _get_v (density -> potential)
+  7160.0    15.9    9069    9127    9127            solvent _int1e_grids_dot
+  7176.5    12.6    9131    9612    8680          solvent _get_vmat (charges -> Fock)
+  7176.5    12.6    9131    9612    8680            solvent _int1e_grids_dot
+  7190.2    29.1    8649    9603    8708        solvent response (_B_dot_x)
+  7190.2    16.1    8649    9117    9117          solvent _get_v (density -> potential)
+  7190.2    16.1    8649    9117    9117            solvent _int1e_grids_dot
+  7206.8    12.5    9121    9603    8708          solvent _get_vmat (charges -> Fock)
+  7206.8    12.5    9121    9603    8708            solvent _int1e_grids_dot
+  7220.4    29.0    8735    9603    8691        solvent response (_B_dot_x)
+  7220.4    15.8    8735    9117    9117          solvent _get_v (density -> potential)
+  7220.4    15.8    8735    9117    9117            solvent _int1e_grids_dot
+  7236.8    12.5    9121    9603    8691          solvent _get_vmat (charges -> Fock)
+  7236.8    12.5    9121    9603    8691            solvent _int1e_grids_dot
+  7249.9     9.2    8290    8301    7939        solvent response (_B_dot_x)
+  7262.5   417.1    9522   12551    9907        fused uks_fxc_mo
+  7679.6   506.2    9907   15177   10085        sgx_jk.get_k_mo
+  7679.6   506.2    9907   15177   10085          sgx_jk._get_k_only_many
+  8186.0    57.7   10085   12358   10770        VV10 response
+  8244.7    28.0   10485   11428   10382        response get_j
+  8244.7    28.0   10485   11428   10382          response get_jk
+  8244.7    28.0   10485   11428   10382            sgx get_jk J (many densities)
+  8244.7    28.0   10485   11428   10382              SGX.get_jk (object)
+  8244.7    28.0   10485   11428   10382                RI-J (df_jk.get_j)
+  8273.6    28.0   10459   11357   10316        response get_j
+  8273.6    28.0   10459   11357   10316          response get_jk
+  8273.6    28.0   10459   11357   10316            sgx get_jk J (many densities)
+  8273.6    28.0   10459   11357   10316              SGX.get_jk (object)
+  8273.6    28.0   10459   11357   10316                RI-J (df_jk.get_j)
+  8302.5    27.3   10541   11251   10329        response get_j
+  8302.5    27.3   10541   11251   10329          response get_jk
+  8302.5    27.3   10541   11251   10329            sgx get_jk J (many densities)
+  8302.5    27.3   10541   11251   10329              SGX.get_jk (object)
+  8302.5    27.3   10541   11251   10329                RI-J (df_jk.get_j)
+  8330.7    23.7   10169   10202    9824        solvent response (_B_dot_x)
+  8330.7    12.6   10169   10169    9824          solvent _get_v (density -> potential)
+  8330.7    12.6   10169   10169    9824            solvent _int1e_grids_dot
+  8343.9    10.5    9824   10202    9824          solvent _get_vmat (charges -> Fock)
+  8343.9    10.5    9824   10202    9824            solvent _int1e_grids_dot
+  8355.2    23.9   10169   10202    9854        solvent response (_B_dot_x)
+  8355.2    12.8   10169   10169    9824          solvent _get_v (density -> potential)
+  8355.2    12.8   10169   10169    9824            solvent _int1e_grids_dot
+  8368.5    10.5    9824   10202    9854          solvent _get_vmat (charges -> Fock)
+  8368.5    10.5    9824   10202    9854            solvent _int1e_grids_dot
+  8379.9    23.8    9847   10202    9824        solvent response (_B_dot_x)
+  8379.9    12.7    9847   10169    9824          solvent _get_v (density -> potential)
+  8379.9    12.7    9847   10169    9824            solvent _int1e_grids_dot
+  8393.1    10.5    9824   10202    9824          solvent _get_vmat (charges -> Fock)
+  8393.1    10.5    9824   10202    9824            solvent _int1e_grids_dot
+  8404.4    23.9    9824   10202    9866        solvent response (_B_dot_x)
+  8404.4    12.8    9824   10169    9824          solvent _get_v (density -> potential)
+  8404.4    12.8    9824   10169    9824            solvent _int1e_grids_dot
+  8417.8    10.5    9824   10202    9866          solvent _get_vmat (charges -> Fock)
+  8417.8    10.5    9824   10202    9866            solvent _int1e_grids_dot
+  8432.8   417.4   10698   13616   10864        fused uks_fxc_mo
+  8850.2   522.6   10864   14969   11028        sgx_jk.get_k_mo
+  8850.2   522.6   10864   14969   11028          sgx_jk._get_k_only_many
+  9372.9    57.9   11028   13278   11687        VV10 response
+  9431.7    21.6   11443   12039   11099        response get_j
+  9431.7    21.6   11443   12039   11099          response get_jk
+  9431.7    21.6   11443   12039   11099            sgx get_jk J (many densities)
+  9431.7    21.6   11443   12039   11099              SGX.get_jk (object)
+  9431.7    21.6   11443   12039   11099                RI-J (df_jk.get_j)
+  9454.0    21.8   11340   11951   11099        response get_j
+  9454.0    21.8   11340   11951   11099          response get_jk
+  9454.0    21.8   11340   11951   11099            sgx get_jk J (many densities)
+  9454.0    21.8   11340   11951   11099              SGX.get_jk (object)
+  9454.0    21.8   11340   11951   11099                RI-J (df_jk.get_j)
+  9476.5    21.8   11443   11995   11114        response get_j
+  9476.5    21.8   11443   11995   11114          response get_jk
+  9476.5    21.8   11443   11995   11114            sgx get_jk J (many densities)
+  9476.5    21.8   11443   11995   11114              SGX.get_jk (object)
+  9476.5    21.8   11443   11995   11114                RI-J (df_jk.get_j)
+  9498.9    19.4   10824   11991   11021        response get_j
+  9498.9    19.4   10824   11991   11021          response get_jk
+  9498.9    19.4   10824   11991   11021            sgx get_jk J (many densities)
+  9498.9    19.4   10824   11991   11021              SGX.get_jk (object)
+  9498.9    19.4   10824   11991   11021                RI-J (df_jk.get_j)
+  9519.0    19.8   10927   10949   10651        solvent response (_B_dot_x)
+  9519.0    10.4   10927   10927   10651          solvent _get_v (density -> potential)
+  9519.0    10.4   10927   10927   10651            solvent _int1e_grids_dot
+  9529.9     8.9   10651   10949   10651          solvent _get_vmat (charges -> Fock)
+  9529.9     8.9   10651   10949   10651            solvent _int1e_grids_dot
+  9539.5    19.8   10927   10949   10662        solvent response (_B_dot_x)
+  9539.5    10.4   10927   10927   10651          solvent _get_v (density -> potential)
+  9539.5    10.4   10927   10927   10651            solvent _int1e_grids_dot
+  9550.4     8.9   10651   10949   10662          solvent _get_vmat (charges -> Fock)
+  9550.4     8.9   10651   10949   10662            solvent _int1e_grids_dot
+  9559.9    19.9   10778   10949   10651        solvent response (_B_dot_x)
+  9559.9    10.5   10778   10927   10651          solvent _get_v (density -> potential)
+  9559.9    10.5   10778   10927   10651            solvent _int1e_grids_dot
+  9570.9     8.9   10651   10949   10651          solvent _get_vmat (charges -> Fock)
+  9570.9     8.9   10651   10949   10651            solvent _int1e_grids_dot
+  9580.5    20.0   10927   10950   10702        solvent response (_B_dot_x)
+  9580.5    10.6   10927   10927   10651          solvent _get_v (density -> potential)
+  9580.5    10.6   10927   10927   10651            solvent _int1e_grids_dot
+  9591.5     8.9   10651   10950   10702          solvent _get_vmat (charges -> Fock)
+  9591.5     8.9   10651   10950   10702            solvent _int1e_grids_dot
+  9601.1    20.0   10727   10949   10662        solvent response (_B_dot_x)
+  9601.1    10.5   10727   10927   10651          solvent _get_v (density -> potential)
+  9601.1    10.5   10727   10927   10651            solvent _int1e_grids_dot
+  9612.1     8.9   10651   10949   10662          solvent _get_vmat (charges -> Fock)
+  9612.1     8.9   10651   10949   10662            solvent _int1e_grids_dot
+  9621.4     7.3   10377   10377   10377        solvent response (_B_dot_x)
+  9633.4   417.5   10992   14130   11488        fused uks_fxc_mo
+ 10050.9   524.8   11488   15594   11645        sgx_jk.get_k_mo
+ 10050.9   524.8   11488   15594   11645          sgx_jk._get_k_only_many
+ 10575.8    57.5   11645   13902   12131        VV10 response
+ 10634.2    20.1   11895   12582   11654        response get_j
+ 10634.2    20.1   11895   12582   11654          response get_jk
+ 10634.2    20.1   11895   12582   11654            sgx get_jk J (many densities)
+ 10634.2    20.1   11895   12582   11654              SGX.get_jk (object)
+ 10634.2    20.1   11895   12582   11654                RI-J (df_jk.get_j)
+ 10655.0    20.3   11987   12494   11662        response get_j
+ 10655.0    20.3   11987   12494   11662          response get_jk
+ 10655.0    20.3   11987   12494   11662            sgx get_jk J (many densities)
+ 10655.0    20.3   11987   12494   11662              SGX.get_jk (object)
+ 10655.0    20.3   11987   12494   11662                RI-J (df_jk.get_j)
+ 10675.8    20.2   11552   12638   11669        response get_j
+ 10675.8    20.2   11552   12638   11669          response get_jk
+ 10675.8    20.2   11552   12638   11669            sgx get_jk J (many densities)
+ 10675.8    20.2   11552   12638   11669              SGX.get_jk (object)
+ 10675.8    20.2   11552   12638   11669                RI-J (df_jk.get_j)
+ 10696.6    20.1   11967   12638   11667        response get_j
+ 10696.6    20.1   11967   12638   11667          response get_jk
+ 10696.6    20.1   11967   12638   11667            sgx get_jk J (many densities)
+ 10696.6    20.1   11967   12638   11667              SGX.get_jk (object)
+ 10696.6    20.1   11967   12638   11667                RI-J (df_jk.get_j)
+ 10717.2    12.4   11586   12190   11122        response get_j
+ 10717.2    12.4   11586   12190   11122          response get_jk
+ 10717.2    12.4   11586   12190   11122            sgx get_jk J (many densities)
+ 10717.2    12.4   11586   12190   11122              SGX.get_jk (object)
+ 10717.2    12.4   11586   12190   11122                RI-J (df_jk.get_j)
+ 10730.1    16.9   11122   11470   11231        solvent response (_B_dot_x)
+ 10730.1     8.7   11122   11436   11230          solvent _get_v (density -> potential)
+ 10730.1     8.7   11122   11436   11230            solvent _int1e_grids_dot
+ 10739.3     7.8   11230   11470   11231          solvent _get_vmat (charges -> Fock)
+ 10739.3     7.8   11230   11470   11231            solvent _int1e_grids_dot
+ 10747.6    17.1   11206   11469   10942        solvent response (_B_dot_x)
+ 10747.6     8.9   11206   11435   11229          solvent _get_v (density -> potential)
+ 10747.6     8.9   11206   11435   11229            solvent _int1e_grids_dot
+ 10756.9     7.8   11229   11469   10942          solvent _get_vmat (charges -> Fock)
+ 10756.9     7.8   11229   11469   10942            solvent _int1e_grids_dot
+ 10765.2    17.0   11232   11469   11241        solvent response (_B_dot_x)
+ 10765.2     8.8   11232   11435   11229          solvent _get_v (density -> potential)
+ 10765.2     8.8   11232   11435   11229            solvent _int1e_grids_dot
+ 10774.5     7.8   11229   11469   11241          solvent _get_vmat (charges -> Fock)
+ 10774.5     7.7   11229   11469   11241            solvent _int1e_grids_dot
+ 10782.7    17.1   11389   11469   11229        solvent response (_B_dot_x)
+ 10782.7     8.8   11389   11435   11229          solvent _get_v (density -> potential)
+ 10782.7     8.8   11389   11435   11229            solvent _int1e_grids_dot
+ 10792.1     7.8   11229   11469   11229          solvent _get_vmat (charges -> Fock)
+ 10792.1     7.8   11229   11469   11229            solvent _int1e_grids_dot
+ 10800.4    17.2   11058   11469   11232        solvent response (_B_dot_x)
+ 10800.4     8.9   11058   11435   11229          solvent _get_v (density -> potential)
+ 10800.4     8.9   11058   11435   11229            solvent _int1e_grids_dot
+ 10809.8     7.8   11229   11469   11232          solvent _get_vmat (charges -> Fock)
+ 10809.8     7.8   11229   11469   11232            solvent _int1e_grids_dot
+ 10818.1    17.0   11206   11469   11235        solvent response (_B_dot_x)
+ 10818.1     8.7   11206   11435   11229          solvent _get_v (density -> potential)
+ 10818.1     8.7   11206   11435   11229            solvent _int1e_grids_dot
+ 10827.3     7.8   11229   11469   11235          solvent _get_vmat (charges -> Fock)
+ 10827.3     7.8   11229   11469   11235            solvent _int1e_grids_dot
+ 10835.3     9.3   11082   11092   11025        solvent response (_B_dot_x)
+ 10850.2   414.3   11607   14703   12097        fused uks_fxc_mo
+ 11264.5   546.9   12097   15039   12252        sgx_jk.get_k_mo
+ 11264.5   546.9   12097   15039   12252          sgx_jk._get_k_only_many
+ 11811.6    57.4   12252   14500   12865        VV10 response
+ 11869.9    14.3   12287   12882   12203        response get_j
+ 11869.9    14.3   12287   12882   12203          response get_jk
+ 11869.9    14.3   12287   12882   12203            sgx get_jk J (many densities)
+ 11869.9    14.3   12287   12882   12203              SGX.get_jk (object)
+ 11869.9    14.3   12287   12882   12203                RI-J (df_jk.get_j)
+ 11884.6    14.3   12389   12946   12203        response get_j
+ 11884.6    14.3   12389   12946   12203          response get_jk
+ 11884.6    14.3   12389   12946   12203            sgx get_jk J (many densities)
+ 11884.6    14.3   12389   12946   12203              SGX.get_jk (object)
+ 11884.6    14.3   12389   12946   12203                RI-J (df_jk.get_j)
+ 11899.4    14.4   12301   12921   12203        response get_j
+ 11899.4    14.4   12301   12921   12203          response get_jk
+ 11899.4    14.4   12301   12921   12203            sgx get_jk J (many densities)
+ 11899.4    14.4   12301   12921   12203              SGX.get_jk (object)
+ 11899.4    14.4   12301   12921   12203                RI-J (df_jk.get_j)
+ 11914.2    14.4   12433   13028   12203        response get_j
+ 11914.2    14.4   12433   13028   12203          response get_jk
+ 11914.2    14.4   12433   13028   12203            sgx get_jk J (many densities)
+ 11914.2    14.4   12433   13028   12203              SGX.get_jk (object)
+ 11914.2    14.4   12433   13028   12203                RI-J (df_jk.get_j)
+ 11929.1    14.3   12100   12998   12203        response get_j
+ 11929.1    14.3   12100   12998   12203          response get_jk
+ 11929.1    14.3   12100   12998   12203            sgx get_jk J (many densities)
+ 11929.1    14.3   12100   12998   12203              SGX.get_jk (object)
+ 11929.1    14.3   12100   12998   12203                RI-J (df_jk.get_j)
+ 11943.8    12.5   12019   12803   12122        response get_j
+ 11943.8    12.5   12019   12803   12122          response get_jk
+ 11943.8    12.5   12019   12803   12122            sgx get_jk J (many densities)
+ 11943.8    12.5   12019   12803   12122              SGX.get_jk (object)
+ 11943.8    12.5   12019   12803   12122                RI-J (df_jk.get_j)
+ 11956.7    14.9   11959   11959   11791        solvent response (_B_dot_x)
+ 11956.7     7.5   11959   11959   11748          solvent _get_v (density -> potential)
+ 11956.7     7.5   11959   11959   11748            solvent _int1e_grids_dot
+ 11964.7     6.8   11748   11959   11791          solvent _get_vmat (charges -> Fock)
+ 11964.7     6.8   11748   11959   11791            solvent _int1e_grids_dot
+ 11972.0    14.8   11959   11960   11798        solvent response (_B_dot_x)
+ 11972.0     7.5   11959   11959   11748          solvent _get_v (density -> potential)
+ 11972.0     7.5   11959   11959   11748            solvent _int1e_grids_dot
+ 11979.9     6.9   11748   11960   11798          solvent _get_vmat (charges -> Fock)
+ 11979.9     6.8   11748   11960   11798            solvent _int1e_grids_dot
+ 11987.2    14.8   11875   11960   11617        solvent response (_B_dot_x)
+ 11987.2     7.5   11875   11959   11748          solvent _get_v (density -> potential)
+ 11987.2     7.5   11875   11959   11748            solvent _int1e_grids_dot
+ 11995.1     6.8   11748   11960   11617          solvent _get_vmat (charges -> Fock)
+ 11995.1     6.8   11748   11960   11617            solvent _int1e_grids_dot
+ 12002.4    14.8   11617   11961   11768        solvent response (_B_dot_x)
+ 12002.4     7.5   11617   11959   11748          solvent _get_v (density -> potential)
+ 12002.4     7.5   11617   11959   11748            solvent _int1e_grids_dot
+ 12010.3     6.8   11748   11961   11768          solvent _get_vmat (charges -> Fock)
+ 12010.3     6.8   11748   11961   11768            solvent _int1e_grids_dot
+ 12017.6    14.8   11768   11959   11766        solvent response (_B_dot_x)
+ 12017.6     7.5   11768   11959   11748          solvent _get_v (density -> potential)
+ 12017.6     7.5   11768   11959   11748            solvent _int1e_grids_dot
+ 12025.5     6.9   11748   11959   11766          solvent _get_vmat (charges -> Fock)
+ 12025.5     6.9   11748   11959   11766            solvent _int1e_grids_dot
+ 12032.8    14.9   11812   11960   11812        solvent response (_B_dot_x)
+ 12032.8     7.6   11812   11959   11748          solvent _get_v (density -> potential)
+ 12032.8     7.6   11812   11959   11748            solvent _int1e_grids_dot
+ 12040.9     6.8   11748   11960   11812          solvent _get_vmat (charges -> Fock)
+ 12040.9     6.8   11748   11960   11812            solvent _int1e_grids_dot
+ 12048.2    14.8   11959   11960   11804        solvent response (_B_dot_x)
+ 12048.2     7.5   11959   11959   11748          solvent _get_v (density -> potential)
+ 12048.2     7.5   11959   11959   11748            solvent _int1e_grids_dot
+ 12056.2     6.8   11748   11960   11804          solvent _get_vmat (charges -> Fock)
+ 12056.2     6.8   11748   11960   11804            solvent _int1e_grids_dot
+ 12063.4    12.3   11787   11846   11081        solvent response (_B_dot_x)
+ 12063.4     6.2   11787   11844   11691          solvent _get_v (density -> potential)
+ 12063.4     6.2   11787   11844   11691            solvent _int1e_grids_dot
+ 12070.0     5.7   11691   11846   11081          solvent _get_vmat (charges -> Fock)
+ 12070.0     5.7   11691   11846   11081            solvent _int1e_grids_dot
+ 12079.5   230.3   11818   14568   11882        fused uks_fxc_mo
+ 12309.8   307.9   11882   14970   12257        sgx_jk.get_k_mo
+ 12309.8   307.9   11882   14970   12257          sgx_jk._get_k_only_many
+ 12617.8    32.4   12257   13504   12239        VV10 response
+ 12650.8    14.4   12152   12879   12100        response get_j
+ 12650.8    14.4   12152   12879   12100          response get_jk
+ 12650.8    14.4   12152   12879   12100            sgx get_jk J (many densities)
+ 12650.8    14.4   12152   12879   12100              SGX.get_jk (object)
+ 12650.8    14.4   12152   12879   12100                RI-J (df_jk.get_j)
+ 12665.6    14.4   12100   12817   12100        response get_j
+ 12665.6    14.4   12100   12817   12100          response get_jk
+ 12665.6    14.4   12100   12817   12100            sgx get_jk J (many densities)
+ 12665.6    14.4   12100   12817   12100              SGX.get_jk (object)
+ 12665.6    14.4   12100   12817   12100                RI-J (df_jk.get_j)
+ 12680.5    14.9   12351   12927   12100        response get_j
+ 12680.5    14.9   12351   12927   12100          response get_jk
+ 12680.5    14.9   12351   12927   12100            sgx get_jk J (many densities)
+ 12680.5    14.9   12351   12927   12100              SGX.get_jk (object)
+ 12680.5    14.9   12351   12927   12100                RI-J (df_jk.get_j)
+ 12701.0    14.8   11943   12006   11662        solvent response (_B_dot_x)
+ 12701.0     7.5   11943   12005   11794          solvent _get_v (density -> potential)
+ 12701.0     7.5   11943   12005   11794            solvent _int1e_grids_dot
+ 12708.9     6.9   11794   12006   11662          solvent _get_vmat (charges -> Fock)
+ 12708.9     6.9   11794   12006   11662            solvent _int1e_grids_dot
+ 12716.2    15.0   12003   12006   11814        solvent response (_B_dot_x)
+ 12716.2     7.6   12003   12005   11794          solvent _get_v (density -> potential)
+ 12716.2     7.6   12003   12005   11794            solvent _int1e_grids_dot
+ 12724.3     6.8   11794   12006   11814          solvent _get_vmat (charges -> Fock)
+ 12724.3     6.8   11794   12006   11814            solvent _int1e_grids_dot
+ 12731.6    14.9   11857   12006   11847        solvent response (_B_dot_x)
+ 12731.6     7.5   11857   12005   11794          solvent _get_v (density -> potential)
+ 12731.6     7.5   11857   12005   11794            solvent _int1e_grids_dot
+ 12739.6     6.9   11794   12006   12006          solvent _get_vmat (charges -> Fock)
+ 12739.6     6.8   11794   12006   12006            solvent _int1e_grids_dot
+ 12746.9    14.8   11847   12006   11687        solvent response (_B_dot_x)
+ 12746.9     7.6   11847   12005   11794          solvent _get_v (density -> potential)
+ 12746.9     7.6   11847   12005   11794            solvent _int1e_grids_dot
+ 12754.9     6.8   11794   12006   11687          solvent _get_vmat (charges -> Fock)
+ 12754.9     6.8   11794   12006   11687            solvent _int1e_grids_dot
+ 12762.0     8.2   11687   11753   11708        solvent response (_B_dot_x)
+ 12772.3    97.0   11630   12869   11856        fused uks_fxc_mo
+ 12869.3   167.6   11856   14790   11816        sgx_jk.get_k_mo
+ 12869.3   167.6   11856   14790   11816          sgx_jk._get_k_only_many
+ 13036.9    14.1   11816   13178   11859        VV10 response
+ 13051.4    15.0   12094   12749   11984        response get_j
+ 13051.4    15.0   12094   12749   11984          response get_jk
+ 13051.4    15.0   12094   12749   11984            sgx get_jk J (many densities)
+ 13051.4    15.0   12094   12749   11984              SGX.get_jk (object)
+ 13051.4    15.0   12094   12749   11984                RI-J (df_jk.get_j)
+ 13066.7     5.5   11912   11944   11622        response get_j
+ 13066.7     5.5   11912   11944   11622          response get_jk
+ 13066.7     5.5   11912   11944   11622            sgx get_jk J (many densities)
+ 13066.7     5.5   11912   11944   11622              SGX.get_jk (object)
+ 13066.7     5.5   11912   11944   11622                RI-J (df_jk.get_j)
+ 13072.6    15.0   11622   11996   11801        solvent response (_B_dot_x)
+ 13072.6     7.6   11622   11938   11801          solvent _get_v (density -> potential)
+ 13072.6     7.6   11622   11938   11801            solvent _int1e_grids_dot
+ 13080.7     6.8   11801   11996   11801          solvent _get_vmat (charges -> Fock)
+ 13080.7     6.8   11801   11996   11801            solvent _int1e_grids_dot
+ 13087.9    12.8   11845   11858   11651        solvent response (_B_dot_x)
+ 13087.9     6.4   11845   11847   11709          solvent _get_v (density -> potential)
+ 13087.9     6.4   11845   11847   11709            solvent _int1e_grids_dot
+ 13094.7     5.9   11709   11858   11651          solvent _get_vmat (charges -> Fock)
+ 13094.7     5.9   11709   11858   11651            solvent _int1e_grids_dot
+ 13104.0   410.0    8361   11071    9339      VV10 response
+ 13104.0    40.9    8361    8526    8526        vv10 data
+ 13514.1    59.3    9339   10215    8909      VV10 response
+ 13574.2   219.8    8206   14699    8619      CPHF solve_residual
+ 13578.5    40.8    9629   10178    9809        fused uks_fxc_mo
+ 13619.2   107.5    9809   14699    9849        sgx_jk.get_k_mo
+ 13619.2   107.5    9809   14699    9849          sgx_jk._get_k_only_many
+ 13726.7    47.6    9849   10372    9794        VV10 response
+ 13774.5     6.8    9794   10369    9841        response get_j
+ 13774.5     6.8    9794   10369    9841          response get_jk
+ 13774.5     6.8    9794   10369    9841            sgx get_jk J (many densities)
+ 13774.5     6.8    9794   10369    9841              SGX.get_jk (object)
+ 13774.5     6.8    9794   10369    9841                RI-J (df_jk.get_j)
+ 13781.5    11.2    9841   10070   10070        solvent response (_B_dot_x)
+ 13781.5     5.5    9841   10026    9957          solvent _get_v (density -> potential)
+ 13781.5     5.5    9841   10026    9957            solvent _int1e_grids_dot
+ 13787.4     5.3    9957   10070   10070          solvent _get_vmat (charges -> Fock)
+ 13787.4     5.3    9957   10070   10070            solvent _int1e_grids_dot
+ 13843.9  2906.1    7953   14868    8097    CPHF solve_two_level
+ 13843.9  2623.1    7953   14868    8224      CPHF solve_residual
+ 13844.2   124.9    8229    9902    8444        fused uks_fxc_mo
+ 13969.0   167.4    8444   14690    8393        sgx_jk.get_k_mo
+ 13969.0   167.4    8444   14690    8393          sgx_jk._get_k_only_many
+ 14136.5    18.6    8393    9397    8587        VV10 response
+ 14155.7    21.3    8957    9835    8776        response get_j
+ 14155.7    21.3    8957    9835    8776          response get_jk
+ 14155.7    21.3    8957    9835    8776            sgx get_jk J (many densities)
+ 14155.7    21.3    8957    9835    8776              SGX.get_jk (object)
+ 14155.7    21.3    8957    9835    8776                RI-J (df_jk.get_j)
+ 14177.9    27.7    8646    9052    8698        solvent response (_B_dot_x)
+ 14177.9    14.3    8646    8812    8606          solvent _get_v (density -> potential)
+ 14177.9    14.3    8646    8812    8606            solvent _int1e_grids_dot
+ 14192.8    12.8    8606    9052    8698          solvent _get_vmat (charges -> Fock)
+ 14192.8    12.8    8606    9052    8698            solvent _int1e_grids_dot
+ 14206.7   124.7    8527   10185    8669        fused uks_fxc_mo
+ 14331.3   180.9    8669   14720    8819        sgx_jk.get_k_mo
+ 14331.3   180.9    8669   14720    8819          sgx_jk._get_k_only_many
+ 14512.3    18.5    8819    9726    8915        VV10 response
+ 14531.4    22.4    9209   10205    9151        response get_j
+ 14531.4    22.4    9209   10205    9151          response get_jk
+ 14531.4    22.4    9209   10205    9151            sgx get_jk J (many densities)
+ 14531.4    22.4    9209   10205    9151              SGX.get_jk (object)
+ 14531.4    22.4    9209   10205    9151                RI-J (df_jk.get_j)
+ 14554.7    26.8    9181    9421    9051        solvent response (_B_dot_x)
+ 14554.7    14.4    9181    9181    8974          solvent _get_v (density -> potential)
+ 14554.7    14.4    9181    9181    8974            solvent _int1e_grids_dot
+ 14569.7    11.9    8974    9421    9051          solvent _get_vmat (charges -> Fock)
+ 14569.7    11.8    8974    9421    9051            solvent _int1e_grids_dot
+ 14582.8   124.9    8834   10446    8932        fused uks_fxc_mo
+ 14707.7   181.5    8932   14639    9080        sgx_jk.get_k_mo
+ 14707.7   181.5    8932   14639    9080          sgx_jk._get_k_only_many
+ 14889.2    18.5    9080    9987    9178        VV10 response
+ 14908.3    22.5    9715   10374    9337        response get_j
+ 14908.3    22.5    9715   10374    9337          response get_jk
+ 14908.3    22.5    9715   10374    9337            sgx get_jk J (many densities)
+ 14908.3    22.5    9715   10374    9337              SGX.get_jk (object)
+ 14908.3    22.5    9715   10374    9337                RI-J (df_jk.get_j)
+ 14931.7    25.6    9212    9683    9335        solvent response (_B_dot_x)
+ 14931.7    13.7    9212    9395    9258          solvent _get_v (density -> potential)
+ 14931.7    13.7    9212    9395    9258            solvent _int1e_grids_dot
+ 14946.0    11.4    9258    9683    9335          solvent _get_vmat (charges -> Fock)
+ 14946.0    11.3    9258    9682    9682            solvent _int1e_grids_dot
+ 14957.7     7.2    8833    8833    8691        solvent response (_B_dot_x)
+ 14965.9   124.7    9055   10665    9152        fused uks_fxc_mo
+ 15090.6   183.7    9152   14868    9300        sgx_jk.get_k_mo
+ 15090.6   183.7    9152   14868    9300          sgx_jk._get_k_only_many
+ 15274.4    18.5    9300   10206    9397        VV10 response
+ 15293.5    22.7    9884   10644    9588        response get_j
+ 15293.5    22.7    9884   10644    9588          response get_jk
+ 15293.5    22.7    9884   10644    9588            sgx get_jk J (many densities)
+ 15293.5    22.7    9884   10644    9588              SGX.get_jk (object)
+ 15293.5    22.7    9884   10644    9588                RI-J (df_jk.get_j)
+ 15317.1    25.0    9420    9833    9420        solvent response (_B_dot_x)
+ 15317.1    13.3    9420    9558    9420          solvent _get_v (density -> potential)
+ 15317.1    13.3    9420    9558    9420            solvent _int1e_grids_dot
+ 15331.0    11.2    9420    9833    9420          solvent _get_vmat (charges -> Fock)
+ 15331.0    11.2    9420    9833    9420            solvent _int1e_grids_dot
+ 15342.5     7.7    9007    9007    9007        solvent response (_B_dot_x)
+ 15351.3   124.7    9229   10839    9448        fused uks_fxc_mo
+ 15476.0   183.8    9448   14703    9376        sgx_jk.get_k_mo
+ 15476.0   183.8    9448   14703    9376          sgx_jk._get_k_only_many
+ 15659.9    18.5    9376   10380    9522        VV10 response
+ 15679.0    22.7   10071   10766    9739        response get_j
+ 15679.0    22.7   10071   10766    9739          response get_jk
+ 15679.0    22.7   10071   10766    9739            sgx get_jk J (many densities)
+ 15679.0    22.7   10071   10766    9739              SGX.get_jk (object)
+ 15679.0    22.7   10071   10766    9739                RI-J (df_jk.get_j)
+ 15702.5    24.0    9571    9949    9560        solvent response (_B_dot_x)
+ 15702.5    12.7    9571    9697    9560          solvent _get_v (density -> potential)
+ 15702.5    12.7    9571    9697    9560            solvent _int1e_grids_dot
+ 15715.8    10.7    9560    9949    9560          solvent _get_vmat (charges -> Fock)
+ 15715.8    10.7    9560    9949    9560            solvent _int1e_grids_dot
+ 15726.9     8.7    9227    9284    9227        solvent response (_B_dot_x)
+ 15736.8   118.4    9324   10897    9463        fused uks_fxc_mo
+ 15855.2   184.5    9463   14842    9440        sgx_jk.get_k_mo
+ 15855.2   184.5    9463   14842    9440          sgx_jk._get_k_only_many
+ 16039.8    17.7    9440   10409    9694        VV10 response
+ 16058.0    22.3    9842   10870    9856        response get_j
+ 16058.0    22.3    9842   10870    9856          response get_jk
+ 16058.0    22.3    9842   10870    9856            sgx get_jk J (many densities)
+ 16058.0    22.3    9842   10870    9856              SGX.get_jk (object)
+ 16058.0    22.3    9842   10870    9856                RI-J (df_jk.get_j)
+ 16081.2    23.4    9757   10070    9691        solvent response (_B_dot_x)
+ 16081.2    12.3    9757    9829    9691          solvent _get_v (density -> potential)
+ 16081.2    12.3    9757    9829    9691            solvent _int1e_grids_dot
+ 16094.0    10.5    9691   10070    9691          solvent _get_vmat (charges -> Fock)
+ 16094.0    10.5    9691   10070   10070            solvent _int1e_grids_dot
+ 16104.9     8.3    9358    9403    9210        solvent response (_B_dot_x)
+ 16113.7    37.5    9117    9480    9094        fused uks_fxc_mo
+ 16151.2   102.0    9094   14572    9104        sgx_jk.get_k_mo
+ 16151.2   102.0    9094   14572    9104          sgx_jk._get_k_only_many
+ 16253.3     6.4    9104    9571    9258        VV10 response
+ 16259.9     7.1    9258    9807    9258        response get_j
+ 16259.9     7.1    9258    9807    9258          response get_jk
+ 16259.9     7.1    9258    9807    9258            sgx get_jk J (many densities)
+ 16259.9     7.1    9258    9807    9258              SGX.get_jk (object)
+ 16259.9     7.1    9258    9807    9258                RI-J (df_jk.get_j)
+ 16267.3    11.7    9258    9383    9131        solvent response (_B_dot_x)
+ 16267.3     5.8    9258    9258    9258          solvent _get_v (density -> potential)
+ 16267.3     5.8    9258    9258    9258            solvent _int1e_grids_dot
+ 16273.5     5.5    9258    9383    9131          solvent _get_vmat (charges -> Fock)
+ 16273.5     5.5    9258    9383    9131            solvent _int1e_grids_dot
+ 16279.4    15.7    9131    9131    9131        fused uks_fxc_mo
+ 16295.1    69.6    9131   14469    9131        sgx_jk.get_k_mo
+ 16295.1    69.6    9131   14469    9131          sgx_jk._get_k_only_many
+ 16367.8     5.0    9144    9414    9190        response get_j
+ 16367.8     5.0    9144    9414    9190          response get_jk
+ 16367.8     5.0    9144    9414    9190            sgx get_jk J (many densities)
+ 16367.8     5.0    9144    9414    9190              SGX.get_jk (object)
+ 16367.8     5.0    9144    9414    9190                RI-J (df_jk.get_j)
+ 16373.0     8.2    9190    9235    9235        solvent response (_B_dot_x)
+ 16381.5     9.5    9144    9144    9144        fused uks_fxc_mo
+ 16393.4    34.6    9144   13564    9345        response get_jk
+ 16393.4    34.6    9144   13564    9345          sgx get_jk JK
+ 16393.4    34.6    9144   13564    9345            SGX.get_jk (object)
+ 16398.4    29.7    9327   13564    9345              sgx_jk.get_k_only
+ 16428.0    31.0    9345   13564    9161        response get_k
+ 16428.0    31.0    9345   13564    9161          response get_jk
+ 16428.0    31.0    9345   13564    9161            sgx get_jk K LR
+ 16428.0    31.0    9345   13564    9161              SGX.get_jk (object)
+ 16428.0    31.0    9345   13564    9161                SGX.get_jk (object)
+ 16428.0    31.0    9345   13564    9161                  sgx_jk.get_k_only
+ 16459.1     7.2    9161    9161    9161        solvent response (_B_dot_x)
+ 16467.2   129.9    8224    9203    8460      VV10 response
+ 16597.2    19.0    8460    8930    8394      VV10 response
+ 16616.4   133.6    8394   13691    8097      CPHF solve_residual
+ 16616.6    12.5    8449    8449    8449        fused uks_fxc_mo
+ 16629.1    24.8    8449    8449    8449        VV10 response
+ 16654.0    46.2    8485   13678    8930        response get_jk
+ 16654.0    46.2    8485   13678    8930          sgx get_jk JK
+ 16654.0    46.2    8485   13678    8930            SGX.get_jk (object)
+ 16654.0     5.5    8485    8913    8688              RI-J (df_jk.get_j)
+ 16659.5    40.7    8688   13678    8930              sgx_jk.get_k_only
+ 16700.2    41.6    8930   13691    8449        response get_k
+ 16700.2    41.6    8930   13691    8449          response get_jk
+ 16700.2    41.6    8930   13691    8449            sgx get_jk K LR
+ 16700.2    41.6    8930   13691    8449              SGX.get_jk (object)
+ 16700.2    41.6    8930   13691    8449                SGX.get_jk (object)
+ 16700.2    41.6    8930   13691    8449                  sgx_jk.get_k_only
+ 16741.9     7.7    8449    8449    8449        solvent response (_B_dot_x)
+ 16769.4   126.5    6597    9912    6597  solvent hess_qv
+ 16895.9    85.9    6597    7910    5268  solvent hess_solver
+
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    1  10673.5    15594    10434     5160  solve_mo1
+    2  10592.1    15594     9373     6221  CPHF solve_two_level
+    4   9971.9    15594     9373     6221  CPHF solve_residual
+   16   4430.4    15594     6615     8119  sgx_jk.get_k_mo
+   16   4428.4    15594     6417     8317  sgx_jk._get_k_only_many
+   18   3268.5    14703     3139     7789  fused uks_fxc_mo
+   22   1149.5    14500     2711     8361  VV10 response
+    1   2431.3    14473     5954     8519  XC Fock derivative
+    3    166.0    14473      386    10145  fused dot_terms_owner_mo
+   84   1416.8    13691     5192     8485  SGX.get_jk (object)
+   18    374.9    13691     4990     8688  sgx_jk.get_k_only
+   40    797.8    13691     5192     8485  response get_jk
+    2     72.6    13691     4760     8930  response get_k
+    2     72.6    13691     4760     8930  sgx get_jk K LR
+    1   2158.0    13685     9312     4373  partial_hess_elec
+    1    912.3    13685     8560     5125  VV10 d2
+    1    424.5    13685     5145     8540  VV10 d2: grid response terms
+    2     80.8    13678     5192     8485  sgx get_jk JK
+    1    327.5    13449      505    12944  VV10 Fock derivative
+    1     73.1    13206     2815    10391  vv10.grid_response_pair
+  145     70.8    13088      144    12944  Becke weight derivatives
+   52    696.2    13028     1517     8951  RI-J (df_jk.get_j)
+   36    644.4    13028     1517     8951  response get_j
+   36    644.4    13028     1517     8951  sgx get_jk J (many densities)
+    1    158.3    12364     3520     8844  solvent Fock derivative
+    4     16.6    12088     1649      332  solvent get_D_S
+  136    903.8    12006      482     9121  solvent _int1e_grids_dot
+   68    424.0    12006      482     9121  solvent _get_vmat (charges -> Fock)
+   51    852.1    12006      953     8649  solvent response (_B_dot_x)
+   68    480.4    12005      467     8649  solvent _get_v (density -> potential)
+   52     44.3    11801     2710     1585  solvent _get_q
+    1    505.8    11207     5629     5579  XC d2: one pass, with the grid response
+    2    209.0    11204     1937     4373  sgx_deriv: RI-J Coulomb terms
+    4      6.6    11204     1937     4373  RI-J engine data
+   16     11.6    10145      621     5129  fused dot_terms
+    6      8.7    10063     1582     4379  SGXData.build
+    1    126.5     9912     3315     6597  solvent hess_qv
+    1    304.0     9877      559     9317  vv10.weight1_pair
+    2      6.7     9629      378     9251  XC kernel on the response grid
+   14    273.6     9171     3124     5044  sgx get_jk JK LR
+    6    174.0     9171     3015     5929  two-level build: the cheap model
+   17    105.6     8844     3963      332  solvent _get_vind
+    3     91.2     8526      166     8361  vv10 data
+    1      0.4     8519        0        0  grad hcore_generator
+    1     85.9     7910     1313     6597  solvent hess_solver
+    2      2.0     7664      394     7237  hess_elec: CPHF terms
+    2    442.5     7082      830     6252  two-level build: the model
+    2    213.8     7082      681     6401  exact get_jk JK
+   16    102.2     6987     1513     3013  XC nr_uks
+   16    102.0     6987     1497     3030  fused nr_uks
+    2    141.5     6690      387     6303  exact get_jk K LR
+    1      0.2     6597        0        0  solvent hess_nuc
+    4      6.3     6520      707     2950  grids pruning
+   16     30.0     6401      172     6162  VV10 nr_nlc_vxc
+   14      6.0     6300       69     4751  eig
+    1    648.7     5961     1582     4379  sgx_deriv: exchange terms
+    5      2.5     5876        2     2948  grids build
+    1      4.3     5306      145     5160  two-level CPHF: its response functions
+    1      1.5     5268        0        0  solvent CDS Hessian
+    4      1.7     5160      226      106  SGX.build
+    1     14.2     4688      310     4379  hess hcore second derivatives
+    1     16.1     4295     2710     1585  solvent _make_K
+    1      7.3     1981     1649      332  solvent surface build

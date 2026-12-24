@@ -1,0 +1,11 @@
+$ python bench/diag/cpu_audit/mem_over_limit.py scratch/big57/e2e/ 14000
+67906 samples; above 14000 MB for 3795 s; peak 15594 MB
+by the innermost part:
+      2816 s above the limit, highest   15594 MB   sgx_jk._get_k_only_many
+       813 s above the limit, highest   14703 MB   fused uks_fxc_mo
+       150 s above the limit, highest   14473 MB   fused dot_terms_owner_mo
+        17 s above the limit, highest   14500 MB   VV10 response
+         0 s above the limit, highest   14349 MB   XC Fock derivative
+by the outermost part:
+      3645 s above the limit, highest   15594 MB   solve_mo1
+       150 s above the limit, highest   14473 MB   XC Fock derivative

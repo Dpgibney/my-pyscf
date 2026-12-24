@@ -9,7 +9,11 @@ With --save the responses are stored, and with --ref a run is compared with stor
 the error of another build or of a single-precision variant against double precision.
 Usage: response_parts.py OUTDIR XYZ|NAME --orb NPZ (--cphf PREFIX | --random N) [--spin 0] [--basis def2-tzvpd] [--parts xc,k]
            [--repeat 2] [--save PREFIX] [--ref PREFIX] [--nset N] [--single xc] [--xc-rows A] [--xc-sets]
-           [--k-round all,16,8]
+           [--k-round all,16,8] [--xc-level 2] [--k-level 1]
+  --xc-level L  the XC response on grids of level L in place of the response grids of the examples (level 2):
+                with --ref of a run on those, what a cheaper model of the trial vectors with this grid would
+                leave for a two-level solver to correct, in its measure
+  --k-level L   the same for the seminumerical exchange, on SGX grids of level L in place of 1
   --random N    in place of a stored solution: N first-order orbitals with random virtual-occupied blocks
                 divided by the orbital energy differences (for the times and for the rounding errors of a
                 basis at a size without a stored Hessian)
@@ -42,6 +46,7 @@ p.add_argument('--parts', default='xc,k'); p.add_argument('--repeat', type=int, 
 p.add_argument('--save'); p.add_argument('--ref'); p.add_argument('--nset', type=int)
 p.add_argument('--single', default='', choices=('', 'xc'))
 p.add_argument('--xc-rows', type=float); p.add_argument('--k-round'); p.add_argument('--xc-sets', action='store_true')
+p.add_argument('--xc-level', type=int, default=2); p.add_argument('--k-level', type=int, default=1)
 a = p.parse_args()
 
 os.makedirs(a.out, exist_ok=True)
@@ -55,7 +60,7 @@ mf = (dft.UKS if UKS else dft.RKS)(mol, xc=a.xc)
 mf.grids.atom_grid = (99, 590)
 mf.nlcgrids.atom_grid = (50, 194)
 mf.small_rho_cutoff = 1e-7
-mf.set_second_grids(2)
+mf.set_second_grids(a.xc_level)
 mf.set_second_nlcgrids(1)
 z = numpy.load(a.orb if a.orb.endswith('.npz') else a.orb + '.npz')
 mf.mo_coeff, mf.mo_occ, mf.mo_energy = z['mo_coeff'], z['mo_occ'], z['mo_energy']
@@ -164,7 +169,7 @@ if 'xc' in parts:
 if 'k' in parts:
     # the Hessian's response SCF object (HessianBase.sgx_response, level 1, RI-J in aug_etb) and its K as
     # _gen_rhf_response / _gen_uhf_response take it for wB97M-V: both ranges from one evaluation
-    mf_r = rhf_hess._sgx_response_scf(mf, 1, 'aug_etb')
+    mf_r = rhf_hess._sgx_response_scf(mf, a.k_level, 'aug_etb')
     sgx = mf_r.with_df
     sgx.verbose = 6         # the debug1 line with the split of _get_k_only_many, into pyscf.out
     omega, alpha, hyb = mf._numint.rsh_and_hybrid_coeff(mf.xc, mol.spin)

@@ -1,0 +1,6 @@
+$ python bench/diag/cpu_audit/hess_sum_rule.py HESSIANS   (this run; then the runs of 2026-12-22 in scratch/memtrace/: the radical with
+  sgx_deriv, the radical with the exact terms, caffeine with sgx_deriv)
+scratch/big57/e2e/hessian.npy: 57 atoms, max |H| 1.672, max |H - H^T| 2.1e-08, max |sum_B H[A,B]| 1.36e-05 Eh/Bohr^2
+scratch/memtrace/F_rad_opt_after/hessian.npy: 16 atoms, max |H| 0.778, max |H - H^T| 2.9e-09, max |sum_B H[A,B]| 3.60e-06 Eh/Bohr^2
+scratch/memtrace/H_rad_exact_after/hessian.npy: 16 atoms, max |H| 0.778, max |H - H^T| 2.9e-09, max |sum_B H[A,B]| 1.69e-10 Eh/Bohr^2
+scratch/memtrace/G_caf_opt_after/hessian.npy: 24 atoms, max |H| 0.897, max |H - H^T| 1.3e-09, max |sum_B H[A,B]| 7.38e-06 Eh/Bohr^2

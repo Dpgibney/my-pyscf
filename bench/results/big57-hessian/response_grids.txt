@@ -1,0 +1,64 @@
+The XC-kernel and seminumerical-K responses of the stored CPHF solutions of the two test molecules on coarser and
+finer grids, against those on the model's grids (XC response grids of level 2, SGX grids of level 1), in the measure
+of the CPHF solver (it stops at 1e-4): bench/diag/hess_cphf/response_parts.py --xc-level L / --k-level L --ref, 8
+threads, 2.0 GHz (balanced profile), 2026-12-23 evening. Times: the second of two calls, double precision.
+
+== rad_base
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 138480 points, 0.3 s; MGGA, fxc (2, 5, 2, 5, 138480)
+  xc: 15.95 s (0.332 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02
+  k: 10.85 s (0.226 s a perturbation, 21792 points) [AO values 0.04 s, F = X D 0.97 s, G = A F 8.62 s, K = X^T w G 1.18 s]; response / (e_a - e_i): largest norm 4.464e-01
+guard: peak RSS about 12097 MB of 1e6 bytes, exit status 0
+== rad_xc1
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 63928 points, 0.1 s; MGGA, fxc (2, 5, 2, 5, 63928)
+  xc: 7.63 s (0.159 s a perturbation); response / (e_a - e_i): largest norm 5.008e-02; against scratch/lv/rad_ref: largest 1.50e-04, median 4.29e-05 (largest element difference 2.1e-03 of the largest element)
+guard: peak RSS about 532 MB of 1e6 bytes, exit status 0
+== rad_xc0
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 14120 points, 0.0 s; MGGA, fxc (2, 5, 2, 5, 14120)
+  xc: 1.92 s (0.040 s a perturbation); response / (e_a - e_i): largest norm 4.935e-02; against scratch/lv/rad_ref: largest 2.60e-03, median 1.04e-03 (largest element difference 9.2e-02 of the largest element)
+guard: peak RSS about 398 MB of 1e6 bytes, exit status 0
+== rad_xc3
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 195648 points, 0.4 s; MGGA, fxc (2, 5, 2, 5, 195648)
+  xc: 22.10 s (0.460 s a perturbation); response / (e_a - e_i): largest norm 5.012e-02; against scratch/lv/rad_ref: largest 4.01e-05, median 5.73e-06 (largest element difference 3.8e-04 of the largest element)
+guard: peak RSS about 916 MB of 1e6 bytes, exit status 0
+== rad_k0
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+  k: 5.67 s (0.118 s a perturbation, 11704 points) [AO values 0.01 s, F = X D 0.52 s, G = A F 4.49 s, K = X^T w G 0.61 s]; response / (e_a - e_i): largest norm 4.465e-01; against scratch/lv/rad_ref: largest 1.04e-03, median 3.25e-04 (largest element difference 1.3e-03 of the largest element)
+guard: peak RSS about 7667 MB of 1e6 bytes, exit status 0
+== rad_k2
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 402 AOs, occupied [33, 32], UKS wb97m-v/def2-tzvpd, 48 perturbations, 8 threads, single precision: none
+  k: 23.31 s (0.486 s a perturbation, 48480 points) [AO values 0.09 s, F = X D 2.21 s, G = A F 18.48 s, K = X^T w G 2.50 s]; response / (e_a - e_i): largest norm 4.464e-01; against scratch/lv/rad_ref: largest 8.08e-05, median 4.07e-05 (largest element difference 1.3e-04 of the largest element)
+guard: peak RSS about 12142 MB of 1e6 bytes, exit status 0
+
+== caf_base
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 209768 points, 0.4 s; MGGA, fxc (5, 5, 209768)
+  xc: 36.20 s (0.503 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02
+  k: 28.69 s (0.399 s a perturbation, 32360 points) [AO values 0.10 s, F = X D 2.46 s, G = A F 23.15 s, K = X^T w G 2.91 s]; response / (e_a - e_i): largest norm 2.537e-01
+guard: peak RSS about 12423 MB of 1e6 bytes, exit status 0
+== caf_xc1
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 97000 points, 0.2 s; MGGA, fxc (5, 5, 97000)
+  xc: 17.42 s (0.242 s a perturbation); response / (e_a - e_i): largest norm 2.965e-02; against scratch/lv/caf_ref: largest 1.50e-04, median 3.76e-05 (largest element difference 5.2e-03 of the largest element)
+guard: peak RSS about 823 MB of 1e6 bytes, exit status 0
+== caf_xc0
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 21312 points, 0.0 s; MGGA, fxc (5, 5, 21312)
+  xc: 4.27 s (0.059 s a perturbation); response / (e_a - e_i): largest norm 2.943e-02; against scratch/lv/caf_ref: largest 1.36e-03, median 6.02e-04 (largest element difference 7.3e-02 of the largest element)
+guard: peak RSS about 610 MB of 1e6 bytes, exit status 0
+== caf_xc3
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+XC kernel on the response grid: 294800 points, 0.6 s; MGGA, fxc (5, 5, 294800)
+  xc: 49.88 s (0.693 s a perturbation); response / (e_a - e_i): largest norm 2.967e-02; against scratch/lv/caf_ref: largest 4.44e-05, median 7.47e-06 (largest element difference 9.5e-04 of the largest element)
+guard: peak RSS about 1358 MB of 1e6 bytes, exit status 0
+== caf_k0
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+  k: 16.68 s (0.232 s a perturbation, 17512 points) [AO values 0.02 s, F = X D 1.35 s, G = A F 13.61 s, K = X^T w G 1.61 s]; response / (e_a - e_i): largest norm 2.538e-01; against scratch/lv/caf_ref: largest 7.29e-04, median 2.84e-04 (largest element difference 1.4e-03 of the largest element)
+guard: peak RSS about 12268 MB of 1e6 bytes, exit status 0
+== caf_k2
+CAFFEINE: 24 atoms, 614 AOs, occupied [51], RKS wb97m-v/def2-tzvpd, 72 perturbations, 8 threads, single precision: none
+  k: 62.92 s (0.874 s a perturbation, 71544 points) [AO values 0.33 s, F = X D 5.29 s, G = A F 51.09 s, K = X^T w G 6.12 s]; response / (e_a - e_i): largest norm 2.537e-01; against scratch/lv/caf_ref: largest 6.97e-05, median 3.35e-05 (largest element difference 1.9e-04 of the largest element)
+guard: peak RSS about 12493 MB of 1e6 bytes, exit status 0

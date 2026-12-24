@@ -14394,6 +14394,175 @@ user's word ("Commits" below).
   `examples/wb97mv_hessian.py` and `examples/wb97mv_ts.py` name the option and what it takes off the two
   Hessians' times (comments only); the README paragraph and the pin in a commit of their own.
 
+## The 57-atom doublet's Hessian in one piece with `perf-2026-12-23b` (laptop), 2026-12-23
+The user, asked after the section above whether to run the 57-atom doublet's Hessian with the new tag and report
+its time by step and its memory peak: "Yeah that sounds good!". It is the first whole Hessian of this molecule
+(in November its parts were timed alone and added up, "A UKS transition-state Hessian at production size"). It
+took **16,105 s (4 h 28 min) on 8 threads**, two thirds of it in the CPHF, and its memory peaked at **15.6 GB
+against `max_memory` 14000**, in the seminumerical K of the CPHF's trial vectors. Nothing in PySCF was changed
+for it; the record is in the workspace since 2026-12-24 ("Commits" below).
+The run: FMNH radical + HNCO (`bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz`, a force-field geometry, C18H23N5O10P,
+doublet), UKS wB97M-V/def2-TZVP in SMD water, 1198 AOs, (131, 130) electrons, 171 nuclear perturbations; PySCF
+`perf` at 3acb2a14b (`perf-2026-12-23b`); `mem_trace.sh` with 8 threads, `max_memory` 14000 (this molecule's
+setting in November), a guard at 22 GB that was not reached; the SCF from the orbitals of 2026-11-24
+(`scratch/audit-keep/big_scf.npz`) with `small_rho_cutoff` 1e-7 (XC grid 1,511,144 points, VV10 grid 313,528,
+12,812 surface points), then the Hessian at the examples' settings: `grid_response`, `sgx_response` with the
+RI-J response (`aug_etb`; K on SGX grids of level 1, 74,952 points; XC response on 504,272 points), `sgx_deriv`
+of level 2 with `aug_etb` (10,991 auxiliary functions), the two-level CPHF (the VV10 response of the trial
+vectors on grids of level 0, 51,608 points, of the solution on 233,912) and `cphf_xc_single` (13 of the 1198 AO
+rows in double precision). 12:39:22 to 17:22:27, exit status 0; E = -2067.4800910711 (the stored orbitals'
+-2067.480091071284, converged without the density cutoff), SCF 877.7 s.
+- **The clock changed during the run.** Until 13:16 the laptop was in the `performance` profile (the 8th fastest
+  core at 2.7 to 3.0 GHz, 100 C); the battery was draining (16% left), and the user switched to `balanced` ("I
+  had to change the power plan from performance to balanced as the charger wasn't able to keep up with the power
+  requirements"): from 13:16:25 to the end every busy core is at 2.0 GHz and 59 to 64 C (`clock_log.txt`). On the
+  fast clock: the SCF, the exchange terms, the first Coulomb terms, the XC second derivatives and the first 99 s
+  of the VV10 second derivatives, 1345 s of the Hessian; the other 14,760 s at 2.0 GHz. By the 1.4 to 1.5 of
+  this morning's paired runs the whole Hessian at 2.0 GHz would be about 16,600 to 16,800 s (an estimate). The
+  package power sensor read 42 W on the fast clock and 17 to 18 W at 2.0 GHz under the same 8 threads.
+- **Time by step** (`run.log`; seconds of wall time, inclusive of what a step calls):
+
+  | step | s | share | clock |
+  |---|---|---|---|
+  | `sgx_deriv`: exchange terms (second derivatives and Fock derivatives, one pass) | 648.7 | 4.0% | fast |
+  | `sgx_deriv`: RI-J Coulomb terms (75.7 for the second derivatives, 133.4 with the Fock derivatives) | 209.0 | 1.3% | fast, 2.0 GHz |
+  | one-electron second derivatives | 14.2 | 0.1% | fast |
+  | XC second derivatives, one pass with the grid response | 505.8 | 3.1% | fast |
+  | VV10 second derivatives (the pair kernel of 171 densities 431, the grid response terms 425) | 912.3 | 5.7% | 99 s fast, then 2.0 GHz |
+  | XC Fock derivatives | 2431.3 | 15.1% | 2.0 GHz |
+  | VV10 Fock derivatives | 327.5 | 2.0% | 2.0 GHz |
+  | the solvent's Fock derivatives | 158.3 | 1.0% | 2.0 GHz |
+  | **CPHF** (`solve_mo1`) | **10,673.5** | **66.3%** | 2.0 GHz |
+  | - seminumerical K of the trial vectors (16 calls for many densities 4428.4, 4 for one or two 143.0) | 4571.4 | 28.4% | |
+  | - XC kernel (18 calls, single precision) | 3268.5 | 20.3% | |
+  | - VV10 (trial vectors on level 0; 618.3 of it the solution on its own grids) | 1149.5 | 7.1% | |
+  | - the solvent's response (51 calls) | 852.1 | 5.3% | |
+  | - RI-J (36 calls) | 644.4 | 4.0% | |
+  | - the solver's own algebra, transformations, the rest | 187.6 | 1.2% | |
+  | the solvent's second derivatives (`hess_qv` 126.5, `hess_solver` 85.9) | 214.1 | 1.3% | 2.0 GHz |
+  | **Hessian** | **16,105.2** | | |
+
+  By stage: second derivatives at fixed orbitals 2158 s (13.4%, with the exchange part of the Fock derivatives,
+  which the same pass makes), the other Fock derivatives 3054 s (19.0%), the CPHF 66.3%, the solvent's terms 1.3%.
+- **The CPHF.** Two blocks of perturbations, 132 (44 atoms; 7686.0 s) and 39 (13 atoms; 2906.1 s):
+  - Block 1: the cheap model's equations in 7 responses (132, 132, 132, 132, 131, 72 and 30 vectors; residuals
+    0.64, 0.105, 0.035, 0.0095, 0.0020, 3.0e-4, 6.0e-5; 6995.3 s), the VV10 response of the solution on its own
+    grids 469.4 s, then one cycle with the model's own response for 10 vectors (219.4 s, 9.4e-5). Block 2: 9
+    responses (39 five times, then 37, 11, 4 and 2 vectors; 2623.1 s), 148.9 s, one cycle for 3 vectors (133.5 s).
+    The two-level scheme holds at this size: one cycle is left for the model's own response, for 13 of the 171
+    perturbations.
+  - 1023 vector responses in all (761 + 10 + 249 + 3; the solver's lines count 852 "trial vectors", without each
+    block's first response), 6.0 per perturbation, at 9.75 s each on average (10,592 s less the 618 s of the
+    solution's VV10) and 8.7 to 9.4 s in a full cycle of block 1.
+  - Per kind, from the calls of different sizes: **K** 68 s a call whatever the number of vectors (the
+    integrals of the 74,952 points, evaluated once per call) plus 3.33 s a vector (132 vectors 491 to 547 s, 72
+    vectors 308 s, 30 vectors 168 s, 10 vectors 108 s): 16 calls are 1090 s of fixed cost, a quarter of its
+    time; **XC** 3.15 s a vector and no fixed part (132: 417 s, 72: 230 s, 30: 97 s, 10: 41 s); VV10 0.44 s a
+    vector on level 0 and 3.6 to 3.8 s a vector on its own grids; RI-J 0.64 s; the solvent 0.66 s.
+  - The last cycles are expensive per vector: block 2's cycles of 11, 4 and 2 vectors took 166, 102 and 85 s.
+  - **The block size does not come from `max_memory`.** `Hessian.kernel` calls `hess_elec` without it, so
+    `solve_mo1` gets the default of 4000 MB and its rule `max(2000, .9 max_memory - resident)` is at the floor of
+    2000 MB whenever more than 1.6 GB is resident: 44 atoms a block at this size (45.0 MB an atom by the rule's
+    count), whatever `mf.max_memory` is. Upstream code (the same in `pyscf-pr`'s `hessian/rhf.py`). One block of
+    171 would save about nine calls' fixed cost and, if it converged like block 1, some 20 vector responses:
+    about 800 s (5% of the Hessian) by estimate, for 30% more stored vectors (below).
+- **Memory** (`memory_by_part.txt`, `over_limit.txt`; MB of 1e6 bytes, the unit of `max_memory`):
+  - Peak 15,594 MB, 1594 above `max_memory`, set 10,370 s into the run in the K response of block 1's fourth
+    cycle. Above 14,000 MB for 3795 s: 2816 s in `sgx_jk._get_k_only_many` (highest 15,594), 813 s in the XC
+    response (`fused uks_fxc_mo`, 14,703), 150 s at the end of the XC Fock derivative (`dot_terms_owner_mo`,
+    14,473), 17 s in the VV10 response (14,500). Second derivatives at fixed orbitals stay at or below 13,685 MB
+    (VV10), the solvent's Fock derivative at 12,364, the solvent's second derivatives at 9912.
+  - **The K response** peaks at 14.5 to 15.6 GB in every one of its 16 calls, whatever is resident when it
+    starts (8.3 to 12.1 GB) and for 132 vectors as for 4: `get_loop_data` sizes the blocks of points from
+    `max_memory` less the resident memory before the kernel allocates its own arrays, so the F and G of a block
+    fill what is left, and the factors and the two MO blocks of K come on top (`_Group`: four arrays [nao, nocc,
+    nset] per spin, 1.36 GB for 132 perturbations padded to 136, 1198 AOs and 131 + 130 occupied orbitals), with
+    the products [points, nocc, nset] that `data_dim = 2 + 2 nset` leaves out (2.7% of a block each). By their
+    sizes these are about 1.5 of the 1.6 GB at the peak (read from the code, not traced array by array); the
+    0.13 and 0.36 GB of the radical and caffeine ("Memory by Hessian step") are the same rule. Not changed here:
+    the user has not been asked about that step's block size since.
+  - **The XC response** adds 2.9 to 3.1 GB over its entry in every call for 132 vectors (7.8 -> 10.9 GB in the
+    first cycle, 11.6 -> 14.7 GB in the fifth): it does not take less when less is left.
+  - **What the solver keeps** grows from 7.8 to about 12 GB at the entry of block 1's responses, 6 to 7 MB per
+    vector response against 2.2 MB for a vector of both spins: about three arrays of a vector's size for each
+    (the vectors and their responses are two; not traced further). Block 2 starts again at 8.2 GB. With one
+    block of 171 this part would be 30% larger.
+  - November's estimate was 15 to 20 GB at the XC Fock derivative; the 22 GB guard was 6.4 GB away.
+- **Against November's sum of parts** (10 threads at 2.0 GHz then, 8 threads here; an estimate against a
+  measurement, so only by part): the J/K terms at fixed orbitals with their Fock derivatives about 3370 s (943 +
+  506 + about 1920) -> 858 s (fast clock; 1111 s alone at 2.0 GHz on 2026-12-22); the XC second derivatives 2155
+  s (235 + 755 + 1165) -> 506 s (fast clock); the VV10 second derivatives 1491 -> 912 s; the XC Fock derivative
+  2119 -> 2431 s, VV10's 238 -> 328 s, the solvent's 125 -> 158 s and the solvent's second derivatives 173 ->
+  214 s (the same work on 8 instead of 10 threads); the CPHF 8800 s (801 vector responses at 11.0 s) -> 10,674 s
+  (1023 at 9.75 s and the 618 s). In all 18,520 s estimated then, 16,105 s measured now on a fifth fewer
+  threads. The parts that this month's work made several times faster (the J/K terms at fixed orbitals and the
+  XC second derivatives) were 30% of that estimate and are 8.5% here; the CPHF costs less per vector response
+  and takes more of them (two blocks, and a block of 39 takes nine responses where the block of 132 takes
+  seven).
+- **Checks** (no reference Hessian of this molecule exists):
+  - The translational sum rule (`sum_rule.txt`, `hess_sum_rule.py`): max |sum_B H[A,B]| = 1.36e-5 Eh/Bohr^2,
+    against 3.6e-6 (radical) and 7.4e-6 (caffeine) with `sgx_deriv` and 1.7e-10 for the radical with the exact
+    terms: what the seminumerical grid leaves grows mildly with the size. An indication that nothing is off, not
+    a measurement of the frequency error.
+  - max |H - H^T| 2.1e-8. Lowest frequencies -208.5, -205.0, -68.1, -41.4, 21.7, 27.5, 32.5, 52.4 cm^-1: a
+    force-field geometry, not a stationary point, so they are a fingerprint for later runs and no more.
+- **What it says about the next gains at this size** (estimates from the table, none started):
+  - The CPHF is two thirds, and K and XC of the trial vectors are 73% of it. A cheap model with coarser grids
+    for those two as well (the two-level solver exists; the model's own residual at the cheap solution then
+    costs one full response of 171 vectors, about 1500 s here, and each cycle left for the model 8.9 s a vector)
+    pays only if the cheap solution leaves next to no cycle. Screened the same evening on the two test molecules
+    (next item): it does not, but for the XC response on level 1, worth about 2 to 3% here as the solver stands.
+  - K in single precision (assessed above at 4 to 6% of a test Hessian) would act on the 3.33 s a vector, 3400
+    of the 4571 s: perhaps 7 to 8% of this Hessian.
+  - The XC Fock derivative, 15%, is at November's rate. Its matrix products in single precision as for the
+    response: on caffeine 55% of the step is `dot_ao_mo`, 20% the products of the `vxc` part and 13%
+    `dot_terms_owner_mo` (the section before the last), and `dot_ao_mo` grows fastest with the size; at the
+    response's 1.9 times, perhaps 6% of this Hessian. A threshold on its potentials would leave out 25% of its
+    (perturbation, group) pairs at 1e-10 and 37% at 1e-9 at this size ("The cutoffs" of the `sgx_deriv` section, the
+    locality count of 2026-12-22): 3 to 5%, one of the cutoffs that are not approved.
+  - The solvent's response through the RI-J fit of the trial densities (their potential at the 12,812 points
+    from the 10,991 fit coefficients): most of 852 s, 5%.
+  - One CPHF block: about 5%, against memory (above). Translational invariance: 3 of 171 perturbations, 1.8%.
+- **A cheaper model for the XC and K responses of the trial vectors, screened** (`response_grids.txt`;
+  `response_parts.py --xc-level L`, `--k-level L`, new: the response of the stored CPHF solution on other grids
+  against the model's, in the solver's measure, where the solver stops at 1e-4 and the VV10 response on level 0
+  leaves up to 9e-5; 8 threads at 2.0 GHz, radical / caffeine, largest and median over the perturbations):
+
+  | response | time against the model's | difference from the model's |
+  |---|---|---|
+  | XC on level 1 (model: level 2) | 0.48 / 0.48 | 1.5e-4, 4.3e-5 / 1.5e-4, 3.8e-5 |
+  | XC on level 0 | 0.12 / 0.12 | 2.6e-3, 1.0e-3 / 1.4e-3, 6.0e-4 |
+  | XC on level 3 | 1.39 / 1.38 | 4.0e-5, 5.7e-6 / 4.4e-5, 7.5e-6 |
+  | K on SGX level 0 (model: level 1) | 0.52 / 0.58 | 1.0e-3, 3.3e-4 / 7.3e-4, 2.8e-4 |
+  | K on SGX level 2 | 2.15 / 2.19 | 8.1e-5, 4.1e-5 / 7.0e-5, 3.4e-5 |
+
+  - K on level 0 and XC on level 0 leave 3 to 26 times the tolerance for every perturbation: one to two cycles
+    with the model's own response for all of them, 1500 to 3000 s at 57 atoms against the 1600 to 2800 s they
+    would save. Not worth building.
+  - XC on level 1 leaves about what the VV10 response on level 0 does, above the tolerance for a part of the
+    perturbations. At 57 atoms it would save about 1680 s of the trial vectors' XC and cost the XC of the
+    solution on both grids (about 800 s) and a cycle for perhaps half of the perturbations (about 830 s, where
+    the 13 of now cost 353 s): some 400 s, 2 to 3% (an estimate; no solver was run with it). It would be about
+    1230 s (7 to 8%) if residuals of 2e-4 to 3e-4 were accepted for the model with the second-order term in
+    place of that cycle, which is a change of the tolerance and would need its own measurement of the Hessians.
+  - The model's own grids are no better than the tolerance: its K on level 1 is 7e-5 to 8e-5 from level 2 and
+    its XC response on level 2 is 4e-5 from level 3, in the measure in which the solver stops at 1e-4.
+- **Not run:** the exact J/K terms at this size, so the error of `sgx_deriv` at 57 atoms is still not measured
+  (their parts took about 3370 s on 10 threads in November, and the right-hand sides of the CPHF change with
+  them); a whole Hessian on one clock; 10 threads; def2-TZVPD at this size; the GPU tree.
+- **Files:** `bench/results/big57-hessian/` (`run.log`, `memory_by_part.txt`, `over_limit.txt`, `clock_log.txt`,
+  `pyscf_out_lines.txt`, `sum_rule.txt`, `response_grids.txt`; its README); `--xc-level` and `--k-level` of
+  `bench/diag/hess_cphf/response_parts.py`; new in `bench/diag/cpu_audit/`: `mem_over_limit.py` (the
+  time above a limit by part of a traced run), `hess_sum_rule.py`, `clock_log.sh` (the clock beside a long run).
+  Kept outside git: the run's directory `scratch/big57/e2e/` with the CPHF equations and their solution
+  (`cphf_*.npy`, 4.8 GB, for `audit_profile.py --steps cphf --load-cphf`), and in `scratch/audit-keep/` the
+  Hessian (`big57_hessian_perf-2026-12-23b.npy`) and the orbitals with the density cutoff
+  (`big57_scf_rho1e-7.npz`).
+- **Commits:** none in PySCF (the run is of `perf-2026-12-23b` as tagged). In the workspace since 2026-12-24, in a
+  commit of its own, with the user's "Yes" to committing this record and the next section's with the work of the
+  section after it: this section, `bench/results/big57-hessian/`, the three tools of `bench/diag/cpu_audit/` and
+  the two options of `response_parts.py`.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

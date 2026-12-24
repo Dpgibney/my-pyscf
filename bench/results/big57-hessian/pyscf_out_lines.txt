@@ -1,0 +1,197 @@
+# the solver, block and timer lines of scratch/big57/e2e/pyscf.out (PySCF's own output of the run)
+    CPU time for two-level SCF: the cheap model, 7 cycles   1932.01 sec, wall time    256.10 sec
+tot grids = 1822368
+    CPU time for setting up grids     42.94 sec, wall time      5.55 sec
+tot grids = 373288
+    CPU time for setting up nlc grids     10.11 sec, wall time      1.30 sec
+    CPU time for vxc    280.01 sec, wall time     35.62 sec
+    CPU time for init_direct_scf      0.14 sec, wall time      0.02 sec
+semi-direct: no ERIs stored (6093 MB available)
+    CPU time for vj and vk    895.65 sec, wall time    112.03 sec
+    CPU time for init_direct_scf      0.14 sec, wall time      0.02 sec
+semi-direct: no ERIs stored (6091 MB available)
+    CPU time for vj and vk    612.07 sec, wall time     76.55 sec
+    CPU time for reference 1   1877.10 sec, wall time    235.83 sec
+    CPU time for vxc     33.12 sec, wall time      4.26 sec
+    CPU time for df-vj (J-engine)     23.61 sec, wall time      3.03 sec
+    CPU time for vk    148.32 sec, wall time     18.69 sec
+    CPU time for vxc     33.29 sec, wall time      4.28 sec
+    CPU time for df-vj (J-engine)     23.60 sec, wall time      3.03 sec
+    CPU time for vk    149.45 sec, wall time     18.79 sec
+    CPU time for vxc     33.64 sec, wall time      4.33 sec
+    CPU time for df-vj (J-engine)     23.42 sec, wall time      3.01 sec
+    CPU time for vk    137.38 sec, wall time     17.29 sec
+    CPU time for vxc     33.13 sec, wall time      4.25 sec
+    CPU time for df-vj (J-engine)     20.89 sec, wall time      2.70 sec
+    CPU time for vk    133.60 sec, wall time     16.87 sec
+    CPU time for vxc     33.41 sec, wall time      4.30 sec
+    CPU time for df-vj (J-engine)     20.98 sec, wall time      2.70 sec
+    CPU time for vk    133.79 sec, wall time     16.85 sec
+    CPU time for vxc     33.19 sec, wall time      4.27 sec
+    CPU time for df-vj (J-engine)     20.86 sec, wall time      2.69 sec
+    CPU time for vk    133.23 sec, wall time     16.81 sec
+    CPU time for micro cycles of reference 1   1389.90 sec, wall time    178.36 sec
+    CPU time for vxc    282.60 sec, wall time     36.16 sec
+    CPU time for vj and vk    813.38 sec, wall time    101.73 sec
+    CPU time for vj and vk    519.16 sec, wall time     64.93 sec
+    CPU time for reference 2   1646.35 sec, wall time    206.91 sec
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+    CPU time for two-level scf_cycle   6847.09 sec, wall time    877.65 sec
+    CPU time for SCF   6847.11 sec, wall time    877.67 sec
+    CPU time for RI-J derivative terms    592.90 sec, wall time     75.69 sec
+Coulomb derivative terms at fixed orbitals by RI-J, 10991 auxiliary functions
+    CPU time for UHF partial hessian     91.62 sec, wall time     14.59 sec
+tot grids = 191816
+    seminumerical exchange derivatives: done in 646 s
+    CPU time for seminumerical exchange derivatives   5143.89 sec, wall time    648.67 sec
+    XC second derivatives at fixed orbitals: done in 505 s
+    VV10 pair kernel, 171 densities: done in 403 s
+    VV10 pair kernel, 171 weight derivatives: done in 303 s
+    VV10 pair kernel, motion of the grid points: done in 72 s
+    CPU time for UKS partial hessian  16994.00 sec, wall time   2157.98 sec
+    XC Fock matrix derivatives: done in 2279 s
+    VV10 Fock matrix derivatives, potentials: done in 298 s
+    CPU time for RI-J derivative terms   1052.43 sec, wall time    133.35 sec
+Coulomb derivative terms at fixed orbitals by RI-J, 10991 auxiliary functions
+    the solvent's Fock matrix derivatives: done in 151 s
+tot grids = 84720
+CPHF response with RI-J and SGX K on grid level 1, 74952 points
+tot grids = 233912
+tot grids = 51608
+Two-level CPHF: the VV10 response of the trial vectors on grids of level 0, 51608 points; on its own, 233912 points, for the solution
+tot grids = 504272
+    response of 132 densities, XC: done in 416 s
+    XC response from the factors with matrix products in single precision (13 of 1198 AO rows of the last one in double precision), here for 132 of 132 densities
+    seminumerical K of many densities: done in 489 s
+    response of 132 densities, exchange: done in 493 s
+    response of 132 densities, VV10: done in 60 s
+    CPU time for df-vj (J-engine)    277.76 sec, wall time     36.31 sec
+    CPU time for df-vj (J-engine)    272.39 sec, wall time     35.52 sec
+    CPU time for df-vj (J-engine)     39.87 sec, wall time      5.20 sec
+    response of 132 densities, Coulomb: done in 79 s
+    response of 132 densities, solvent: done in 99 s
+    CPHF cycle 0 after 1151 s: max residual 0.636126, 132 of 132 perturbations left
+    response of 132 densities, XC: done in 417 s
+    seminumerical K of many densities: done in 504 s
+    response of 132 densities, exchange: done in 506 s
+    response of 132 densities, VV10: done in 58 s
+    CPU time for df-vj (J-engine)    215.33 sec, wall time     28.01 sec
+    CPU time for df-vj (J-engine)    215.51 sec, wall time     28.01 sec
+    CPU time for df-vj (J-engine)    210.12 sec, wall time     27.29 sec
+    response of 132 densities, Coulomb: done in 85 s
+    response of 132 densities, solvent: done in 98 s
+    CPHF cycle 1 after 2321 s: max residual 0.105207, 132 of 132 perturbations left
+    response of 132 densities, XC: done in 417 s
+    seminumerical K of many densities: done in 520 s
+    response of 132 densities, exchange: done in 522 s
+    response of 132 densities, VV10: done in 58 s
+    CPU time for df-vj (J-engine)    165.95 sec, wall time     21.62 sec
+    CPU time for df-vj (J-engine)    167.25 sec, wall time     21.79 sec
+    CPU time for df-vj (J-engine)    167.13 sec, wall time     21.77 sec
+    CPU time for df-vj (J-engine)    149.38 sec, wall time     19.38 sec
+    response of 132 densities, Coulomb: done in 87 s
+    response of 132 densities, solvent: done in 110 s
+    CPHF cycle 2 after 3521 s: max residual 0.0350666, 132 of 132 perturbations left
+    response of 132 densities, XC: done in 417 s
+    seminumerical K of many densities: done in 522 s
+    response of 132 densities, exchange: done in 524 s
+    response of 132 densities, VV10: done in 58 s
+    CPU time for df-vj (J-engine)    155.39 sec, wall time     20.13 sec
+    CPU time for df-vj (J-engine)    156.97 sec, wall time     20.32 sec
+    CPU time for df-vj (J-engine)    155.86 sec, wall time     20.19 sec
+    CPU time for df-vj (J-engine)    155.53 sec, wall time     20.15 sec
+    CPU time for df-vj (J-engine)     96.04 sec, wall time     12.43 sec
+    response of 132 densities, Coulomb: done in 95 s
+    response of 132 densities, solvent: done in 114 s
+    CPHF cycle 3 after 4737 s: max residual 0.00953239, 131 of 132 perturbations left
+    response of 131 densities, XC: done in 414 s
+    seminumerical K of many densities: done in 544 s
+    response of 131 densities, exchange: done in 547 s
+    response of 131 densities, VV10: done in 58 s
+    CPU time for df-vj (J-engine)    110.27 sec, wall time     14.31 sec
+    CPU time for df-vj (J-engine)    110.50 sec, wall time     14.34 sec
+    CPU time for df-vj (J-engine)    110.67 sec, wall time     14.36 sec
+    CPU time for df-vj (J-engine)    110.91 sec, wall time     14.40 sec
+    CPU time for df-vj (J-engine)    110.40 sec, wall time     14.32 sec
+    CPU time for df-vj (J-engine)     96.71 sec, wall time     12.51 sec
+    response of 131 densities, Coulomb: done in 86 s
+    response of 131 densities, solvent: done in 119 s
+    CPHF cycle 4 after 5969 s: max residual 0.00196233, 72 of 132 perturbations left
+    response of 72 densities, XC: done in 230 s
+    seminumerical K of many densities: done in 306 s
+    response of 72 densities, exchange: done in 307 s
+    response of 72 densities, VV10: done in 32 s
+    CPU time for df-vj (J-engine)    110.88 sec, wall time     14.40 sec
+    CPU time for df-vj (J-engine)    111.12 sec, wall time     14.44 sec
+    CPU time for df-vj (J-engine)    114.96 sec, wall time     14.91 sec
+    CPU time for df-vj (J-engine)     38.83 sec, wall time      4.99 sec
+    response of 72 densities, Coulomb: done in 50 s
+    response of 72 densities, solvent: done in 69 s
+    CPHF cycle 5 after 6663 s: max residual 0.0002963, 30 of 132 perturbations left
+    seminumerical K of many densities: done in 167 s
+    response of 30 densities, exchange: done in 167 s
+    CPU time for df-vj (J-engine)    114.93 sec, wall time     15.00 sec
+    CPU time for df-vj (J-engine)     42.88 sec, wall time      5.53 sec
+    CPHF cycle 6 after 6993 s: max residual 5.99637e-05, 0 of 132 perturbations left
+CPHF: 6 cycles, 629 trial vectors, max residual 6e-05
+    CPU time for CPHF solver  53795.85 sec, wall time   6995.25 sec
+    VV10 pair kernel, 132 densities: done in 161 s
+    CPU time for the VV10 response of the solution on its own grids   3616.43 sec, wall time    469.42 sec
+Two-level CPHF: the residuals of the model itself at this solution, and the cycles that they leave for its own response
+    XC response from the factors with matrix products in single precision (13 of 1198 AO rows of the last one in double precision), here for 9 of 10 densities
+    seminumerical K of many densities: done in 107 s
+    response of 10 densities, exchange: done in 107 s
+    response of 10 densities, VV10: done in 47 s
+    CPU time for df-vj (J-engine)     52.19 sec, wall time      6.77 sec
+    CPHF cycle 1 after 218 s: max residual 9.37568e-05, 0 of 132 perturbations left
+CPHF: 1 cycles, 10 trial vectors, max residual 9.38e-05
+    CPU time for CPHF solver   1689.05 sec, wall time    219.40 sec
+    seminumerical K of many densities: done in 166 s
+    response of 39 densities, exchange: done in 167 s
+    CPU time for df-vj (J-engine)    162.93 sec, wall time     21.26 sec
+    CPHF cycle 0 after 362 s: max residual 0.790812, 39 of 39 perturbations left
+    seminumerical K of many densities: done in 180 s
+    response of 39 densities, exchange: done in 180 s
+    CPU time for df-vj (J-engine)    172.09 sec, wall time     22.40 sec
+    CPHF cycle 1 after 738 s: max residual 0.129689, 39 of 39 perturbations left
+    seminumerical K of many densities: done in 180 s
+    response of 39 densities, exchange: done in 181 s
+    CPU time for df-vj (J-engine)    172.75 sec, wall time     22.48 sec
+    CPHF cycle 2 after 1121 s: max residual 0.0267067, 39 of 39 perturbations left
+    seminumerical K of many densities: done in 182 s
+    response of 39 densities, exchange: done in 183 s
+    CPU time for df-vj (J-engine)    174.66 sec, wall time     22.73 sec
+    CPHF cycle 3 after 1506 s: max residual 0.00435983, 39 of 39 perturbations left
+    seminumerical K of many densities: done in 183 s
+    response of 39 densities, exchange: done in 183 s
+    CPU time for df-vj (J-engine)    174.36 sec, wall time     22.67 sec
+    CPHF cycle 4 after 1892 s: max residual 0.00220872, 37 of 39 perturbations left
+    seminumerical K of many densities: done in 183 s
+    response of 37 densities, exchange: done in 184 s
+    CPU time for df-vj (J-engine)    171.36 sec, wall time     22.30 sec
+    CPHF cycle 5 after 2269 s: max residual 0.000730316, 11 of 39 perturbations left
+    seminumerical K of many densities: done in 101 s
+    response of 11 densities, exchange: done in 102 s
+    CPU time for df-vj (J-engine)     54.59 sec, wall time      7.12 sec
+    CPHF cycle 6 after 2435 s: max residual 0.000270946, 4 of 39 perturbations left
+    seminumerical K of many densities: done in 69 s
+    response of 4 densities, exchange: done in 69 s
+    CPU time for df-vj (J-engine)     39.11 sec, wall time      5.04 sec
+    CPHF cycle 7 after 2537 s: max residual 0.000117308, 2 of 39 perturbations left
+    CPU time for df-vj (J-engine)     38.46 sec, wall time      4.96 sec
+    CPU time for vk    232.83 sec, wall time     29.65 sec
+    CPU time for vk    242.50 sec, wall time     30.98 sec
+    CPHF cycle 8 after 2622 s: max residual 6.67338e-05, 0 of 39 perturbations left
+CPHF: 8 cycles, 210 trial vectors, max residual 6.67e-05
+    CPU time for CPHF solver  20200.78 sec, wall time   2623.13 sec
+    VV10 pair kernel, 39 densities: done in 66 s
+    CPU time for the VV10 response of the solution on its own grids   1151.74 sec, wall time    148.89 sec
+Two-level CPHF: the residuals of the model itself at this solution, and the cycles that they leave for its own response
+    CPU time for df-vj (J-engine)     42.12 sec, wall time      5.48 sec
+    CPU time for vk    320.11 sec, wall time     40.73 sec
+    CPU time for vk    326.77 sec, wall time     41.59 sec
+    CPHF cycle 1 after 133 s: max residual 9.86987e-05, 0 of 39 perturbations left
+CPHF: 1 cycles, 3 trial vectors, max residual 9.87e-05
+    CPU time for CPHF solver   1046.52 sec, wall time    133.54 sec
+    CPU time for UHF hessian 120828.59 sec, wall time  15891.07 sec
+    the solvent's second derivatives: done in 212 s
