@@ -1,0 +1,15 @@
+The 57-atom doublet (fmnh_hnco, UKS, def2-TZVP, 1198 AOs), aug_etb: the fitted J of the two spin densities (as
+uks.get_veff and the UKS gradient ask for it) against that of their sum, in the Fock build and in the gradient
+(the times are the faster of two repeats).
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 20 bench/diag/scf_step/rij_uks_total.py bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz --spin 1 --basis def2-tzvp
+         --load <orbitals> --repeat 2
+Clock (20:33:09 to 20:35:09, every 30 s): the fastest core at 1996 to 2000 MHz.
+
+== run.log
+>>> [    0.2 s,   0.2 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 57 atoms, 1198 AOs, UKS
+>>> [   21.8 s,   0.7 GB] J of the Fock build: two densities 4.54 s, their sum 3.79 s (0.83); largest difference of the J matrix 1.8e-11
+>>> [  123.9 s,   0.8 GB] J of the gradient: two densities 33.51 s, their sum 17.54 s (0.52); largest difference of the derivative matrices 2.1e-11, of the auxiliary-basis term 6.1e-12 (shapes (2, 2, 57, 3), (1, 1, 57, 3))
+>>> [  123.9 s,   0.8 GB] total 124 s
+guard: peak RSS about 1285 MB of 1e6 bytes, exit status 0

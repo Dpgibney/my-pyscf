@@ -1,0 +1,160 @@
+Caffeine (RKS, 24 atoms, 614 AOs) with the RIJCOSX model: one step of a geometry search, as the SCF of the geometry displaced by normal(0.02 Bohr) on every coordinate (seed 0)
+from the converged orbitals of the undisplaced geometry, under variants of the two-level SCF, each from the same start.
+Second round (the base of this start is in caffeine_d02_variants_a.txt: 157.8 s).
+PySCF perf-2026-12-23b (3acb2a14b), wB97M-V/def2-TZVPD, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water,
+conv_tol 1e-9; 8 threads, max_memory 12000, laptop in the balanced profile (2.0 GHz), 2026-12-23. The script runs a copy of
+scf.two_level.kernel with switches (bench/diag/scf_step/README.md names them); the tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 12000 16 bench/diag/scf_step/step_variants.py CAFFEINE --load <orbitals> --displace 0.02 --seed 0 --model rijcosx
+         --variants reuse,reuse+lowdin+d0,k0,nol0,rst
+Clock (19:59:32 to 20:12:33, every 30 s): the fastest core at 1994 to 2000 MHz.
+
+== run.log
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx; the orbitals of scratch/audit/caf_rij_after/orb.npz, displaced by 0.02 Bohr (seed 0)
+>>> [  144.1 s,   2.9 GB] [reuse] SCF 144.1 s, E = -680.3673781651, converged True; builds: model 2, cheap 5 after a cheap SCF of 8 cycles, 2 references with J/K reused
+>>> [  144.1 s,   2.9 GB]     reference 1: E = -680.367390932988, |g| = 0.00178, E - predicted = None, cheap builds so far 0
+>>> [  144.1 s,   2.9 GB]     reference 2: E = -680.367391231278, |g| = 7.07e-06, E - predicted = 1.93e-12, cheap builds so far 5
+>>> [  144.1 s,   2.9 GB]     parts: K 17 calls 78.8 s; XC 16 calls 20.3 s; solvent passes 28 calls 16.4 s; E on the larger SGX grid 1 calls 12.8 s; RI-J 16 calls 10.5 s; VV10 16 calls 8.4 s; SGX build 4 calls 0.4 s
+>>> [  291.8 s,   2.9 GB] [reuse+lowdin+d0] SCF 147.7 s, E = -680.3673781650, converged True; builds: model 2, cheap 6 after a cheap SCF of 7 cycles, 2 references with J/K reused
+>>> [  291.8 s,   2.9 GB]     reference 1: E = -680.367390918762, |g| = 0.00178, E - predicted = None, cheap builds so far 0
+>>> [  291.8 s,   2.9 GB]     reference 2: E = -680.367391231291, |g| = 2.45e-06, E - predicted = -5.68e-13, cheap builds so far 6
+>>> [  291.8 s,   2.9 GB]     parts: K 17 calls 81.8 s; XC 16 calls 20.7 s; solvent passes 28 calls 16.4 s; E on the larger SGX grid 1 calls 12.9 s; RI-J 16 calls 10.5 s; VV10 16 calls 8.4 s; SGX build 4 calls 0.4 s
+    CPU time for df-vj (J-engine)      6.79 sec, wall time      0.89 sec
+Create RSH-SGX object <pyscf.sgx.sgx.SGX object at 0x732bb209f200> for omega=0.3
+    CPU time for df-vj (J-engine)      5.57 sec, wall time      0.72 sec
+    CPU time for df-vj (J-engine)      5.52 sec, wall time      0.71 sec
+    CPU time for df-vj (J-engine)      5.46 sec, wall time      0.70 sec
+    CPU time for df-vj (J-engine)      5.37 sec, wall time      0.69 sec
+    CPU time for df-vj (J-engine)      5.74 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.72 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.78 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.73 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.75 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.78 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.75 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.73 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.77 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.76 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.78 sec, wall time      0.74 sec
+    CPU time for df-vj (J-engine)      5.76 sec, wall time      0.74 sec
+>>> [  459.7 s,   3.2 GB] [k0] SCF 167.8 s, E = -680.3673781652, converged True; builds: model 3, cheap 9 after a cheap SCF of 7 cycles
+>>> [  459.7 s,   3.2 GB]     reference 1: E = -680.367385124973, |g| = 0.00463, E - predicted = None, cheap builds so far 0
+>>> [  459.7 s,   3.2 GB]     reference 2: E = -680.367391230069, |g| = 4.44e-05, E - predicted = 5.41e-08, cheap builds so far 7
+>>> [  459.7 s,   3.2 GB]     reference 3: E = -680.367391231294, |g| = 3.31e-06, E - predicted = 2.64e-11, cheap builds so far 9
+>>> [  459.7 s,   3.2 GB]     parts: K 21 calls 79.4 s; XC 20 calls 27.5 s; solvent passes 40 calls 23.4 s; RI-J 20 calls 15.0 s; E on the larger SGX grid 1 calls 12.8 s; VV10 20 calls 12.2 s; SGX build 4 calls 0.4 s
+>>> [  625.3 s,   3.1 GB] [nol0] SCF 165.6 s, E = -680.3673781650, converged True; builds: model 2, cheap 6 after a cheap SCF of 7 cycles
+>>> [  625.3 s,   3.1 GB]     reference 1: E = -680.367390915827, |g| = 0.00179, E - predicted = None, cheap builds so far 0
+>>> [  625.3 s,   3.1 GB]     reference 2: E = -680.367391231286, |g| = 3.62e-06, E - predicted = 2.39e-12, cheap builds so far 6
+>>> [  625.3 s,   3.1 GB]     parts: K 17 calls 96.7 s; XC 16 calls 20.2 s; solvent passes 32 calls 18.7 s; E on the larger SGX grid 1 calls 12.7 s; RI-J 16 calls 11.8 s; VV10 16 calls 8.4 s; SGX build 3 calls 0.4 s
+>>> [  782.6 s,   3.9 GB] [rst] SCF 157.3 s, E = -680.3673781650, converged True; builds: model 2, cheap 5 after a cheap SCF of 8 cycles
+>>> [  782.6 s,   3.9 GB]     reference 1: E = -680.367390928746, |g| = 0.00178, E - predicted = None, cheap builds so far 0
+>>> [  782.6 s,   3.9 GB]     reference 2: E = -680.367391231281, |g| = 4.48e-06, E - predicted = 1.14e-12, cheap builds so far 5
+>>> [  782.6 s,   3.9 GB]     parts: K 17 calls 88.8 s; XC 16 calls 20.0 s; solvent passes 32 calls 18.7 s; E on the larger SGX grid 1 calls 12.8 s; RI-J 16 calls 11.8 s; VV10 16 calls 8.3 s; SGX build 4 calls 0.4 s
+>>> [  782.6 s,   1.5 GB] summary (E against the first variant):
+    reuse                  SCF   144.1 s (1.00)  dE +0.00e+00  model 2, cheap 5 + 8 cycles  K 17 calls
+    reuse+lowdin+d0        SCF   147.7 s (1.03)  dE +1.18e-11  model 2, cheap 6 + 7 cycles  K 17 calls
+    k0                     SCF   167.8 s (1.16)  dE -1.51e-10  model 3, cheap 9 + 7 cycles  K 21 calls
+    nol0                   SCF   165.6 s (1.15)  dE +3.35e-11  model 2, cheap 6 + 7 cycles  K 17 calls
+    rst                    SCF   157.3 s (1.09)  dE +8.41e-12  model 2, cheap 5 + 8 cycles  K 17 calls
+>>> [  782.6 s,   1.5 GB] total 783 s
+guard: peak RSS about 4965 MB of 1e6 bytes, exit status 0
+
+== pyscf.out: the cheap SCF's cycles (cycle, E, delta_E, |g|), the references and the micro cycles, by variant in the order above
+init E= -680.398214315559
+cycle= 1 E= -680.367791864608  delta_E= 0.0304  |g|= 0.0494  |ddm|= 0.596
+cycle= 2 E= -680.367967882212  delta_E= -0.000176  |g|= 0.0491  |ddm|= 0.183
+cycle= 3 E= -680.368378684229  delta_E= -0.000411  |g|= 0.00761  |ddm|= 0.0508
+cycle= 4 E= -680.367474933263  delta_E= 0.000904  |g|= 0.00498  |ddm|= 0.0178
+cycle= 5 E= -680.367480751066  delta_E= -5.82e-06  |g|= 0.00241  |ddm|= 0.171
+cycle= 6 E= -680.367482791883  delta_E= -2.04e-06  |g|= 0.0013  |ddm|= 0.203
+cycle= 7 E= -680.367483121868  delta_E= -3.3e-07  |g|= 0.000327  |ddm|= 0.00878
+cycle= 8 E= -680.36748314488  delta_E= -2.3e-08  |g|= 0.000102  |ddm|= 0.011
+converged SCF energy = -680.36748314488
+reference 1  E= -680.367390932988  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+  micro 1  E(predicted)= -680.367391209039  delta_E= -2.76e-07  |g|= 0.000304
+  micro 2  E(predicted)= -680.367391225563  delta_E= -1.65e-08  |g|= 0.000161
+  micro 3  E(predicted)= -680.36739123079  delta_E= -5.23e-09  |g|= 4.78e-05
+  micro 4  E(predicted)= -680.367391231212  delta_E= -4.22e-10  |g|= 1.53e-05
+  micro 5  E(predicted)= -680.36739123128  delta_E= -6.81e-11  |g|= 6.98e-06
+reference 2  E= -680.367391231278  E - predicted= 1.93e-12  |g|= 7.07e-06  (2 |g|^2/gap= 2.82e-10, 5 cheap builds)
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+converged SCF energy = -680.367391231278
+init E= -680.365317037557
+cycle= 1 E= -680.368132080661  delta_E= -0.00282  |g|= 0.03  |ddm|= 0.558
+cycle= 2 E= -680.368246680984  delta_E= -0.000115  |g|= 0.028  |ddm|= 0.0912
+cycle= 3 E= -680.367469479001  delta_E= 0.000777  |g|= 0.00619  |ddm|= 0.0292
+cycle= 4 E= -680.367480792857  delta_E= -1.13e-05  |g|= 0.00224  |ddm|= 0.25
+cycle= 5 E= -680.367482672093  delta_E= -1.88e-06  |g|= 0.00133  |ddm|= 0.126
+cycle= 6 E= -680.367483091483  delta_E= -4.19e-07  |g|= 0.000398  |ddm|= 0.00718
+cycle= 7 E= -680.367483131465  delta_E= -4e-08  |g|= 0.000164  |ddm|= 0.00723
+converged SCF energy = -680.367483131465
+reference 1  E= -680.367390918762  |g|= 0.00178  (2 |g|^2/gap= 1.79e-05)
+  micro 1  E(predicted)= -680.367391199395  delta_E= -2.81e-07  |g|= 0.000348
+  micro 2  E(predicted)= -680.367391224562  delta_E= -2.52e-08  |g|= 0.000177
+  micro 3  E(predicted)= -680.367391230733  delta_E= -6.17e-09  |g|= 4.67e-05
+  micro 4  E(predicted)= -680.367391231161  delta_E= -4.28e-10  |g|= 1.7e-05
+  micro 5  E(predicted)= -680.367391231265  delta_E= -1.03e-10  |g|= 8.76e-06
+  micro 6  E(predicted)= -680.36739123129  delta_E= -2.55e-11  |g|= 2.25e-06
+reference 2  E= -680.367391231291  E - predicted= -5.68e-13  |g|= 2.45e-06  (2 |g|^2/gap= 3.38e-11, 6 cheap builds)
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -680.367391231291
+init E= -680.398214315558
+cycle= 1 E= -680.367791864607  delta_E= 0.0304  |g|= 0.0494  |ddm|= 0.596
+cycle= 2 E= -680.367967882207  delta_E= -0.000176  |g|= 0.0491  |ddm|= 0.183
+cycle= 3 E= -680.368378684229  delta_E= -0.000411  |g|= 0.00761  |ddm|= 0.0508
+cycle= 4 E= -680.36839091979  delta_E= -1.22e-05  |g|= 0.00259  |ddm|= 0.0178
+cycle= 5 E= -680.368393252139  delta_E= -2.33e-06  |g|= 0.00112  |ddm|= 0.00849
+cycle= 6 E= -680.368393688278  delta_E= -4.36e-07  |g|= 0.00044  |ddm|= 0.00385
+cycle= 7 E= -680.368393749627  delta_E= -6.13e-08  |g|= 0.000166  |ddm|= 0.001
+converged SCF energy = -680.368393749627
+reference 1  E= -680.367385124973  |g|= 0.00463  (2 |g|^2/gap= 0.000121)
+  micro 1  E(predicted)= -680.36739103467  delta_E= -5.91e-06  |g|= 0.000746
+  micro 2  E(predicted)= -680.367391252191  delta_E= -2.18e-07  |g|= 0.000333
+  micro 3  E(predicted)= -680.367391279999  delta_E= -2.78e-08  |g|= 0.000105
+  micro 4  E(predicted)= -680.367391283233  delta_E= -3.23e-09  |g|= 5.07e-05
+  micro 5  E(predicted)= -680.367391284038  delta_E= -8.05e-10  |g|= 1.46e-05
+  micro 6  E(predicted)= -680.367391284142  delta_E= -1.04e-10  |g|= 6.33e-06
+  micro 7  E(predicted)= -680.367391284172  delta_E= -3.01e-11  |g|= 2.2e-06
+reference 2  E= -680.367391230069  E - predicted= 5.41e-08  |g|= 4.44e-05  (2 |g|^2/gap= 1.11e-08, 7 cheap builds)
+  micro 1  E(predicted)= -680.36739123125  delta_E= -1.18e-09  |g|= 9.67e-06
+  micro 2  E(predicted)= -680.367391231321  delta_E= -7.08e-11  |g|= 3.71e-06
+reference 3  E= -680.367391231294  E - predicted= 2.64e-11  |g|= 3.31e-06  (2 |g|^2/gap= 6.19e-11, 9 cheap builds)
+two-level SCF: 3 Fock builds of the model, 9 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -680.367391231294
+init E= -680.397312725663
+cycle= 1 E= -680.366882425768  delta_E= 0.0304  |g|= 0.0494  |ddm|= 0.462
+cycle= 2 E= -680.367058063124  delta_E= -0.000176  |g|= 0.0491  |ddm|= 0.181
+cycle= 3 E= -680.36746809678  delta_E= -0.00041  |g|= 0.00762  |ddm|= 0.0497
+cycle= 4 E= -680.367480318528  delta_E= -1.22e-05  |g|= 0.00258  |ddm|= 0.0171
+cycle= 5 E= -680.367482638159  delta_E= -2.32e-06  |g|= 0.00112  |ddm|= 0.00789
+cycle= 6 E= -680.367483072242  delta_E= -4.34e-07  |g|= 0.00044  |ddm|= 0.00366
+cycle= 7 E= -680.367483133489  delta_E= -6.12e-08  |g|= 0.000165  |ddm|= 0.000991
+converged SCF energy = -680.367483133489
+reference 1  E= -680.367390915827  |g|= 0.00179  (2 |g|^2/gap= 1.81e-05)
+  micro 1  E(predicted)= -680.367391203621  delta_E= -2.88e-07  |g|= 0.000291
+  micro 2  E(predicted)= -680.367391225324  delta_E= -2.17e-08  |g|= 0.000149
+  micro 3  E(predicted)= -680.367391230088  delta_E= -4.76e-09  |g|= 5.85e-05
+  micro 4  E(predicted)= -680.367391230989  delta_E= -9.02e-10  |g|= 1.9e-05
+  micro 5  E(predicted)= -680.367391231247  delta_E= -2.58e-10  |g|= 7.47e-06
+  micro 6  E(predicted)= -680.367391231288  delta_E= -4.14e-11  |g|= 3.52e-06
+reference 2  E= -680.367391231286  E - predicted= 2.39e-12  |g|= 3.62e-06  (2 |g|^2/gap= 7.41e-11, 6 cheap builds)
+two-level SCF: 2 Fock builds of the model, 6 of the cheap one after its SCF of 7 cycles
+converged SCF energy = -680.367391231286
+init E= -680.398214315558
+cycle= 1 E= -680.367791864608  delta_E= 0.0304  |g|= 0.0494  |ddm|= 0.596
+cycle= 2 E= -680.367967882209  delta_E= -0.000176  |g|= 0.0491  |ddm|= 0.183
+cycle= 3 E= -680.368378684231  delta_E= -0.000411  |g|= 0.00761  |ddm|= 0.0508
+cycle= 4 E= -680.367474933264  delta_E= 0.000904  |g|= 0.00498  |ddm|= 0.0178
+cycle= 5 E= -680.367481406054  delta_E= -6.47e-06  |g|= 0.00275  |ddm|= 0.327
+cycle= 6 E= -680.367482541675  delta_E= -1.14e-06  |g|= 0.00164  |ddm|= 0.0264
+cycle= 7 E= -680.367483105722  delta_E= -5.64e-07  |g|= 0.000348  |ddm|= 0.0148
+cycle= 8 E= -680.367483141368  delta_E= -3.56e-08  |g|= 0.000104  |ddm|= 0.00225
+converged SCF energy = -680.367483141368
+reference 1  E= -680.367390928746  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+  micro 1  E(predicted)= -680.36739120914  delta_E= -2.8e-07  |g|= 0.000293
+  micro 2  E(predicted)= -680.367391226612  delta_E= -1.75e-08  |g|= 0.000142
+  micro 3  E(predicted)= -680.36739123069  delta_E= -4.08e-09  |g|= 5.09e-05
+  micro 4  E(predicted)= -680.367391231196  delta_E= -5.06e-10  |g|= 1.48e-05
+  micro 5  E(predicted)= -680.367391231282  delta_E= -8.63e-11  |g|= 4.36e-06
+reference 2  E= -680.367391231281  E - predicted= 1.14e-12  |g|= 4.48e-06  (2 |g|^2/gap= 1.13e-10, 5 cheap builds)
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+converged SCF energy = -680.367391231281

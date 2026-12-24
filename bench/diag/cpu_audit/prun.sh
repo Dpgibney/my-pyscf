@@ -7,7 +7,8 @@
 # by perf, not attached to: a library mapped between perf's reading of the maps and the enabling of its events
 # is left without a name in perf.data (the first run here lost the integral library that way; perf_symbols.py
 # resolves such samples given the load address). OUTDIR should be on a disk: /tmp is a tmpfs here.
-# Output: OUTDIR/run.log.
+# Output: OUTDIR/run.log. PYSCF_TREE: another PySCF tree than the workspace's (a checkout of another commit
+# with built libraries, for old-against-new runs).
 # The watchdog counts as PySCF does: MB of 1e6 bytes (max_memory, lib.current_memory) and a limit in GB of 1e9
 # bytes, and its last line gives the kernel's high-water mark (VmHWM) as it stood at the last look, 2 s or less
 # before the end. Until 2026-12-22 it divided the kernel's kB by 1024 and called that MB (it is MiB, 4.9% less
@@ -20,7 +21,7 @@ if [ "$1" = "--perf" ]; then hz=$2; shift 2; fi
 mkdir -p "$out"
 log="$out/run.log"
 run=(env -u LD_LIBRARY_PATH OMP_NUM_THREADS=$T PYSCF_MAX_MEMORY=$M OPENBLAS_THREAD_TIMEOUT=20
-  PYTHONPATH=$WS/pyscf:$WS/bench PYSCF_CONFIG_FILE=$WS/bench/pyscf_conf.py PYTHONNOUSERSITE=1
+  PYTHONPATH=${PYSCF_TREE:-$WS/pyscf}:$WS/bench PYSCF_CONFIG_FILE=$WS/bench/pyscf_conf.py PYTHONNOUSERSITE=1
   PYSCF_TMPDIR=${PYSCF_TMPDIR:-$out}
   $WS/.venv/bin/python -W ignore -u "$@")
 if [ "$hz" != 0 ]; then

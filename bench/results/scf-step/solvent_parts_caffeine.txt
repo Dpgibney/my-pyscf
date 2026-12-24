@@ -1,0 +1,19 @@
+Caffeine (RKS, 24 atoms, 614 AOs, def2-TZVPD, SMD water, 5525 surface points): the solvent's numpy parts as the tree has them against rearrangements with the same numbers: get_D_S
+(serial, by blocks of rows) over the threads; S q without the stored S; the gradient's solver term (four passes over the
+pairs of surface points) in one pass; and the Fock term that the gradient builds without using it.
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged: the rearrangements are in the script.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 12000 16 bench/diag/scf_step/solvent_serial_parts.py CAFFEINE --load <orbitals>
+Clock (20:57:09 to 20:57:09, every 30 s): the fastest core at 2000 to 2000 MHz.
+
+== run.log
+>>> [    2.7 s,   0.4 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 24 atoms, 614 AOs, 5525 surface points, method SMD; the surface and its matrix D 2.7 s
+>>> [    6.0 s,   0.9 GB] get_D_S, D (the setup of every geometry): the tree 2.7 s, over the threads 0.6 s; largest difference 0.0e+00
+>>> [    7.0 s,   0.9 GB] get_D_S, S (once in the setup for K, once in the gradient): the tree 0.8 s, over the threads 0.2 s; largest difference 0.0e+00
+>>> [   11.3 s,   0.9 GB] _get_vind of the density, with K and its factors: 4.3 s
+>>> [   12.5 s,   0.9 GB] _get_vind again (the two passes over the surface integrals, the solves): 1.2 s
+>>> [   12.9 s,   0.9 GB] S q: with the stored S 0.00 s (after the 0.24 GB matrix is made), by blocks of rows 0.41 s; largest difference 2.4e-16 of 1.1e-01
+>>> [   17.6 s,   0.9 GB] grad_solver: the tree 3.4 s, one pass 1.3 s (K^-T v 0.0, dF, dA 0.0, v D and S q 0.4, the pass over the pairs 0.9, the diagonal terms 0.0); largest difference 5.5e-18 of 1.2e-03 Eh/Bohr
+>>> [   18.2 s,   0.9 GB] _get_vmat (the Fock term, which grad_qv does not use when it calls _get_vind for the density): 0.6 s
+>>> [   18.2 s,   0.9 GB] total 18 s
+guard: peak RSS about 3327 MB of 1e6 bytes, exit status 0

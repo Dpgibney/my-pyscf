@@ -34,12 +34,14 @@ atoms it was compared on, and 27 to 45% off the Hessian of a molecule of 16 to 2
 SGX_RESPONSE.
 
 Larger molecules: the three switches below it, all off. Measured on a 57-atom doublet (1198 basis functions, SMD
-water; 10 cores of a laptop at 2 GHz; NOTES.md, "A UKS transition-state Hessian at production size"):
-  - a step of the search (SCF and gradient) with RIJCOSX: 17 min;
-  - an analytical Hessian with SGX_RESPONSE: about 5 h (the sum of its parts, each timed alone), half of it the
-    CPHF equations, and 15-20 GB with max_memory 14000; over an hour more with the direct J that
-    hobj.sgx_response alone leaves in the response. That is with the exact J/K terms at fixed orbitals, 56 min of
-    it; those of SGX_DERIV took 19 min there (8 cores, timed alone: no Hessian was run with them at that size);
+water; 8 cores of a laptop at 2 GHz; NOTES.md, "The review's SCF and gradient items in the tree" and "The 57-atom
+doublet's Hessian in one piece"):
+  - a step of the search (SCF and gradient) with RIJCOSX: 17 min, the SCF 13 and the gradient 4 (24 min with the
+    code up to perf-2026-12-23b);
+  - an analytical Hessian with SGX_RESPONSE and SGX_DERIV: 4 h 28 min (perf-2026-12-23b; its first 8% on a faster
+    clock), two thirds of it the CPHF equations, and 15.6 GB at its peak with max_memory 14000. SGX_DERIV's terms
+    are 14 min of it, where the exact J/K terms at fixed orbitals took 56 min, and the direct J that
+    hobj.sgx_response alone leaves in the response over an hour more (both timed alone in November, 10 cores);
   - PySCF's scratch files (the Hessian's Fock matrix derivatives, 4 GB there) go to $PYSCF_TMPDIR, by default /tmp:
     point it to a directory on a disk where /tmp is held in memory (a tmpfs).
 '''
@@ -224,6 +226,11 @@ conv_params = {
 if RIJCOSX or START_HESSIAN_BASIS is not None:
     mf_opt = make_mf(mol, rijcosx=RIJCOSX)
     mf_opt.mo_coeff, mf_opt.mo_occ = orbitals_in_basis(mf_start, mol)
+    if RIJCOSX:
+        # RIJCOSX evaluates the energy of each converged density once more with K on a larger grid, one more K build
+        # per step (62 to 67 s of a step at 57 atoms). The search takes the energy of the grid its gradients are made on;
+        # the energy, gradient and frequencies at the end are the exact model's (mf_ts).
+        mf_opt.with_df.grids_level_energy = None
 else:
     mf_opt = mf_start
 g_scanner = mf_opt.Gradients().as_scanner()

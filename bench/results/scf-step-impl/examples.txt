@@ -1,0 +1,149 @@
+The two CPU examples, the tag's code against the tree as it ended. examples/wb97mv_ts.py: 16 transition-state
+searches (HCN to HNC and H + H2; the variants of bench/diag/wb97mv/uks_ts_audit/ts_example_variants.sh: default,
+svp = the start Hessian in def2-SVP, rijcosx = the RIJCOSX search model, sgx = SGX_RESPONSE on, allon = the three
+together; smd, svp_smd and allon_smd in SMD water), each line the steps of the search, the
+frequencies at the saddle point (cm^-1), the largest gradient component and G; compare_runs.py gives the differences
+of two sets of runs; scf_work.py the builds of every SCF. The old side ran the example of the tag
+(scratch: wb97mv_ts_old.py, the search model with its energy on SGX level 2), the final side the example as it is now.
+examples/wb97mv_hessian.py on water.
+The final side ran after 06:48 on the faster clock: its seconds are not comparable with the old side's.
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+
+== examples/wb97mv_ts.py, old 00:08:56
+hcn_default      14 steps  -1114.6 2110.5 2664.8                        1.07e-05 Eh/Bohr     G -93.3712387065 [21 s]
+hcn_svp          13 steps  -1114.6 2110.5 2664.8                        1.96e-06 Eh/Bohr     G -93.3712385611 [18 s]
+hcn_smd           8 steps  -1118.4 2073.4 2578.4                        2.01e-05 Eh/Bohr     G -93.3674227588 [28 s]
+hcn_svp_smd       9 steps  -1110.0 2073.7 2584.1                        1.16e-05 Eh/Bohr     G -93.3674093656 [30 s]
+hcn_rijcosx      12 steps  -1114.2 2110.5 2663.6                        9.12e-05 Eh/Bohr     G -93.3712413539 [21 s]
+hcn_sgx          14 steps  -1114.6 2110.5 2664.8                        1.05e-05 Eh/Bohr     G -93.3712387103 [22 s]
+hcn_allon        13 steps  -1114.6 2110.5 2664.8                        7.64e-06 Eh/Bohr     G -93.3712385935 [22 s]
+hcn_allon_smd     9 steps  -1109.8 2073.7 2584.2                        9.53e-06 Eh/Bohr     G -93.3674091619 [32 s]
+h3_default        5 steps  -1039.8 902.5 902.5 2072.9                   6.05e-05 Eh/Bohr     G -1.6467901761 [8 s]
+h3_svp           10 steps  -1038.4 902.2 902.2 2073.2                   4.21e-06 Eh/Bohr     G -1.6467908271 [10 s]
+h3_smd            6 steps  -1040.7 882.0 882.0 2070.2                   1.40e-06 Eh/Bohr     G -1.6404229193 [18 s]
+h3_svp_smd       10 steps  -1040.3 881.9 881.9 2070.3                   7.72e-06 Eh/Bohr     G -1.6404230987 [23 s]
+h3_rijcosx        5 steps  -1039.9 902.5 902.5 2072.9                   6.08e-05 Eh/Bohr     G -1.6467901401 [8 s]
+h3_sgx            5 steps  -1040.0 902.5 902.5 2072.9                   6.05e-05 Eh/Bohr     G -1.6467901812 [8 s]
+h3_allon         10 steps  -1038.7 902.2 902.2 2073.1                   3.08e-06 Eh/Bohr     G -1.6467907923 [10 s]
+h3_allon_smd     10 steps  -1040.6 881.9 881.9 2070.3                   6.73e-06 Eh/Bohr     G -1.6404230601 [23 s]
+
+== examples/wb97mv_ts.py, final 06:55:30
+hcn_default      14 steps  -1114.6 2110.5 2664.8                        1.20e-05 Eh/Bohr     G -93.3712387011 [14 s]
+hcn_svp          13 steps  -1114.6 2110.5 2664.8                        2.24e-06 Eh/Bohr     G -93.3712385460 [12 s]
+hcn_smd           8 steps  -1118.5 2073.4 2578.5                        1.77e-05 Eh/Bohr     G -93.3674223830 [16 s]
+hcn_svp_smd       9 steps  -1110.0 2073.6 2584.1                        1.12e-05 Eh/Bohr     G -93.3674094035 [16 s]
+hcn_rijcosx      10 steps  -1114.5 2110.5 2664.6                        5.47e-05 Eh/Bohr     G -93.3712390511 [12 s]
+hcn_sgx          14 steps  -1114.6 2110.5 2664.8                        1.20e-05 Eh/Bohr     G -93.3712387204 [15 s]
+hcn_allon        13 steps  -1114.6 2110.5 2664.8                        7.50e-06 Eh/Bohr     G -93.3712385797 [13 s]
+hcn_allon_smd     9 steps  -1109.8 2073.7 2584.1                        8.95e-06 Eh/Bohr     G -93.3674092033 [17 s]
+h3_default        5 steps  -1039.8 902.5 902.5 2072.9                   6.00e-05 Eh/Bohr     G -1.6467901668 [5 s]
+h3_svp           10 steps  -1038.4 902.2 902.2 2073.2                   4.16e-06 Eh/Bohr     G -1.6467908258 [6 s]
+h3_smd            6 steps  -1040.7 882.0 882.0 2070.2                   1.29e-06 Eh/Bohr     G -1.6404229159 [10 s]
+h3_svp_smd       10 steps  -1040.3 881.9 881.9 2070.3                   7.67e-06 Eh/Bohr     G -1.6404230963 [12 s]
+h3_rijcosx        5 steps  -1039.9 902.5 902.5 2072.9                   6.03e-05 Eh/Bohr     G -1.6467901314 [6 s]
+h3_sgx            5 steps  -1040.0 902.5 902.5 2072.9                   6.00e-05 Eh/Bohr     G -1.6467901720 [5 s]
+h3_allon         10 steps  -1038.7 902.2 902.2 2073.1                   3.02e-06 Eh/Bohr     G -1.6467907907 [7 s]
+h3_allon_smd     10 steps  -1040.6 881.9 881.9 2070.3                   6.69e-06 Eh/Bohr     G -1.6404230575 [12 s]
+
+== compare_runs.py old final
+run            steps o/n   dE (Eh)      max |d freq| (cm^-1, 0.1)  dG (Eh)      dG (kcal/mol)
+ts_h3_allon    10 / 10     +0.00e+00    0.0                        +1.60e-09    +1.00e-06
+ts_h3_allon_smd 10 / 10     +0.00e+00    0.0                        +2.60e-09    +1.63e-06
+ts_h3_default   5 / 5      +1.20e-09    0.0                        +9.30e-09    +5.84e-06
+ts_h3_rijcosx   5 / 5      +1.10e-09    0.0                        +8.70e-09    +5.46e-06
+ts_h3_sgx       5 / 5      +1.20e-09    0.0                        +9.20e-09    +5.77e-06
+ts_h3_smd       6 / 6      +0.00e+00    0.0                        +3.40e-09    +2.13e-06
+ts_h3_svp      10 / 10     +0.00e+00    0.0                        +1.30e-09    +8.16e-07
+ts_h3_svp_smd  10 / 10     +0.00e+00    0.0                        +2.40e-09    +1.51e-06
+ts_hcn_allon   13 / 13     +0.00e+00    0.0                        +1.38e-08    +8.66e-06
+ts_hcn_allon_smd  9 / 9      +1.00e-10    0.1                        -4.14e-08    -2.60e-05
+ts_hcn_default 14 / 14     -1.80e-09    0.0                        +5.40e-09    +3.39e-06
+ts_hcn_rijcosx 12 / 10     +7.88e-08    1.0                        +2.30e-06    +1.45e-03
+ts_hcn_sgx     14 / 14     -2.50e-09    0.0                        -1.01e-08    -6.34e-06
+ts_hcn_smd      8 / 8      -1.07e-08    0.1                        +3.76e-07    +2.36e-04
+ts_hcn_svp     13 / 13     +1.00e-10    0.0                        +1.51e-08    +9.48e-06
+ts_hcn_svp_smd  9 / 9      +1.00e-10    0.1                        -3.79e-08    -2.38e-05
+
+== compare_runs.py e final
+run            steps o/n   dE (Eh)      max |d freq| (cm^-1, 0.1)  dG (Eh)      dG (kcal/mol)
+ts_h3_allon    10 / 10     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_allon_smd 10 / 10     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_default   5 / 5      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_rijcosx   5 / 5      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_sgx       5 / 5      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_smd       6 / 6      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_svp      10 / 10     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_h3_svp_smd  10 / 10     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_allon   13 / 13     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_allon_smd  9 / 9      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_default 14 / 14     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_rijcosx 10 / 10     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_sgx     14 / 14     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_smd      8 / 8      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_svp     13 / 13     +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+ts_hcn_svp_smd  9 / 9      +0.00e+00    0.0                        +0.00e+00    +0.00e+00
+
+== SCF work, old
+run                    steps SCFs  first      second     last       all
+                                   (each: Fock builds of the model + of the cheap model + cycles of its SCF)
+ts_h3_allon               10   12  2+2+7      2+3+4      2+2+2      24+28+56
+ts_h3_allon_smd           10   12  2+2+7      2+3+4      2+2+2      24+30+55
+ts_h3_default              5    7  2+3+7      2+3+2      2+2+2      14+20+29
+ts_h3_rijcosx              5    7  2+3+7      2+3+2      2+2+2      14+19+29
+ts_h3_sgx                  5    7  2+3+7      2+3+2      2+2+2      14+20+29
+ts_h3_smd                  6    8  2+3+7      2+3+2      2+2+2      16+23+32
+ts_h3_svp                 10   12  2+2+7      2+3+4      2+2+2      24+28+56
+ts_h3_svp_smd             10   12  2+2+7      2+3+4      2+2+2      24+30+55
+ts_hcn_allon              13   15  2+4+7      2+4+6      2+4+2      30+51+80
+ts_hcn_allon_smd           9   11  2+4+7      2+3+6      2+3+2      22+38+57
+ts_hcn_default            14   16  2+4+7      2+3+2      2+4+2      32+51+88
+ts_hcn_rijcosx            12   14  2+4+7      2+3+2      2+4+2      28+45+82
+ts_hcn_sgx                14   16  2+4+7      2+3+2      2+4+2      32+51+88
+ts_hcn_smd                 8   10  2+5+7      2+3+2      2+3+2      20+35+52
+ts_hcn_svp                13   15  2+4+7      2+4+6      2+4+2      30+51+80
+ts_hcn_svp_smd             9   11  2+4+7      2+3+6      2+3+2      22+38+57
+
+== SCF work, final
+run                    steps SCFs  first      second     last       all
+                                   (each: Fock builds of the model + of the cheap model + cycles of its SCF)
+ts_h3_allon               10   12  2+2+7      2+2+4      2+2+2      24+24+56
+ts_h3_allon_smd           10   12  2+2+7      2+2+4      2+2+2      24+26+55
+ts_h3_default              5    7  2+2+7      2+2+2      2+2+2      14+15+29
+ts_h3_rijcosx              5    7  2+2+7      2+2+2      2+2+2      14+15+29
+ts_h3_sgx                  5    7  2+2+7      2+2+2      2+2+2      14+15+29
+ts_h3_smd                  6    8  2+2+7      2+2+2      2+2+2      16+17+32
+ts_h3_svp                 10   12  2+2+7      2+2+4      2+2+2      24+24+56
+ts_h3_svp_smd             10   12  2+2+7      2+2+4      2+2+2      24+27+55
+ts_hcn_allon              13   15  2+3+7      2+3+6      2+4+2      30+41+80
+ts_hcn_allon_smd           9   11  2+4+7      2+3+6      2+3+2      22+31+57
+ts_hcn_default            14   16  2+4+7      2+2+2      2+3+2      32+44+87
+ts_hcn_rijcosx            10   12  2+4+7      2+2+2      2+4+2      24+35+66
+ts_hcn_sgx                14   16  2+4+7      2+2+2      2+3+2      32+44+87
+ts_hcn_smd                 8   10  2+3+7      2+3+2      2+3+2      20+26+53
+ts_hcn_svp                13   15  2+3+7      2+3+6      2+4+2      30+46+80
+ts_hcn_svp_smd             9   11  2+4+7      2+3+6      2+3+2      22+31+57
+
+== wb97mv_hessian.py (water), old: 4.156328163 s
+output file: wb97mv_hessian.out
+E = -76.4334439939 Eh
+largest gradient component 3.14e-03 Eh/Bohr
+harmonic frequencies (cm^-1): 1623.8 3859.4 3954.0
+
+== wb97mv_hessian.py (water), final: 2.846735276 s
+output file: wb97mv_hessian.out
+E = -76.4334439938 Eh
+largest gradient component 3.14e-03 Eh/Bohr
+harmonic frequencies (cm^-1): 1623.8 3859.4 3953.9

@@ -1,0 +1,72 @@
+The largest difference of the gradients (Eh/Bohr) between runs of the same step: the tag's code against the tree, the
+tree with the tag's micro-cycle thresholds ("tight"), and the tree's states against each other.
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+
+####################################################################################################
+# chain_a.sh: the tag's code against the tree of 23:00 ("new"), and that tree with the tag's thresholds ("tight")
+####################################################################################################
+
+== gradients, new against old (Eh/Bohr): the largest difference
+rad rij_d02_old -> rij_d02_new: max |dg| 2.20e-06, max |g| 3.059e-02
+rad rij_d02_old -> rij_d02_new_tight: max |dg| 1.14e-07, max |g| 3.059e-02
+rad rij_d02_new_tight -> rij_d02_new: max |dg| 2.26e-06, max |g| 3.059e-02
+rad exact_d02_old -> exact_d02_new: max |dg| 2.13e-06, max |g| 3.058e-02
+caf rij_d02_old -> rij_d02_new: max |dg| 2.70e-06, max |g| 1.661e-01
+caf rij_d02_old -> rij_d02_new_tight: max |dg| 1.66e-07, max |g| 1.661e-01
+caf rij_d02_new_tight -> rij_d02_new: max |dg| 2.56e-06, max |g| 1.661e-01
+caf exact_d02_old -> exact_d02_new: max |dg| 1.64e-07, max |g| 1.661e-01
+
+####################################################################################################
+# chain_e.sh: against the tree of 04:00, called "final" in this log (its run directories are now *_e); "new" is the tree of 23:00 and, at 57 atoms, of 01:20
+####################################################################################################
+
+== gradients (Eh/Bohr): the largest difference
+big57_rij_old -> big57_rij_final: max |dg| 2.04e-06, max |g| 8.583e-02
+big57_rij_new -> big57_rij_final: max |dg| 4.57e-12, max |g| 8.583e-02
+rad_rij_d02_old -> rad_rij_d02_final: max |dg| 2.20e-06, max |g| 3.059e-02
+rad_rij_d02_new -> rad_rij_d02_final: max |dg| 4.76e-12, max |g| 3.059e-02
+caf_rij_d02_old -> caf_rij_d02_final: max |dg| 2.70e-06, max |g| 1.661e-01
+caf_rij_d02_new -> caf_rij_d02_final: max |dg| 8.71e-12, max |g| 1.661e-01
+rad_exact_d02_old -> rad_exact_d02_final: max |dg| 2.13e-06, max |g| 3.058e-02
+rad_exact_d02_new -> rad_exact_d02_final: max |dg| 8.17e-12, max |g| 3.058e-02
+
+####################################################################################################
+# chain_i.sh: against the tree as it ended ("final"); "e" is the tree of 04:00
+####################################################################################################
+
+== gradients (Eh/Bohr): the largest difference
+big57_rij_old -> big57_rij_final: max |dg| 2.04e-06, max |g| 8.583e-02
+big57_rij_e -> big57_rij_final: max |dg| 7.55e-12, max |g| 8.583e-02
+rad_rij_d02_old -> rad_rij_d02_final: max |dg| 2.20e-06, max |g| 3.059e-02
+rad_rij_d02_e -> rad_rij_d02_final: max |dg| 5.10e-12, max |g| 3.059e-02
+caf_rij_d02_old -> caf_rij_d02_final: max |dg| 2.70e-06, max |g| 1.661e-01
+caf_rij_d02_e -> caf_rij_d02_final: max |dg| 1.19e-11, max |g| 1.661e-01
+rad_exact_d02_old -> rad_exact_d02_final: max |dg| 2.13e-06, max |g| 3.058e-02
+rad_exact_d02_e -> rad_exact_d02_final: max |dg| 6.16e-12, max |g| 3.058e-02
+
+####################################################################################################
+# chain_k.sh: the pairs on the faster clock against the runs at 2.0 GHz, and with MALLOC_MMAP_THRESHOLD_
+####################################################################################################
+
+== gradients (Eh/Bohr): the largest difference
+rad_rij_d02_old -> rad_rij_d02_old_k1: max |dg| 1.23e-12
+rad_rij_d02_final -> rad_rij_d02_final_k1: max |dg| 9.71e-12
+rad_rij_d02_final -> rad_rij_d02_final_mmap4: max |dg| 9.83e-12
+caf_rij_d02_old -> caf_rij_d02_old_k1: max |dg| 2.89e-12
+caf_rij_d02_final -> caf_rij_d02_final_k1: max |dg| 7.76e-12
+caf_rij_d02_final -> caf_rij_d02_final_mmap4: max |dg| 1.74e-11
+rad_exact_d02_old -> rad_exact_d02_old_k1: max |dg| 4.06e-13
+rad_exact_d02_final -> rad_exact_d02_final_k1: max |dg| 6.33e-12

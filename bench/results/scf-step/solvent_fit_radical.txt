@@ -1,0 +1,27 @@
+The methoxyphenoxyl radical (UKS, 16 atoms, 402 AOs; bench/results/prune/meophenoxyl_opt.xyz): the solvent's surface potential, charges, energy and Fock term from the exact surface
+integrals against those through the RI-J fitting basis (aug_etb), for the converged density and for a change of it.
+PySCF perf-2026-12-23b (3acb2a14b), wB97M-V/def2-TZVPD, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water,
+8 threads, max_memory 12000, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged orbitals of the
+molecule (<orbitals>); the fitted quantities by libcint's 3-center integrals (the numbers the J engine would give). The
+tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 12000 16 bench/diag/scf_step/solvent_fit_check.py bench/results/prune/meophenoxyl_opt.xyz --spin 1 --load <orbitals>
+Clock (19:59:26 to 19:59:26, every 30 s): the fastest core at 2000 to 2000 MHz.
+
+== run.log
+>>> [    1.5 s,   0.2 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 16 atoms, 402 AOs, 2066 auxiliary functions (aug_etb), 3903 surface points
+>>> [    1.5 s,   0.3 GB] the change of the density: norm 83.8, largest element 18.4 (the density: norm 7.75)
+>>> [    1.7 s,   0.4 GB] (P|Q) and (Q|s): 0.1 s
+>>> [    3.4 s,   0.6 GB] exact: the pass density -> potential (two densities) 0.2 s, charges -> Fock (two sets) 0.2 s
+>>> [    4.8 s,   0.6 GB] fitted (libcint 3-center integrals by blocks, not the J engine): 1.4 s
+>>> [    4.8 s,   0.6 GB] the density itself:
+    potential of the electrons at the surface      largest 1.540e+01  rms 1.076e+01   fitted - exact: largest 1.63e-04  rms 4.08e-05  (rms ratio 3.8e-06)
+    surface charges (symmetrized)                  largest 1.471e-03  rms 3.828e-04   fitted - exact: largest 9.79e-06  rms 1.90e-06  (rms ratio 5.0e-03)
+    Fock term                                      largest 7.333e-02  rms 3.272e-03   fitted - exact: largest 9.06e-05  rms 1.91e-06  (rms ratio 5.8e-04)
+    solvent energy 0.5 q.v: exact -0.0299980275  fitted -0.0300151943  difference -1.72e-05 Eh
+>>> [    4.8 s,   0.6 GB] the change of the density (a step of 0.02 of virtual orbitals in each occupied one):
+    change of the potential at the surface         largest 2.001e-03  rms 6.533e-04   fitted - exact: largest 2.06e-05  rms 5.28e-06  (rms ratio 8.1e-03)
+    change of the Fock term                        largest 7.947e-04  rms 4.394e-05   fitted - exact: largest 1.36e-06  rms 6.64e-08  (rms ratio 1.5e-03)
+    change of the solvent energy: exact +1.600e-04  fitted +1.604e-04  difference +4.27e-07 Eh
+    the error of the change of the Fock term between occupied and virtual orbitals: norm 3.63e-06 (the SCF converges its orbital gradient to 3e-5)
+>>> [    4.8 s,   0.6 GB] total 5 s
+guard: peak RSS about 1154 MB of 1e6 bytes, exit status 0

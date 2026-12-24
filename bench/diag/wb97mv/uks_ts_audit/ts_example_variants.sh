@@ -6,7 +6,7 @@
 # VARIANTS="smd svp_smd" (SMD with exact J and K, and with the start Hessian in def2-SVP too) are the CPU side of
 # bench/gpu/ts_example_variants.sh; the default list is the six of the first sentence. EXAMPLE: the script to run
 # (default examples/wb97mv_ts.py). The free energy G is printed where the example has it; bench/diag/scf_work.py DIR/*
-# counts the SCF work of each run from its log.
+# counts the SCF work of each run from its log. PYSCF_TREE: another PySCF tree than the workspace's.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 W="$(cd "$here/../../../.." && pwd)"
 EXAMPLE=${EXAMPLE:-$W/examples/wb97mv_ts.py}
@@ -33,7 +33,7 @@ for mol in hcn h3; do
       smd) smd ;; svp_smd) on START_HESSIAN_BASIS "'def2-svp'" | smd ;;
     esac > run.py
     t0=$(date +%s)
-    PYTHONPATH=$GM:$W/pyscf $PY run.py > run.out 2>&1
+    PYTHONPATH=$GM:${PYSCF_TREE:-$W/pyscf} $PY run.py > run.out 2>&1
     printf "%-16s %2d steps  %-44s %-20s %s [%d s]\n" "${mol}_$v" "$(grep -c '^Step' run.out)" \
         "$(grep 'harmonic freq' run.out | sed 's/harmonic frequencies (cm^-1): //')" \
         "$(grep 'largest gradient' run.out | sed 's/largest gradient component //')" \

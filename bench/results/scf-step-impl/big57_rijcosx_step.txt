@@ -1,0 +1,722 @@
+The 57-atom doublet (FMNH radical + HNCO, UKS, def2-TZVP, 1198 AOs, 12,810 surface points), a search step with the
+RIJCOSX model (aug_etb): the SCF of a geometry displaced by normal deviates of 0.02 Bohr (seed 0) from the converged
+orbitals of the undisplaced one, then the gradient; max_memory 14000, the resident memory sampled every 0.25 s.
+Command: bench/diag/cpu_audit/mem_trace.sh OUT 8 14000 22 <displaced geometry> --spin 1 --basis def2-tzvp
+         --load <orbitals> --steps scf,grad --model rijcosx [--no-e2]   (old: with the energy on SGX level 2, as the
+         example ran its search model at the tag; new and final: --no-e2, as it runs it now)
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+Result (old -> final, both at 2.0 GHz): the step 1442.8 -> 1017.7 s (-29.5%); SCF 1151.8 s (2 + 8 + 11) -> 769.6 s
+(2 + 5 + 11), -33.2%; gradient 291.0 -> 248.1 s, of which the changes are 31 s by their parts (the old run's K and XC
+parts, which no change touches, were 12 s slower than the tree's). E -2067.4786911198 (old, on SGX level 2) and
+-2067.4787363372 (final, on the grid of the gradient). Gradients old -> final within 2.04e-6 Eh/Bohr, e -> final
+7.6e-12. Peak 14,712 -> 13,072 MB against max_memory 14000 (old: above it in 5 samples of 0.25 s; final: never);
+when the SCF has returned 5,318 -> 5,463 MB (6,599 on the tree of 01:20, 5,820 on the tree of 04:00).
+
+== big57_rij_old: the tag's code (00:19 to 00:43), 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07
+>>> [ 1151.8 s,   5.3 GB] SCF (rijcosx): 1151.8 s, E = -2067.4786911198, converged True, 2 Fock builds of the model; XC grid 1511336 points, VV10 grid 313528, 12810 surface points
+>>> [ 1151.8 s,   5.3 GB] parts of the SCF (1151.8 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        23     595.3     588.6  51.1%   7.92  sgx_jk.get_k_only
+        22     179.6     179.6  15.6%   7.74  fused nr_uks
+        44     145.0     145.0  12.6%   7.82  solvent _int1e_grids_dot
+        22      97.0      96.2   8.4%   7.78  RI-J (df_jk.get_j)
+        22      49.4      49.4   4.3%   7.98  VV10 nr_nlc_vxc
+         1      24.3      20.3   1.8%   7.80  solvent _make_K
+         2      18.1      18.1   1.6%   1.00  solvent get_D_S
+        20      15.3      15.3   1.3%   3.54  eig
+        22      33.9       9.6   0.8%   6.72  solvent _get_q
+         4       9.3       9.3   0.8%   7.95  grids pruning
+         3       6.7       6.7   0.6%   7.64  SGXData.build
+        47       5.6       5.6   0.5%   7.27  get_fock (DIIS)
+         8       3.2       3.2   0.3%   7.27  grids build
+        22     180.0       0.3   0.0%   7.33  XC nr_uks
+         8     353.8       0.1   0.0%   2.30  two-level build: the cheap model
+         1      14.1       0.1   0.0%   3.95  solvent surface build
+         2     191.7       0.0   0.0%   2.78  two-level build: the model
+        22     193.0       0.0   0.0%   3.12  solvent _get_vind
+        22      71.7       0.0   0.0%   7.40  solvent _get_vmat (charges -> Fock)
+         1      65.2       0.0   0.0%   1.00  sgx energy on the larger grid
+        68    1384.8       0.0   0.0%   4.32  SGX.get_jk (object)
+        22      73.3       0.0   0.0%   2.14  solvent _get_v (density -> potential)
+        22     628.7       0.0   0.0%   0.00  sgx get_jk JK LR
+         1      64.2       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.3   0.1%         (not in a wrapped part)
+>>> [ 1442.8 s,   5.6 GB] gradient (rijcosx): 291.0 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [ 1442.8 s,   5.6 GB] parts of the gradient (291.0 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     153.7     153.7  52.8%   7.81  sgx grad K
+        28      34.1      34.1  11.7%   7.86  fused dot_terms_q
+         1      32.7      32.7  11.2%   7.89  RI-J gradient (engine)
+         1      18.4      18.4   6.3%   7.59  solvent _int1e_grids_deriv
+         1      17.8      15.1   5.2%   7.99  grad VV10
+         1      17.7      14.1   4.8%   7.14  solvent grad_solver
+         1      41.4      10.0   3.4%   7.93  fused get_vxc_grad_q_uks
+         2       6.6       6.6   2.3%   7.81  solvent _int1e_grids_dot
+         1       3.6       3.6   1.2%   1.00  solvent get_D_S
+         1      25.1       0.0   0.0%   4.27  solvent grad_qv
+         1      59.3       0.0   0.0%   1.69  grad XC+VV10 on the grid
+         1       3.3       0.0   0.0%   0.00  solvent _get_vmat (charges -> Fock)
+         1       6.7       0.0   0.0%   0.00  solvent _get_vind
+         1      32.7       0.0   0.0%   0.00  RI-J gradient
+         1       3.3       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           2.0   0.7%         (not in a wrapped part)
+>>> [ 1442.8 s,   5.6 GB] total 1443 s
+guard: peak RSS about 14712 MB of 1e6 bytes, exit status 0
+    reference 1  E= -2067.47873535972  |g|= 0.00201  (2 |g|^2/gap= 3.25e-05)
+    reference 2  E= -2067.47873633761  E - predicted= 4.13e-10  |g|= 3.01e-06  (2 |g|^2/gap= 7.32e-11, 8 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 8 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 529.75; reference 1 101.35; micro cycles of reference 1 363.68; reference 2 90.77
+  -- memory (mem_by_part.py):
+    5772 samples over 1443 s; peak 14712 MB, +712 MB against max_memory 14000; above the limit for 1 s
+    the peak was set between 1358.3 and 1358.5 s, inside:
+        depth 0: sgx grad K (153.7 s)
+    
+    parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+         1.4    51.9     236    4320    2956  solvent _get_vind
+         1.4    14.1     236    1985    1580    solvent surface build
+         1.4    14.0     236    1985    1580      solvent get_D_S
+        18.7    31.3    1582    4320    2956    solvent _get_q
+        18.7    24.3    1582    4320    2955      solvent _make_K
+        55.1     5.4    3515    4530    3818  XC nr_uks
+        55.2     5.3    3515    4530    3818    fused nr_uks
+        61.3    21.9    3849    6168    4633  sgx get_jk JK LR
+        61.3    21.9    3849    6168    4633    SGX.get_jk (object)
+        61.3     5.3    3849    4476    4161      SGX.get_jk (object)
+        61.3     5.3    3849    4476    4161        RI-J (df_jk.get_j)
+        66.6    16.6    4161    6168    4633      SGX.get_jk (object)
+        66.6    16.6    4161    6168    4633        sgx_jk.get_k_only
+        84.2     6.7    4634    4651    4651  solvent _get_vind
+        90.9     5.4    4651    5432    4712  XC nr_uks
+        90.9     5.4    4651    5432    4712    fused nr_uks
+        97.1    17.1    4843    6365    4761  sgx get_jk JK LR
+        97.1    17.1    4843    6365    4761    SGX.get_jk (object)
+       101.2    13.0    4745    6365    4761      SGX.get_jk (object)
+       101.2    13.0    4745    6365    4761        sgx_jk.get_k_only
+       115.2     6.7    4829    4847    4847  solvent _get_vind
+       121.9     5.6    4847    5626    4898  XC nr_uks
+       121.9     5.6    4847    5626    4898    fused nr_uks
+       128.4    16.0    5051    6573    4968  sgx get_jk JK LR
+       128.4    16.0    5051    6573    4968    SGX.get_jk (object)
+       132.4    12.0    4952    6573    4968      SGX.get_jk (object)
+       132.4    12.0    4952    6573    4968        sgx_jk.get_k_only
+       145.4     6.9    4980    4991    4991  solvent _get_vind
+       152.4     5.4    4991    5771    5047  XC nr_uks
+       152.4     5.4    4991    5771    5047    fused nr_uks
+       158.7    14.5    5176    6697    5093  sgx get_jk JK LR
+       158.7    14.5    5176    6697    5093    SGX.get_jk (object)
+       162.6    10.6    5145    6697    5093      SGX.get_jk (object)
+       162.6    10.6    5145    6697    5093        sgx_jk.get_k_only
+       174.2     6.8    5105    5116    5116  solvent _get_vind
+       181.0     5.4    5116    5884    5162  XC nr_uks
+       181.0     5.4    5116    5884    5162    fused nr_uks
+       187.3    34.1    5163    8445    5594  sgx get_jk JK LR
+       187.8    33.6    4842    8445    5594    SGX.get_jk (object)
+       192.3    29.1    4796    8445    5594      SGX.get_jk (object)
+       192.3    29.1    4796    8445    5594        sgx_jk.get_k_only
+       222.4     6.7    5594    5594    5594  solvent _get_vind
+       229.2     5.4    5594    6329    5594  XC nr_uks
+       229.2     5.4    5594    6329    5594    fused nr_uks
+       235.4    22.7    5723    8560    5641  sgx get_jk JK LR
+       235.4    22.7    5723    8560    5641    SGX.get_jk (object)
+       239.3    18.9    5625    8560    5641      SGX.get_jk (object)
+       239.3    18.9    5625    8560    5641        sgx_jk.get_k_only
+       259.1     6.7    5641    5658    5658  solvent _get_vind
+       265.9     5.4    5658    6431    5710  XC nr_uks
+       265.9     5.4    5664    6431    5710    fused nr_uks
+       272.1    31.5    5782    8652    5733  sgx get_jk JK LR
+       272.1    31.5    5782    8652    5733    SGX.get_jk (object)
+       276.5    27.0    5739    8652    5733      SGX.get_jk (object)
+       276.5    27.0    5739    8652    5733        sgx_jk.get_k_only
+       304.7     6.7    5744    5773    5773  solvent _get_vind
+       311.4     5.4    5773    6536    5824  XC nr_uks
+       311.4     5.3    5773    6536    5824    fused nr_uks
+       317.6    31.4    5897    8790    5871  sgx get_jk JK LR
+       317.6    31.4    5897    8790    5871    SGX.get_jk (object)
+       322.1    27.0    5855    8790    5871      SGX.get_jk (object)
+       322.1    27.0    5855    8790    5871        sgx_jk.get_k_only
+       350.1     6.7    5871    5888    5888  solvent _get_vind
+       356.8     5.4    5888    6638    5916  XC nr_uks
+       356.8     5.4    5888    6638    5916    fused nr_uks
+       363.0    31.6    6033    8847    5939  sgx get_jk JK LR
+       363.0    31.6    6033    8847    5939    SGX.get_jk (object)
+       367.5    27.1    5999    8847    5939      SGX.get_jk (object)
+       367.5    27.1    5999    8847    5939        sgx_jk.get_k_only
+       395.6     6.7    5962    5980    5980  solvent _get_vind
+       402.3     5.3    5980    6743    6031  XC nr_uks
+       402.3     5.3    5980    6743    6031    fused nr_uks
+       408.4    31.4    6058    8974    6055  sgx get_jk JK LR
+       408.4    31.4    6058    8974    6055    SGX.get_jk (object)
+       412.9    27.0    6062    8974    6055      SGX.get_jk (object)
+       412.9    27.0    6062    8974    6055        sgx_jk.get_k_only
+       440.8     6.7    6055    6055    6055  solvent _get_vind
+       447.6     5.3    6055    6744    6055  XC nr_uks
+       447.6     5.3    6055    6744    6055    fused nr_uks
+       453.7    31.5    6160    8974    6055  sgx get_jk JK LR
+       453.7    31.5    6160    8974    6055    SGX.get_jk (object)
+       458.2    27.0    6084    8974    6055      SGX.get_jk (object)
+       458.2    27.0    6084    8974    6055        sgx_jk.get_k_only
+       486.3     6.7    6055    6055    6055  solvent _get_vind
+       493.1     5.4    6055    6744    6055  XC nr_uks
+       493.1     5.4    6055    6744    6055    fused nr_uks
+       499.3    31.3    6160    8974    6055  sgx get_jk JK LR
+       499.3    31.3    6160    8974    6055    SGX.get_jk (object)
+       503.8    26.9    6118    8974    6055      SGX.get_jk (object)
+       503.8    26.9    6118    8974    6055        sgx_jk.get_k_only
+       531.1   100.9    6055    8929    6056  two-level build: the model
+       531.1     6.7    6055    6056    6056    solvent _get_vind
+       539.6     6.5    6056    6700    6056    grids pruning
+       548.0    35.8    6056    6423    6056    XC nr_uks
+       548.1    35.8    6056    6423    6056      fused nr_uks
+       583.8    16.8    6056    6056    6056    VV10 nr_nlc_vxc
+       600.6    31.4    6056    8929    6056    sgx get_jk JK LR
+       600.6    31.4    6056    8929    6056      SGX.get_jk (object)
+       605.0    27.0    6056    8929    6056        SGX.get_jk (object)
+       605.0    27.0    6056    8929    6056          sgx_jk.get_k_only
+       634.6    44.3    6148    9136    6251  two-level build: the cheap model
+       634.6     6.7    6148    6165    6165    solvent _get_vind
+       641.3     5.4    6165    6906    6194    XC nr_uks
+       641.3     5.4    6165    6906    6194      fused nr_uks
+       647.5    31.4    6252    9136    6251    sgx get_jk JK LR
+       647.5    31.4    6252    9136    6251      SGX.get_jk (object)
+       651.9    27.0    6224    9136    6251        SGX.get_jk (object)
+       651.9    27.0    6224    9136    6251          sgx_jk.get_k_only
+       680.0    44.2    6274    9205    6286  two-level build: the cheap model
+       680.0     6.7    6274    6291    6291    solvent _get_vind
+       686.7     5.3    6291    7026    6291    XC nr_uks
+       686.7     5.3    6291    7026    6291      fused nr_uks
+       692.8    31.4    6391    9205    6286    sgx get_jk JK LR
+       692.8    31.4    6391    9205    6286      SGX.get_jk (object)
+       697.3    26.9    6286    9205    6286        SGX.get_jk (object)
+       697.3    26.9    6286    9205    6286          sgx_jk.get_k_only
+       725.2    44.3    6286    9205    6286  two-level build: the cheap model
+       725.2     6.7    6286    6286    6286    solvent _get_vind
+       732.0     5.3    6286    7020    6286    XC nr_uks
+       732.0     5.3    6286    7020    6286      fused nr_uks
+       738.1    31.4    6391    9205    6286    sgx get_jk JK LR
+       738.1    31.4    6391    9205    6286      SGX.get_jk (object)
+       742.6    27.0    6372    9205    6286        SGX.get_jk (object)
+       742.6    27.0    6372    9205    6286          sgx_jk.get_k_only
+       770.6    44.2    6286    9205    6286  two-level build: the cheap model
+       770.6     6.7    6286    6291    6291    solvent _get_vind
+       777.3     5.4    6291    7026    6291    XC nr_uks
+       777.3     5.4    6291    7026    6291      fused nr_uks
+       783.5    31.3    6335    9205    6286    sgx get_jk JK LR
+       783.5    31.3    6335    9205    6286      SGX.get_jk (object)
+       788.0    26.9    6315    9205    6286        SGX.get_jk (object)
+       788.0    26.9    6315    9205    6286          sgx_jk.get_k_only
+       815.8    44.2    6286    9205    6286  two-level build: the cheap model
+       815.8     6.7    6286    6291    6291    solvent _get_vind
+       822.5     5.4    6291    7026    6291    XC nr_uks
+       822.5     5.4    6291    7026    6291      fused nr_uks
+       828.7    31.3    6391    9205    6286    sgx get_jk JK LR
+       828.7    31.3    6391    9205    6286      SGX.get_jk (object)
+       833.2    26.9    6366    9205    6286        SGX.get_jk (object)
+       833.2    26.9    6366    9205    6286          sgx_jk.get_k_only
+       861.1    44.1    6286    9205    6286  two-level build: the cheap model
+       861.1     6.7    6286    6292    6292    solvent _get_vind
+       867.8     5.3    6292    7027    6292    XC nr_uks
+       867.8     5.3    6292    7027    6292      fused nr_uks
+       873.9    31.3    6391    9205    6286    sgx get_jk JK LR
+       873.9    31.3    6391    9205    6286      SGX.get_jk (object)
+       878.4    26.8    6372    9205    6286        SGX.get_jk (object)
+       878.4    26.8    6372    9205    6286          sgx_jk.get_k_only
+       906.2    44.1    6286    9205    6286  two-level build: the cheap model
+       906.2     6.7    6286    6292    6292    solvent _get_vind
+       912.9     5.4    6292    7027    6292    XC nr_uks
+       912.9     5.3    6292    7027    6292      fused nr_uks
+       919.1    31.3    6322    9205    6286    sgx get_jk JK LR
+       919.1    31.3    6322    9205    6286      SGX.get_jk (object)
+       923.5    26.8    6316    9205    6286        SGX.get_jk (object)
+       923.5    26.8    6316    9205    6286          sgx_jk.get_k_only
+       951.5    44.2    6286    9205    6292  two-level build: the cheap model
+       951.5     6.7    6286    6292    6292    solvent _get_vind
+       958.1     5.4    6292    7027    6292    XC nr_uks
+       958.1     5.4    6292    7027    6292      fused nr_uks
+       964.3    31.3    6326    9205    6292    sgx get_jk JK LR
+       964.3    31.3    6326    9205    6292      SGX.get_jk (object)
+       968.8    26.9    6316    9205    6292        SGX.get_jk (object)
+       968.8    26.9    6316    9205    6292          sgx_jk.get_k_only
+       995.7    90.7    6292    9205    6297  two-level build: the model
+       995.7     6.7    6292    6292    6292    solvent _get_vind
+      1002.4    36.5    6292    7027    6292    XC nr_uks
+      1002.4    36.5    6292    7027    6292      fused nr_uks
+      1038.9    16.2    6292    6458    6332    VV10 nr_nlc_vxc
+      1055.1    31.3    6332    9205    6297    sgx get_jk JK LR
+      1055.1    31.3    6332    9205    6297      SGX.get_jk (object)
+      1059.6    26.9    6316    9205    6297        SGX.get_jk (object)
+      1059.6    26.9    6316    9205    6297          sgx_jk.get_k_only
+      1087.2    65.2    5651   12606    5318  sgx energy on the larger grid
+      1088.2    64.2    5651   12606    5318    sgx get_jk K LR
+      1088.2    64.2    5651   12606    5318      SGX.get_jk (object)
+      1088.2    64.2    5651   12606    5318        SGX.get_jk (object)
+      1088.2    64.2    5651   12606    5318          sgx_jk.get_k_only
+      1152.9    59.3    5319    5374    5374  grad XC+VV10 on the grid
+      1153.0    41.4    5319    5374    5374    fused get_vxc_grad_q_uks
+      1194.4    17.8    5374    5374    5374    grad VV10
+      1212.2    32.7    5374    5374    5374  RI-J gradient
+      1212.2    32.7    5374    5374    5374    RI-J gradient (engine)
+      1244.9   153.7    5374   14712    5376  sgx grad K
+      1400.5    25.1    5376    6112    5470  solvent grad_qv
+      1400.6     6.7    5376    5376    5376    solvent _get_vind
+      1407.3    18.4    5376    6112    5470    solvent _int1e_grids_deriv
+      1425.7    17.7    5470    6896    5617  solvent grad_solver
+    
+    by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+        1    153.7    14712     9338     5374  sgx grad K
+       68   1384.8    12606     6956     5651  SGX.get_jk (object)
+       23    595.3    12606     6956     5651  sgx_jk.get_k_only
+        1     65.2    12606     6956     5651  sgx energy on the larger grid
+        1     64.2    12606     6956     5651  sgx get_jk K LR
+       22    628.7     9205     3282     5163  sgx get_jk JK LR
+        2    191.7     9205     2913     6292  two-level build: the model
+        8    353.8     9205     2988     6148  two-level build: the cheap model
+        3      6.7     7232     1582     5651  SGXData.build
+       22    180.0     7027     1016     3515  XC nr_uks
+       22    179.6     7027     1016     3515  fused nr_uks
+        3     21.6     6896     1749      236  solvent get_D_S
+        1     17.7     6896     1426     5470  solvent grad_solver
+        4      9.3     6700      698     2961  grids pruning
+       22     97.0     6612      627     3849  RI-J (df_jk.get_j)
+       22     49.4     6458      184     5916  VV10 nr_nlc_vxc
+       20     15.3     6297       69     4761  eig
+       23    199.7     6292     4084      236  solvent _get_vind
+       23     76.6     6292       29     5744  solvent _get_v (density -> potential)
+       46    151.5     6292       29     5744  solvent _int1e_grids_dot
+       23     75.0     6292        1     2956  solvent _get_vmat (charges -> Fock)
+       25      5.4     6286       46     6079  get_fock (DIIS)
+        1     25.1     6112      736     5376  solvent grad_qv
+        1     18.4     6112      736     5376  solvent _int1e_grids_deriv
+        4      2.8     6056        4     2956  grids build
+        4      2.0     5651      181      101  SGX.build
+        1     32.7     5374        0     5374  RI-J gradient
+        1     32.7     5374        0     5374  RI-J gradient (engine)
+        1     59.3     5374       55     5319  grad XC+VV10 on the grid
+       28     34.1     5374       10     5328  fused dot_terms_q
+        1     17.8     5374        0     5374  grad VV10
+        1     41.4     5374       55     5319  fused get_vxc_grad_q_uks
+        1      0.4     5319        2     5318  grad hcore_generator
+        1      0.8     4476      627     3849  RI-J engine data
+        1     31.3     4320     2738     1582  solvent _get_q
+        1     24.3     4320     2738     1582  solvent _make_K
+        1     14.1     1985     1749      236  solvent surface build
+
+== big57_rij_final: the tree as it ended (06:13 to 06:30), 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07, no energy on the larger SGX grid
+>>> [  769.7 s,   5.5 GB] SCF (rijcosx): 769.6 s, E = -2067.4787363372, converged True, 2 Fock builds of the model; XC grid 1511344 points, VV10 grid 313528, 12810 surface points
+>>> [  769.7 s,   5.5 GB] parts of the SCF (769.6 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        17     401.0     397.4  51.6%   7.91  sgx_jk.get_k_only
+        19     164.1     164.1  21.3%   7.73  fused nr_uks
+        17      78.0      73.5   9.5%   7.80  RI-J (df_jk.get_j)
+        19      47.6      47.6   6.2%   7.98  VV10 nr_nlc_vxc
+         1      21.3      20.6   2.7%   7.80  solvent _make_K
+        17      13.3      13.3   1.7%   3.51  eig
+         4      13.2      13.2   1.7%   7.82  solvent _int1e_grids_dot
+         4       9.4       9.4   1.2%   7.94  grids pruning
+        17      29.8       7.8   1.0%   7.89  fitted solvent: set-up
+        41       4.9       4.9   0.6%   7.32  get_fock (DIIS)
+         2       3.6       3.6   0.5%   7.54  SGXData.build
+         7       2.9       2.9   0.4%   7.24  grids build
+         2       2.7       2.7   0.4%   7.18  solvent get_D_S
+        17       4.5       2.4   0.3%   2.00  fitted solvent: charges within the J build
+        19       2.4       2.4   0.3%   3.25  solvent _get_q
+        19     164.4       0.3   0.0%   6.93  XC nr_uks
+         5     190.6       0.1   0.0%   4.28  two-level build: the cheap model
+         2     130.0       0.0   0.0%   5.71  two-level build at a reference
+        34     801.9       0.0   0.0%   6.08  SGX.get_jk (object)
+         2      13.5       0.0   0.0%   3.21  solvent _get_vind
+        17     401.5       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.3   0.2%         (not in a wrapped part)
+>>> [ 1017.8 s,   5.7 GB] gradient (rijcosx): 248.1 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [ 1017.8 s,   5.7 GB] parts of the gradient (248.1 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     146.4     146.4  59.0%   7.88  sgx grad K
+        28      30.1      30.1  12.1%   7.86  fused dot_terms_q
+         1      18.4      18.4   7.4%   7.63  solvent _int1e_grids_deriv
+         1      17.5      17.5   7.0%   7.85  RI-J gradient (engine)
+         1      17.5      15.0   6.0%   7.99  grad VV10
+         1      36.9       9.3   3.8%   7.93  fused get_vxc_grad_q_uks
+         1       5.3       5.3   2.2%   7.15  solvent grad_solver
+         1       3.3       3.3   1.3%   7.67  solvent _int1e_grids_dot
+         1      21.9       0.0   0.0%   3.55  solvent grad_qv
+         1      54.5       0.0   0.0%   1.51  grad XC+VV10 on the grid
+         1       3.5       0.0   0.0%   0.00  solvent _get_vind
+         1      17.5       0.0   0.0%   0.00  RI-J gradient
+         1       3.3       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           1.9   0.8%         (not in a wrapped part)
+>>> [ 1017.8 s,   5.7 GB] total 1018 s
+guard: peak RSS about 13071 MB of 1e6 bytes, exit status 0
+    reference 1  E= -2067.47873515097  |g|= 0.0021  (2 |g|^2/gap= 3.57e-05)
+    reference 2  E= -2067.47873633719  E - predicted= 4.39e-10  |g|= 1.18e-05  (2 |g|^2/gap= 1.12e-09, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 438.60; reference 1 69.92; micro cycles of reference 1 197.40; reference 2 60.55
+  -- memory (mem_by_part.py):
+    4073 samples over 1018 s; peak 13072 MB, -928 MB against max_memory 14000; above the limit for 0 s
+    the peak was set between 913.6 and 913.8 s, inside:
+        depth 0: sgx grad K (146.4 s)
+    
+    parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+         3.5    29.8    1593    4320    3964  fitted solvent: set-up
+         3.5    21.3    1593    4320    2955    solvent _make_K
+        35.1     5.6    4534    5552    4833  XC nr_uks
+        35.2     5.5    4534    5552    4833    fused nr_uks
+        41.5    16.8    4836    6820    5285  sgx get_jk K LR
+        41.5    16.8    4836    6820    5285    SGX.get_jk (object)
+        41.5    16.8    4836    6820    5285      SGX.get_jk (object)
+        41.5    16.8    4836    6820    5285        sgx_jk.get_k_only
+        64.1     5.4    5332    6135    5416  XC nr_uks
+        64.1     5.4    5332    6135    5416    fused nr_uks
+        70.3    13.0    5565    7044    5470  sgx get_jk K LR
+        70.3    13.0    5565    7044    5470    SGX.get_jk (object)
+        70.3    13.0    5565    7044    5470      SGX.get_jk (object)
+        70.3    13.0    5565    7044    5470        sgx_jk.get_k_only
+        88.9     5.4    5516    6324    5601  XC nr_uks
+        88.9     5.4    5516    6324    5601    fused nr_uks
+        95.1    11.7    5758    7206    5671  sgx get_jk K LR
+        95.1    11.7    5758    7206    5671    SGX.get_jk (object)
+        95.1    11.7    5758    7206    5671      SGX.get_jk (object)
+        95.1    11.7    5758    7206    5671        sgx_jk.get_k_only
+       112.4     5.4    5683    6480    5757  XC nr_uks
+       112.4     5.4    5683    6480    5757    fused nr_uks
+       118.6    10.6    5916    7385    5810  sgx get_jk K LR
+       118.6    10.6    5916    7385    5810    SGX.get_jk (object)
+       118.6    10.6    5916    7385    5810      SGX.get_jk (object)
+       118.6    10.6    5916    7385    5810        sgx_jk.get_k_only
+       134.6     5.4    5833    6584    5861  XC nr_uks
+       134.6     5.4    5833    6584    5861    fused nr_uks
+       140.8    30.0    5957    9132    6282  sgx get_jk K LR
+       141.3    29.5    5472    9132    6282    SGX.get_jk (object)
+       141.3    29.5    5472    9132    6282      SGX.get_jk (object)
+       141.3    29.5    5472    9132    6282        sgx_jk.get_k_only
+       176.6     5.4    6282    7027    6305  XC nr_uks
+       176.6     5.4    6282    7027    6305    fused nr_uks
+       182.8    19.2    6361    9247    6371  sgx get_jk K LR
+       182.8    19.2    6361    9247    6371    SGX.get_jk (object)
+       182.8    19.2    6361    9247    6371      SGX.get_jk (object)
+       182.8    19.2    6361    9247    6371        sgx_jk.get_k_only
+       207.4     5.4    6394    7129    6404  XC nr_uks
+       207.4     5.4    6394    7129    6404    fused nr_uks
+       213.6    27.2    6429    9347    6456  sgx get_jk K LR
+       213.6    27.2    6429    9347    6456    SGX.get_jk (object)
+       213.6    27.2    6429    9347    6456      SGX.get_jk (object)
+       213.6    27.2    6429    9347    6456        sgx_jk.get_k_only
+       246.5     5.4    6480    7238    6526  XC nr_uks
+       246.5     5.4    6480    7238    6526    fused nr_uks
+       252.8    27.2    6572    9446    6554  sgx get_jk K LR
+       252.8    27.2    6572    9446    6554    SGX.get_jk (object)
+       252.8    27.2    6572    9446    6554      SGX.get_jk (object)
+       252.8    27.2    6572    9446    6554        sgx_jk.get_k_only
+       285.7     5.4    6579    7347    6625  XC nr_uks
+       285.7     5.4    6579    7347    6625    fused nr_uks
+       291.9    27.4    6798    9545    6659  sgx get_jk K LR
+       291.9    27.4    6798    9545    6659    SGX.get_jk (object)
+       291.9    27.4    6798    9545    6659      SGX.get_jk (object)
+       291.9    27.4    6798    9545    6659        sgx_jk.get_k_only
+       325.0     5.4    6701    7459    6747  XC nr_uks
+       325.0     5.4    6701    7459    6747    fused nr_uks
+       331.3    27.4    6793    9666    6760  sgx get_jk K LR
+       331.3    27.4    6793    9666    6760    SGX.get_jk (object)
+       331.3    27.4    6793    9666    6760      SGX.get_jk (object)
+       331.3    27.4    6793    9666    6760        sgx_jk.get_k_only
+       364.3     5.3    6800    7489    6800  XC nr_uks
+       364.3     5.3    6800    7489    6800    fused nr_uks
+       370.5    27.3    6915    9674    6800  sgx get_jk K LR
+       370.5    27.3    6915    9674    6800    SGX.get_jk (object)
+       370.5    27.3    6915    9674    6800      SGX.get_jk (object)
+       370.5    27.3    6915    9674    6800        sgx_jk.get_k_only
+       403.6     5.3    6823    7512    6823  XC nr_uks
+       403.6     5.3    6823    7512    6823    fused nr_uks
+       409.7    27.2    6926    9697    6846  sgx get_jk K LR
+       409.7    27.2    6926    9697    6846    SGX.get_jk (object)
+       409.7    27.2    6926    9697    6846      SGX.get_jk (object)
+       409.7    27.2    6926    9697    6846        sgx_jk.get_k_only
+       442.0    69.5    6846    7491    6847  two-level build at a reference
+       442.0     6.7    6846    6847    6847    solvent _get_vind
+       450.5     6.6    6847    7491    6847    grids pruning
+       459.0    36.0    6847    7215    6847    XC nr_uks
+       459.0    35.9    6847    7215    6847      fused nr_uks
+       495.0    16.5    6847    6847    6847    VV10 nr_nlc_vxc
+       514.1    38.1    6863    9875    6985  two-level build: the cheap model
+       514.1     5.4    6863    7644    6932    XC nr_uks
+       514.1     5.4    6863    7644    6932      fused nr_uks
+       520.3    27.2    7093    9875    6956    sgx get_jk K LR
+       520.3    27.2    7093    9875    6956      SGX.get_jk (object)
+       520.3    27.2    7093    9875    6956        SGX.get_jk (object)
+       520.3    27.2    7093    9875    6956          sgx_jk.get_k_only
+       553.4    38.2    7008    9974    7099  two-level build: the cheap model
+       553.4     5.5    7008    7766    7054    XC nr_uks
+       553.4     5.5    7008    7766    7054      fused nr_uks
+       559.6    27.3    7100    9974    7094    sgx get_jk K LR
+       559.6    27.3    7100    9974    7094      SGX.get_jk (object)
+       559.6    27.3    7100    9974    7094        SGX.get_jk (object)
+       559.6    27.3    7100    9974    7094          sgx_jk.get_k_only
+       592.6    38.1    7119    9981    7130  two-level build: the cheap model
+       592.6     5.3    7119    7808    7119    XC nr_uks
+       592.6     5.3    7119    7808    7119      fused nr_uks
+       598.7    27.3    7170    9981    7130    sgx get_jk K LR
+       598.7    27.3    7170    9981    7130      SGX.get_jk (object)
+       598.7    27.3    7170    9981    7130        SGX.get_jk (object)
+       598.7    27.3    7170    9981    7130          sgx_jk.get_k_only
+       631.7    38.1    7130    9997    7147  two-level build: the cheap model
+       631.7     5.4    7130    7819    7130    XC nr_uks
+       631.7     5.4    7130    7819    7130      fused nr_uks
+       637.9    27.3    7226    9997    7147    sgx get_jk K LR
+       637.9    27.3    7226    9997    7147      SGX.get_jk (object)
+       637.9    27.3    7226    9997    7147        SGX.get_jk (object)
+       637.9    27.3    7226    9997    7147          sgx_jk.get_k_only
+       670.9    38.1    7147    9998    7078  two-level build: the cheap model
+       670.9     5.3    7147    7836    7147    XC nr_uks
+       670.9     5.3    7147    7836    7147      fused nr_uks
+       677.0    27.3    7124    9998    7147    sgx get_jk K LR
+       677.0    27.3    7124    9998    7147      SGX.get_jk (object)
+       677.0    27.3    7124    9998    7147        SGX.get_jk (object)
+       677.0    27.3    7124    9998    7147          sgx_jk.get_k_only
+       708.9    60.5    7078    7767    7078  two-level build at a reference
+       708.9     6.7    7078    7078    7078    solvent _get_vind
+       715.7    36.7    7078    7767    7078    XC nr_uks
+       715.7    36.7    7078    7767    7078      fused nr_uks
+       752.4    17.1    7078    7216    7078    VV10 nr_nlc_vxc
+       770.8    54.5    5463    5518    5518  grad XC+VV10 on the grid
+       770.8    36.9    5463    5518    5518    fused get_vxc_grad_q_uks
+       807.7    17.5    5518    5518    5518    grad VV10
+       825.2   146.4    5518   13072    5519  sgx grad K
+       971.6    17.5    5519    5741    5519  RI-J gradient
+       971.6    17.5    5519    5741    5519    RI-J gradient (engine)
+       991.0    21.9    5519    6256    5519  solvent grad_qv
+       994.5    18.4    5519    6256    5519    solvent _int1e_grids_deriv
+      1012.9     5.3    5519    5730    5730  solvent grad_solver
+    
+    by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+        1    146.4    13072     7555     5518  sgx grad K
+       17    401.5     9998     3175     5957  sgx get_jk K LR
+       34    801.9     9998     3661     5472  SGX.get_jk (object)
+       17    401.0     9998     3661     5472  sgx_jk.get_k_only
+        5    190.6     9998     3011     6863  two-level build: the cheap model
+       19    164.4     7836     1018     4534  XC nr_uks
+       19    164.1     7836     1018     4534  fused nr_uks
+        2    130.0     7767      689     7078  two-level build at a reference
+        4      9.4     7491      705     3977  grids pruning
+       17     78.0     7473      326     6846  RI-J (df_jk.get_j)
+       17      4.5     7473      326     6846  fitted solvent: charges within the J build
+       19     47.6     7226      172     6625  VV10 nr_nlc_vxc
+       17     13.3     7147       44     5287  eig
+       21      4.5     7147       23     5470  get_fock (DIIS)
+        3     16.9     7078        1     6846  solvent _get_vind
+        3     10.0     7078        1     6846  solvent _get_v (density -> potential)
+        5     16.5     7078        1     6846  solvent _int1e_grids_dot
+        2      6.6     7078        0        0  solvent _get_vmat (charges -> Fock)
+        3      2.5     6847       12     3964  grids build
+        2      3.6     6362      891     5472  SGXData.build
+        1     21.9     6256      737     5519  solvent grad_qv
+        1     18.4     6256      737     5519  solvent _int1e_grids_deriv
+        3      1.1     5957      180      101  SGX.build
+        1     17.5     5741      222     5519  RI-J gradient
+        1     17.5     5741      222     5519  RI-J gradient (engine)
+        1      5.3     5730      211     5519  solvent grad_solver
+        1     54.5     5518       54     5463  grad XC+VV10 on the grid
+        1     36.9     5518       54     5463  fused get_vxc_grad_q_uks
+       28     30.1     5518       10     5471  fused dot_terms_q
+        1     17.5     5518        0        0  grad VV10
+        1      0.4     5463        0     5463  grad hcore_generator
+        1     29.8     4320     2727     1593  fitted solvent: set-up
+        1     21.3     4320     2727     1593  solvent _make_K
+        1      0.8     3635      680     2956  RI-J engine data
+        2      2.7     2580     1185      213  solvent get_D_S
+        1      2.1     1559     1345      213  solvent surface build
+
+== big57_rij_e: the tree of 04:00 (03:56 to 04:13), 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07, no energy on the larger SGX grid
+>>> [  766.6 s,   5.8 GB] SCF (rijcosx): 766.5 s, E = -2067.4787363372, converged True, 2 Fock builds of the model; XC grid 1511344 points, VV10 grid 313528, 12810 surface points
+>>> [  766.6 s,   5.8 GB] parts of the SCF (766.5 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        17     399.9     396.4  51.7%   7.92  sgx_jk.get_k_only
+        19     163.5     163.5  21.3%   7.74  fused nr_uks
+        17      78.2      73.7   9.6%   7.79  RI-J (df_jk.get_j)
+        19      45.9      45.9   6.0%   7.98  VV10 nr_nlc_vxc
+         1      21.0      20.4   2.7%   7.80  solvent _make_K
+         4      13.2      13.2   1.7%   7.82  solvent _int1e_grids_dot
+        17      13.1      13.1   1.7%   3.52  eig
+         4       9.3       9.3   1.2%   7.95  grids pruning
+        17      29.7       7.9   1.0%   7.89  fitted solvent: set-up
+        41       4.9       4.9   0.6%   7.31  get_fock (DIIS)
+         2       3.6       3.6   0.5%   7.57  SGXData.build
+         7       3.0       3.0   0.4%   7.20  grids build
+         2       2.8       2.8   0.4%   7.67  solvent get_D_S
+        17       4.5       2.4   0.3%   1.99  fitted solvent: charges within the J build
+        19       2.3       2.3   0.3%   3.21  solvent _get_q
+        19     163.8       0.3   0.0%   6.95  XC nr_uks
+         5     190.2       0.1   0.0%   4.39  two-level build: the cheap model
+         2     128.4       0.0   0.0%   5.88  two-level build at a reference
+        34     799.9       0.0   0.0%   3.23  SGX.get_jk (object)
+         2      13.4       0.0   0.0%   2.12  solvent _get_vind
+        17     400.5       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.3   0.2%         (not in a wrapped part)
+>>> [ 1014.6 s,   5.8 GB] gradient (rijcosx): 248.0 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [ 1014.6 s,   5.8 GB] parts of the gradient (248.0 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     146.3     146.3  59.0%   7.87  sgx grad K
+        28      29.9      29.9  12.0%   7.87  fused dot_terms_q
+         1      18.4      18.4   7.4%   7.64  solvent _int1e_grids_deriv
+         1      17.5      17.5   7.1%   7.84  RI-J gradient (engine)
+         1      17.8      15.3   6.2%   7.99  grad VV10
+         1      36.6       9.2   3.7%   7.94  fused get_vxc_grad_q_uks
+         1       5.4       5.4   2.2%   7.27  solvent grad_solver
+         1       3.3       3.3   1.3%   7.67  solvent _int1e_grids_dot
+         1      21.9       0.0   0.0%   3.27  solvent grad_qv
+         1      54.5       0.0   0.0%   1.64  grad XC+VV10 on the grid
+         1       3.5       0.0   0.0%   0.00  solvent _get_vind
+         1      17.5       0.0   0.0%   0.00  RI-J gradient
+         1       3.3       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           1.9   0.8%         (not in a wrapped part)
+>>> [ 1014.6 s,   5.8 GB] total 1015 s
+guard: peak RSS about 13137 MB of 1e6 bytes, exit status 0
+    reference 1  E= -2067.47873515099  |g|= 0.0021  (2 |g|^2/gap= 3.57e-05)
+    reference 2  E= -2067.47873633719  E - predicted= 4.47e-10  |g|= 1.18e-05  (2 |g|^2/gap= 1.12e-09, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 437.48; reference 1 69.55; micro cycles of reference 1 196.86; reference 2 59.24
+  -- memory (mem_by_part.py):
+    4060 samples over 1015 s; peak 13139 MB, -861 MB against max_memory 14000; above the limit for 0 s
+    the peak was set between 906.6 and 906.8 s, inside:
+        depth 0: sgx grad K (146.3 s)
+    
+    parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+         3.7    29.7    1749    4509    4154  fitted solvent: set-up
+         3.7    21.0    1749    4509    3144    solvent _make_K
+        35.2     5.5    4722    5741    5021  XC nr_uks
+        35.3     5.4    4767    5741    5021    fused nr_uks
+        41.5    16.8    5026    7009    5474  sgx get_jk K LR
+        41.5    16.8    5026    7009    5474    SGX.get_jk (object)
+        41.5    16.8    5026    7009    5474      SGX.get_jk (object)
+
+== big57_rij_new: the tree of 01:20, the companion of the J build still on the fitting object (01:21 to 01:38), 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07, no energy on the larger SGX grid
+>>> [  763.5 s,   6.6 GB] SCF (rijcosx): 763.4 s, E = -2067.4787363372, converged True, 2 Fock builds of the model; XC grid 1511344 points, VV10 grid 313528, 12810 surface points
+>>> [  763.5 s,   6.6 GB] parts of the SCF (763.4 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        17     398.8     395.2  51.8%   7.92  sgx_jk.get_k_only
+        19     162.9     162.9  21.3%   7.75  fused nr_uks
+        17      77.7      73.2   9.6%   7.79  RI-J (df_jk.get_j)
+        19      45.5      45.5   6.0%   7.98  VV10 nr_nlc_vxc
+         1      21.0      20.4   2.7%   7.80  solvent _make_K
+         4      13.1      13.1   1.7%   7.82  solvent _int1e_grids_dot
+        17      12.9      12.9   1.7%   3.45  eig
+         4       9.3       9.3   1.2%   7.95  grids pruning
+        17      29.6       7.8   1.0%   7.91  fitted solvent: set-up
+        41       4.9       4.9   0.6%   7.33  get_fock (DIIS)
+         2       3.6       3.6   0.5%   7.55  SGXData.build
+         7       2.9       2.9   0.4%   7.22  grids build
+         2       2.9       2.9   0.4%   7.66  solvent get_D_S
+        17       4.5       2.4   0.3%   1.98  fitted solvent: charges within the J build
+        19       2.3       2.3   0.3%   3.24  solvent _get_q
+        19     163.2       0.3   0.0%   6.73  XC nr_uks
+         5     189.5       0.1   0.0%   4.63  two-level build: the cheap model
+         2     127.4       0.0   0.0%   5.79  two-level build at a reference
+        34     797.6       0.0   0.0%   6.18  SGX.get_jk (object)
+         2      13.4       0.0   0.0%   2.83  solvent _get_vind
+        17     399.3       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.3   0.2%         (not in a wrapped part)
+>>> [ 1012.5 s,   6.8 GB] gradient (rijcosx): 249.0 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [ 1012.5 s,   6.8 GB] parts of the gradient (249.0 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     147.8     147.8  59.4%   7.78  sgx grad K
+        28      29.9      29.9  12.0%   7.85  fused dot_terms_q
+         1      18.4      18.4   7.4%   7.62  solvent _int1e_grids_deriv
+         1      17.4      17.4   7.0%   7.85  RI-J gradient (engine)
+         1      17.3      14.9   6.0%   7.98  grad VV10
+         1      36.7       9.3   3.7%   7.93  fused get_vxc_grad_q_uks
+         1       5.4       5.4   2.2%   7.29  solvent grad_solver
+         1       3.3       3.3   1.3%   7.70  solvent _int1e_grids_dot
+         1      21.9       0.0   0.0%   3.67  solvent grad_qv
+         1      54.0       0.0   0.0%   1.68  grad XC+VV10 on the grid
+         1       3.4       0.0   0.0%   0.00  solvent _get_vind
+         1      17.5       0.0   0.0%   0.00  RI-J gradient
+         1       3.3       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           2.0   0.8%         (not in a wrapped part)
+>>> [ 1012.5 s,   6.8 GB] total 1013 s
+guard: peak RSS about 13224 MB of 1e6 bytes, exit status 0
+    reference 1  E= -2067.47873515099  |g|= 0.0021  (2 |g|^2/gap= 3.57e-05)
+    reference 2  E= -2067.4787363372  E - predicted= 4.47e-10  |g|= 1.18e-05  (2 |g|^2/gap= 1.12e-09, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 435.99; reference 1 69.03; micro cycles of reference 1 196.11; reference 2 58.86
+  -- memory (mem_by_part.py):
+    4052 samples over 1013 s; peak 13225 MB, -775 MB against max_memory 14000; above the limit for 0 s
+    the peak was set between 895.4 and 895.6 s, inside:
+        depth 0: sgx grad K (147.8 s)
+    
+    parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+         3.7    29.6    1763    4513    4158  fitted solvent: set-up
+         3.7    21.0    1763    4513    3149    solvent _make_K
+        35.1     5.5    4728    5744    5024  XC nr_uks
+        35.2     5.4    4728    5744    5024    fused nr_uks
+        41.5    16.9    5029    7024    5489  sgx get_jk K LR
+        41.5    16.9    5029    7024    5489    SGX.get_jk (object)
+        41.5    16.9    5029    7024    5489      SGX.get_jk (object)
+
+== big57_rij_final_mmap4: the tree as it ended with MALLOC_MMAP_THRESHOLD_=4194304 in the environment (07:19 to 07:31), on the faster clock: its times are not comparable with the others'
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07, no energy on the larger SGX grid
+>>> [  525.1 s,   4.2 GB] SCF (rijcosx): 525.0 s, E = -2067.4787363372, converged True, 2 Fock builds of the model; XC grid 1511344 points, VV10 grid 313528, 12810 surface points
+>>> [  525.1 s,   4.2 GB] parts of the SCF (525.0 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        17     270.2     267.7  51.0%   7.93  sgx_jk.get_k_only
+        19     117.6     117.6  22.4%   7.72  fused nr_uks
+        17      50.5      46.9   8.9%   7.78  RI-J (df_jk.get_j)
+        19      33.2      33.2   6.3%   7.92  VV10 nr_nlc_vxc
+         1      14.7      14.0   2.7%   7.77  solvent _make_K
+         4       8.7       8.7   1.7%   7.83  solvent _int1e_grids_dot
+        17       6.9       6.9   1.3%   3.92  eig
+         4       6.7       6.7   1.3%   7.87  grids pruning
+        17      20.5       5.3   1.0%   7.86  fitted solvent: set-up
+        41       3.2       3.2   0.6%   6.43  get_fock (DIIS)
+         2       3.2       3.2   0.6%   5.65  solvent get_D_S
+         2       2.4       2.4   0.5%   7.36  SGXData.build
+         7       2.0       2.0   0.4%   7.02  grids build
+        19       2.0       2.0   0.4%   3.60  solvent _get_q
+        17       3.5       1.8   0.3%   2.36  fitted solvent: charges within the J build
+        19     117.9       0.2   0.0%   6.19  XC nr_uks
+         5     129.8       0.1   0.0%   2.10  two-level build: the cheap model
+         2      91.4       0.0   0.0%   3.65  two-level build at a reference
+         2       8.9       0.0   0.0%   2.80  solvent _get_vind
+        34     540.3       0.0   0.0%   2.99  SGX.get_jk (object)
+        17     270.5       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.2   0.2%         (not in a wrapped part)
+>>> [  700.6 s,   4.3 GB] gradient (rijcosx): 175.5 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [  700.6 s,   4.3 GB] parts of the gradient (175.5 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     100.5     100.5  57.2%   7.89  sgx grad K
+        28      24.1      24.1  13.7%   7.88  fused dot_terms_q
+         1      12.5      12.5   7.1%   7.70  solvent _int1e_grids_deriv
+         1      11.2      11.2   6.4%   7.79  RI-J gradient (engine)
+         1      12.1      10.3   5.8%   7.95  grad VV10
+         1       6.8       6.8   3.9%   6.01  solvent grad_solver
+         1      28.1       6.0   3.4%   7.92  fused get_vxc_grad_q_uks
+         1       2.2       2.2   1.2%   7.73  solvent _int1e_grids_dot
+         1      40.3       0.0   0.0%   2.40  grad XC+VV10 on the grid
+         1      14.8       0.0   0.0%   3.90  solvent grad_qv
+         1       2.3       0.0   0.0%   0.00  solvent _get_vind
+         1      11.2       0.0   0.0%   0.00  RI-J gradient
+         1       2.2       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           1.6   0.9%         (not in a wrapped part)
+>>> [  700.6 s,   4.3 GB] total 701 s
+guard: peak RSS about 13161 MB of 1e6 bytes, exit status 0
+    reference 1  E= -2067.47873515098  |g|= 0.0021  (2 |g|^2/gap= 3.57e-05)
+    reference 2  E= -2067.4787363372  E - predicted= 4.48e-10  |g|= 1.18e-05  (2 |g|^2/gap= 1.12e-09, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 296.17; reference 1 49.65; micro cycles of reference 1 133.92; reference 2 42.04
+  -- memory (mem_by_part.py):
+    2804 samples over 701 s; peak 13162 MB, -838 MB against max_memory 14000; above the limit for 0 s
+    the peak was set between 634.8 and 635.0 s, inside:
+        depth 0: sgx grad K (100.5 s)
+    
+    parts of 5 s or more, in order: start (s), wall (s), resident at entry, peak inside, at exit (MB)
+         3.8    20.5    1559    4279    3914  fitted solvent: set-up
+         3.8    14.7    1559    4279    2914    solvent _make_K
+        30.1    11.3    4697    6711    5121  sgx get_jk K LR
+        30.1    11.3    4697    6711    5121    SGX.get_jk (object)
+        30.1    11.3    4697    6711    5121      SGX.get_jk (object)
+        30.1    11.3    4697    6711    5121        sgx_jk.get_k_only
+        49.4     8.7    5467    6925    5318  sgx get_jk K LR
+

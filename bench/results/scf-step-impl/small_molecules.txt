@@ -1,0 +1,407 @@
+Small molecules in SMD water by what stops the micro cycles of the two-level SCF
+(bench/diag/scf_step/two_level_small.py; def2-TZVPD, from scratch; water, NH2, HCN, acetate, NH4+, phenolate).
+Variants: default (the tree's rule); nofit (the cheap model's exact solvent term); trust (MICRO_PRED_REL = 0: the
+prediction always trusted) and bound (inf: never); nobound (MICRO_E2TOL = None: the two thresholds alone); tag (the
+tag's thresholds, 0.1 and 0.3, on the tree); plain (no two-level SCF). Each line: energy, seconds, the builds, and
+for each reference build of the model its orbital gradient, the second-order bound 2 |g|^2 / gap and the distance of
+its energy from the predicted one. small_old and small_old_1e-11: the tag's code as it is. small_old_k and small_new_k: the tag's code and
+the tree as it ended, one after the other on the faster clock (the tag's side met 2.5 GHz, the tree's 3.1: the
+seconds of that pair are not used; those at 2.0 GHz are small_old and the "new" runs of chain_e.sh).
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+
+####################################################################################################
+# the tree as it ended (chain_i.sh, 2026-12-24 06:58 to 07:10, on the faster clock)
+####################################################################################################
+
+== small_rij_new (new) 06:58:31
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-09
+water      rijcosx  default        E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 1.28e-13
+water      rijcosx  nofit          E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000137, bound 7.69e-08; ref 2: |g| 2.26e-06, bound 2.09e-11, E - predicted 4.26e-14
+water      rijcosx  trust          E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 1.28e-13
+water      rijcosx  bound          E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 1.99e-13
+water      rijcosx  nobound        E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 1.85e-13
+water      rijcosx  tag            E = -76.44507156075     0.6 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 5.41e-07, bound 1.2e-12, E - predicted 2.56e-13
+water      rijcosx  plain          E = -76.44507156075     1.3 s  converged True  builds 8 (plain)
+nh2        rijcosx  default        E = -55.87908328869     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 2.84e-14
+nh2        rijcosx  nofit          E = -55.87908328870     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000189, bound 1.83e-07; ref 2: |g| 4.89e-06, bound 1.23e-10, E - predicted 9.95e-14
+nh2        rijcosx  trust          E = -55.87908328869     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 5.68e-14
+nh2        rijcosx  bound          E = -55.87908328869     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted -7.11e-15
+nh2        rijcosx  nobound        E = -55.87908328869     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 0
+nh2        rijcosx  tag            E = -55.87908328875     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 1.03e-06, bound 5.41e-12, E - predicted -4.26e-14
+nh2        rijcosx  plain          E = -55.87908328875     1.7 s  converged True  builds 9 (plain)
+hcn        rijcosx  default        E = -93.43588090306     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 2.12e-12
+hcn        rijcosx  nofit          E = -93.43588090307     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000431, bound 7.1e-07; ref 2: |g| 4.95e-06, bound 9.37e-11, E - predicted 1.26e-12
+hcn        rijcosx  trust          E = -93.43588090306     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.99e-12
+hcn        rijcosx  bound          E = -93.43588090306     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.93e-12
+hcn        rijcosx  nobound        E = -93.43588090306     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.71e-12
+hcn        rijcosx  tag            E = -93.43588090307     0.8 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 9.37e-07, bound 3.36e-12, E - predicted 2.02e-12
+hcn        rijcosx  plain          E = -93.43588090304     1.3 s  converged True  builds 8 (plain)
+acetate    rijcosx  default        E = -228.65818623397     3.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -1.11e-12
+acetate    rijcosx  nofit          E = -228.65818623397     4.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000708, bound 2.57e-06; ref 2: |g| 3.45e-06, bound 6.08e-11, E - predicted -2.84e-12
+acetate    rijcosx  trust          E = -228.65818623397     3.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted 2.64e-12
+acetate    rijcosx  bound          E = -228.65818623397     3.8 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -7.11e-13
+acetate    rijcosx  nobound        E = -228.65818623397     3.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -2.07e-12
+acetate    rijcosx  tag            E = -228.65818623397     3.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -3.5e-12
+acetate    rijcosx  plain          E = -228.65818623402     8.0 s  converged True  builds 11 (plain)
+nh4        rijcosx  default        E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -1.72e-12
+nh4        rijcosx  nofit          E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000369, bound 3.89e-07; ref 2: |g| 6.56e-06, bound 1.23e-10, E - predicted -2.08e-12
+nh4        rijcosx  trust          E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -2.23e-12
+nh4        rijcosx  bound          E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -1.92e-12
+nh4        rijcosx  nobound        E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -2.22e-12
+nh4        rijcosx  tag            E = -57.01468967866     1.1 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 6.85e-07, bound 1.34e-12, E - predicted -2.3e-12
+nh4        rijcosx  plain          E = -57.01468967869     2.7 s  converged True  builds 8 (plain)
+phenolate  rijcosx  default        E = -307.00146491608    14.2 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 2.03e-11
+phenolate  rijcosx  nofit          E = -307.00146491608    15.6 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.1e-05; ref 2: |g| 1.36e-05, bound 1.17e-09, E - predicted 2.06e-11
+phenolate  rijcosx  trust          E = -307.00146491608    14.3 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 1.72e-11
+phenolate  rijcosx  bound          E = -307.00146491612    15.2 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 2.08e-06, bound 2.74e-11, E - predicted 2.64e-11
+phenolate  rijcosx  nobound        E = -307.00146491608    14.3 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 2.53e-11
+phenolate  rijcosx  tag            E = -307.00146491612    15.3 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 2.08e-06, bound 2.74e-11, E - predicted 3.12e-11
+phenolate  rijcosx  plain          E = -307.00146491615    31.2 s  converged True  builds 13 (plain)
+guard: peak RSS about 1297 MB of 1e6 bytes, exit status 0
+
+== small_exact_new (new) 07:01:29
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-09
+water      exact    default        E = -76.44506777652     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 3.13e-06, bound 4.02e-11, E - predicted 5.4e-13
+water      exact    nofit          E = -76.44506777652     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000149, bound 9.12e-08; ref 2: |g| 2.8e-06, bound 3.21e-11, E - predicted 1.42e-14
+water      exact    nobound        E = -76.44506777652     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 3.13e-06, bound 4.02e-11, E - predicted 5.26e-13
+water      exact    tag            E = -76.44506777653     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 6.62e-07, bound 1.79e-12, E - predicted 5.26e-13
+water      exact    plain          E = -76.44506777653     1.2 s  converged True  builds 8 (plain)
+nh2        exact    default        E = -55.87908082010     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 5.29e-06, bound 1.44e-10, E - predicted -2.84e-14
+nh2        exact    nofit          E = -55.87908082011     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000185, bound 1.75e-07; ref 2: |g| 4.93e-06, bound 1.25e-10, E - predicted 7.82e-14
+nh2        exact    nobound        E = -55.87908082010     0.7 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 5.29e-06, bound 1.44e-10, E - predicted -1.42e-14
+nh2        exact    tag            E = -55.87908082016     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 1.03e-06, bound 5.42e-12, E - predicted -7.11e-14
+nh2        exact    plain          E = -55.87908082016     1.6 s  converged True  builds 9 (plain)
+hcn        exact    default        E = -93.43587951606     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 5.96e-06, bound 1.36e-10, E - predicted 1.76e-12
+hcn        exact    nofit          E = -93.43587951606     0.9 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000427, bound 6.97e-07; ref 2: |g| 4.79e-06, bound 8.77e-11, E - predicted 1.35e-12
+hcn        exact    nobound        E = -93.43587951606     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 5.96e-06, bound 1.36e-10, E - predicted 1.99e-12
+hcn        exact    tag            E = -93.43587951607     0.9 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 9.51e-07, bound 3.46e-12, E - predicted 1.98e-12
+hcn        exact    plain          E = -93.43587951606     1.2 s  converged True  builds 8 (plain)
+acetate    exact    default        E = -228.65816901954     4.7 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 6.91e-12
+acetate    exact    nofit          E = -228.65816901954     4.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.00074, bound 2.8e-06; ref 2: |g| 2.56e-06, bound 3.35e-11, E - predicted 5.97e-12
+acetate    exact    nobound        E = -228.65816901954     4.6 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 4.46e-12
+acetate    exact    tag            E = -228.65816901954     4.5 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 7.53e-12
+acetate    exact    plain          E = -228.65816901959     7.8 s  converged True  builds 11 (plain)
+nh4        exact    default        E = -57.01467010109     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 4.78e-06, bound 6.52e-11, E - predicted -9.24e-14
+nh4        exact    nofit          E = -57.01467010109     1.1 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000403, bound 4.64e-07; ref 2: |g| 5.55e-06, bound 8.79e-11, E - predicted 3.34e-13
+nh4        exact    nobound        E = -57.01467010109     1.1 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 4.78e-06, bound 6.52e-11, E - predicted 9.24e-14
+nh4        exact    tag            E = -57.01467010110     1.1 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 8.8e-07, bound 2.21e-12, E - predicted 4.05e-13
+nh4        exact    plain          E = -57.01467010113     2.3 s  converged True  builds 7 (plain)
+phenolate  exact    default        E = -307.00143430046    20.3 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 3.06e-06, bound 5.96e-11, E - predicted 3.33e-11
+phenolate  exact    nofit          E = -307.00143430045    20.9 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00139, bound 1.24e-05; ref 2: |g| 7.66e-06, bound 3.73e-10, E - predicted 3.03e-11
+phenolate  exact    nobound        E = -307.00143430042    19.5 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 1.44e-05, bound 1.31e-09, E - predicted 3.22e-11
+phenolate  exact    tag            E = -307.00143430046    20.4 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 3.06e-06, bound 5.96e-11, E - predicted 4.21e-11
+phenolate  exact    plain          E = -307.00143430051    39.2 s  converged True  builds 12 (plain)
+guard: peak RSS about 11648 MB of 1e6 bytes, exit status 0
+
+== small_rij_new_1e-11 (new) 07:04:18
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-11
+acetate    rijcosx  default        E = -228.65818623398     4.9 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted 8.53e-14
+acetate    rijcosx  trust          E = -228.65818623398     4.8 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted 1.42e-13
+acetate    rijcosx  bound          E = -228.65818623398     4.7 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted -4.35e-12
+acetate    rijcosx  tag            E = -228.65818623398     4.8 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted -1.11e-12
+phenolate  rijcosx  default        E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.41e-11
+phenolate  rijcosx  trust          E = -307.00146491612    21.6 s  converged True  builds 3 + 8 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 1.38e-06, bound 1.22e-11, E - predicted 2.14e-11; ref 3: |g| 1.05e-07, bound 7.04e-14, E - predicted 1.88e-12
+phenolate  rijcosx  bound          E = -307.00146491612    18.5 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.78e-11
+phenolate  rijcosx  tag            E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 2.07e-11
+guard: peak RSS about 1312 MB of 1e6 bytes, exit status 0
+
+== small_exact_new_1e-11 (new) 07:05:56
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-11
+acetate    exact    default        E = -228.65816901955     5.4 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 4.59e-07, bound 1.08e-12, E - predicted 8.1e-12
+acetate    exact    nobound        E = -228.65816901955     5.3 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 4.59e-07, bound 1.08e-12, E - predicted 8.1e-12
+acetate    exact    tag            E = -228.65816901955     5.3 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 4.59e-07, bound 1.08e-12, E - predicted 3.67e-12
+phenolate  exact    default        E = -307.00143430046    23.5 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.06e-06, bound 7.17e-12, E - predicted 1.84e-11
+phenolate  exact    nobound        E = -307.00143430046    23.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.06e-06, bound 7.17e-12, E - predicted 2.29e-11
+phenolate  exact    tag            E = -307.00143430046    35.4 s  converged True  builds 2 + 20 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.02e-06, bound 6.67e-12, E - predicted 2.05e-11
+guard: peak RSS about 11660 MB of 1e6 bytes, exit status 0
+
+== small_old_1e-11 (old) 07:07:37
+scf.two_level: {'MICRO_ETOL': 0.1, 'MICRO_GTOL': 0.3}; conv_tol 1e-11
+acetate    rijcosx  default        E = -228.65818623398     6.0 s  converged True  builds 2 + 7 + 11  ref 1: |g| 0.000683, bound 2.38e-06; ref 2: |g| 2.9e-07, bound 4.32e-13, E - predicted -7.11e-13
+acetate    exact    default        E = -228.65816901955     6.0 s  converged True  builds 2 + 6 + 11  ref 1: |g| 0.000719, bound 2.65e-06; ref 2: |g| 3.97e-07, bound 8.07e-13, E - predicted 6.51e-12
+phenolate  rijcosx  default        E = -307.00146491612    23.8 s  converged True  builds 2 + 8 + 13  ref 1: |g| 0.00131, bound 1.09e-05; ref 2: |g| 8.37e-07, bound 4.45e-12, E - predicted 1.79e-11
+phenolate  exact    default        E = -307.00143430046    25.8 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00138, bound 1.22e-05; ref 2: |g| 1.05e-06, bound 7.06e-12, E - predicted 1.95e-11
+guard: peak RSS about 11573 MB of 1e6 bytes, exit status 0
+
+== small_rij_trust_repeat (new) 07:08:39
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-11
+phenolate  rijcosx  trust          E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 2.03e-11
+phenolate  rijcosx  default        E = -307.00146491612    18.5 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.39e-11
+overwrite output file: scratch/step_impl/small_rij_trust_repeat/phenolate_rijcosx_trust_1e-11.out
+phenolate  rijcosx  trust          E = -307.00146491612    19.9 s  converged True  builds 3 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 1.38e-06, bound 1.22e-11, E - predicted 1.05e-11; ref 3: |g| 9.84e-07, bound 6.17e-12, E - predicted 7.33e-12
+overwrite output file: scratch/step_impl/small_rij_trust_repeat/phenolate_rijcosx_default_1e-11.out
+phenolate  rijcosx  default        E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 3.21e-11
+overwrite output file: scratch/step_impl/small_rij_trust_repeat/phenolate_rijcosx_trust_1e-11.out
+phenolate  rijcosx  trust          E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.48e-11
+overwrite output file: scratch/step_impl/small_rij_trust_repeat/phenolate_rijcosx_default_1e-11.out
+phenolate  rijcosx  default        E = -307.00146491612    18.6 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.92e-11
+guard: peak RSS about 1307 MB of 1e6 bytes, exit status 0
+
+####################################################################################################
+# the tree of 04:00 and the tag's code (chain_e.sh, 04:24 to 04:39, 2.0 GHz); "new" is that tree
+####################################################################################################
+
+== small_rij_new (new) 04:24:17
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-09
+output file: scratch/step_impl/small_rij_new/water_rijcosx_default_1e-09.out
+water      rijcosx  default        E = -76.44507156074     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 2.7e-13
+output file: scratch/step_impl/small_rij_new/water_rijcosx_nofit_1e-09.out
+water      rijcosx  nofit          E = -76.44507156074     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000137, bound 7.69e-08; ref 2: |g| 2.26e-06, bound 2.09e-11, E - predicted 5.68e-14
+output file: scratch/step_impl/small_rij_new/water_rijcosx_trust_1e-09.out
+water      rijcosx  trust          E = -76.44507156074     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 3.41e-13
+output file: scratch/step_impl/small_rij_new/water_rijcosx_bound_1e-09.out
+water      rijcosx  bound          E = -76.44507156074     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 2.42e-13
+output file: scratch/step_impl/small_rij_new/water_rijcosx_nobound_1e-09.out
+water      rijcosx  nobound        E = -76.44507156074     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 2.27e-13
+output file: scratch/step_impl/small_rij_new/water_rijcosx_tag_1e-09.out
+water      rijcosx  tag            E = -76.44507156075     0.9 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 5.41e-07, bound 1.2e-12, E - predicted 2.7e-13
+output file: scratch/step_impl/small_rij_new/water_rijcosx_plain_1e-09.out
+water      rijcosx  plain          E = -76.44507156075     1.8 s  converged True  builds 8 (plain)
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_default_1e-09.out
+nh2        rijcosx  default        E = -55.87908328869     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 9.95e-14
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_nofit_1e-09.out
+nh2        rijcosx  nofit          E = -55.87908328870     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000189, bound 1.83e-07; ref 2: |g| 4.89e-06, bound 1.23e-10, E - predicted 9.24e-14
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_trust_1e-09.out
+nh2        rijcosx  trust          E = -55.87908328869     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted -7.11e-15
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_bound_1e-09.out
+nh2        rijcosx  bound          E = -55.87908328869     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 4.97e-14
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_nobound_1e-09.out
+nh2        rijcosx  nobound        E = -55.87908328870     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 4.26e-14
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_tag_1e-09.out
+nh2        rijcosx  tag            E = -55.87908328875     1.0 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000188, bound 1.82e-07
+output file: scratch/step_impl/small_rij_new/nh2_rijcosx_plain_1e-09.out
+nh2        rijcosx  plain          E = -55.87908328875     2.4 s  converged True  builds 9 (plain)
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_default_1e-09.out
+hcn        rijcosx  default        E = -93.43588090306     1.2 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.92e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_nofit_1e-09.out
+hcn        rijcosx  nofit          E = -93.43588090307     1.3 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000431, bound 7.1e-07; ref 2: |g| 4.95e-06, bound 9.37e-11, E - predicted 1.25e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_trust_1e-09.out
+hcn        rijcosx  trust          E = -93.43588090306     1.3 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.8e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_bound_1e-09.out
+hcn        rijcosx  bound          E = -93.43588090306     1.2 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.98e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_nobound_1e-09.out
+hcn        rijcosx  nobound        E = -93.43588090306     1.2 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.73e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_tag_1e-09.out
+hcn        rijcosx  tag            E = -93.43588090307     1.3 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 9.37e-07, bound 3.36e-12, E - predicted 1.86e-12
+output file: scratch/step_impl/small_rij_new/hcn_rijcosx_plain_1e-09.out
+hcn        rijcosx  plain          E = -93.43588090304     2.0 s  converged True  builds 8 (plain)
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_default_1e-09.out
+acetate    rijcosx  default        E = -228.65818623397     6.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -2.44e-12
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_nofit_1e-09.out
+acetate    rijcosx  nofit          E = -228.65818623397     6.5 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000708, bound 2.57e-06; ref 2: |g| 3.45e-06, bound 6.08e-11, E - predicted -2.79e-12
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_trust_1e-09.out
+acetate    rijcosx  trust          E = -228.65818623397     6.2 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted 7.11e-13
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_bound_1e-09.out
+acetate    rijcosx  bound          E = -228.65818623397     6.2 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -1.79e-12
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_nobound_1e-09.out
+acetate    rijcosx  nobound        E = -228.65818623397     6.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -2.64e-12
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_tag_1e-09.out
+acetate    rijcosx  tag            E = -228.65818623397     6.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted 2.53e-12
+output file: scratch/step_impl/small_rij_new/acetate_rijcosx_plain_1e-09.out
+acetate    rijcosx  plain          E = -228.65818623402    12.9 s  converged True  builds 11 (plain)
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_default_1e-09.out
+nh4        rijcosx  default        E = -57.01468967865     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -2.03e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_nofit_1e-09.out
+nh4        rijcosx  nofit          E = -57.01468967865     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000369, bound 3.89e-07; ref 2: |g| 6.56e-06, bound 1.23e-10, E - predicted -2.07e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_trust_1e-09.out
+nh4        rijcosx  trust          E = -57.01468967865     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -1.76e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_bound_1e-09.out
+nh4        rijcosx  bound          E = -57.01468967865     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -1.98e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_nobound_1e-09.out
+nh4        rijcosx  nobound        E = -57.01468967865     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -2.34e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_tag_1e-09.out
+nh4        rijcosx  tag            E = -57.01468967866     1.5 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 6.85e-07, bound 1.34e-12, E - predicted -2.38e-12
+output file: scratch/step_impl/small_rij_new/nh4_rijcosx_plain_1e-09.out
+nh4        rijcosx  plain          E = -57.01468967869     3.9 s  converged True  builds 8 (plain)
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_default_1e-09.out
+phenolate  rijcosx  default        E = -307.00146491608    22.4 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 3.01e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_nofit_1e-09.out
+phenolate  rijcosx  nofit          E = -307.00146491608    24.3 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.1e-05; ref 2: |g| 1.36e-05, bound 1.17e-09, E - predicted 2.07e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_trust_1e-09.out
+phenolate  rijcosx  trust          E = -307.00146491608    22.5 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 2.65e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_bound_1e-09.out
+phenolate  rijcosx  bound          E = -307.00146491612    23.7 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 2.08e-06, bound 2.74e-11, E - predicted 2.54e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_nobound_1e-09.out
+phenolate  rijcosx  nobound        E = -307.00146491608    22.4 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 2.42e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_tag_1e-09.out
+phenolate  rijcosx  tag            E = -307.00146491612    23.7 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 2.08e-06, bound 2.74e-11, E - predicted 2.48e-11
+output file: scratch/step_impl/small_rij_new/phenolate_rijcosx_plain_1e-09.out
+phenolate  rijcosx  plain          E = -307.00146491615    48.5 s  converged True  builds 13 (plain)
+guard: peak RSS about 1390 MB of 1e6 bytes, exit status 0
+
+== small_exact_new (new) 04:28:54
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-09
+output file: scratch/step_impl/small_exact_new/water_exact_default_1e-09.out
+water      exact    default        E = -76.44506777652     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 3.13e-06, bound 4.02e-11, E - predicted 4.97e-13
+output file: scratch/step_impl/small_exact_new/water_exact_nofit_1e-09.out
+water      exact    nofit          E = -76.44506777652     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000149, bound 9.12e-08; ref 2: |g| 2.8e-06, bound 3.21e-11, E - predicted -1.42e-14
+output file: scratch/step_impl/small_exact_new/water_exact_nobound_1e-09.out
+water      exact    nobound        E = -76.44506777652     0.9 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 3.13e-06, bound 4.02e-11, E - predicted 3.41e-13
+output file: scratch/step_impl/small_exact_new/water_exact_tag_1e-09.out
+water      exact    tag            E = -76.44506777653     0.9 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 6.62e-07, bound 1.79e-12, E - predicted 2.98e-13
+output file: scratch/step_impl/small_exact_new/water_exact_plain_1e-09.out
+water      exact    plain          E = -76.44506777653     1.7 s  converged True  builds 8 (plain)
+output file: scratch/step_impl/small_exact_new/nh2_exact_default_1e-09.out
+nh2        exact    default        E = -55.87908082010     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 5.29e-06, bound 1.44e-10, E - predicted -2.84e-14
+output file: scratch/step_impl/small_exact_new/nh2_exact_nofit_1e-09.out
+nh2        exact    nofit          E = -55.87908082011     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000185, bound 1.75e-07; ref 2: |g| 4.93e-06, bound 1.25e-10, E - predicted 9.95e-14
+output file: scratch/step_impl/small_exact_new/nh2_exact_nobound_1e-09.out
+nh2        exact    nobound        E = -55.87908082010     1.0 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 5.29e-06, bound 1.44e-10, E - predicted 2.13e-14
+output file: scratch/step_impl/small_exact_new/nh2_exact_tag_1e-09.out
+nh2        exact    tag            E = -55.87908082016     1.0 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 1.03e-06, bound 5.42e-12, E - predicted 6.39e-14
+output file: scratch/step_impl/small_exact_new/nh2_exact_plain_1e-09.out
+nh2        exact    plain          E = -55.87908082016     2.2 s  converged True  builds 9 (plain)
+output file: scratch/step_impl/small_exact_new/hcn_exact_default_1e-09.out
+hcn        exact    default        E = -93.43587951606     1.3 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 5.96e-06, bound 1.36e-10, E - predicted 1.85e-12
+output file: scratch/step_impl/small_exact_new/hcn_exact_nofit_1e-09.out
+hcn        exact    nofit          E = -93.43587951606     1.3 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000427, bound 6.97e-07; ref 2: |g| 4.79e-06, bound 8.77e-11, E - predicted 1.34e-12
+output file: scratch/step_impl/small_exact_new/hcn_exact_nobound_1e-09.out
+hcn        exact    nobound        E = -93.43587951606     1.3 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 5.96e-06, bound 1.36e-10, E - predicted 1.9e-12
+output file: scratch/step_impl/small_exact_new/hcn_exact_tag_1e-09.out
+hcn        exact    tag            E = -93.43587951607     1.4 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 9.51e-07, bound 3.46e-12, E - predicted 1.85e-12
+output file: scratch/step_impl/small_exact_new/hcn_exact_plain_1e-09.out
+hcn        exact    plain          E = -93.43587951606     1.7 s  converged True  builds 8 (plain)
+output file: scratch/step_impl/small_exact_new/acetate_exact_default_1e-09.out
+acetate    exact    default        E = -228.65816901954     7.0 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 4.69e-12
+output file: scratch/step_impl/small_exact_new/acetate_exact_nofit_1e-09.out
+acetate    exact    nofit          E = -228.65816901954     7.7 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.00074, bound 2.8e-06; ref 2: |g| 2.56e-06, bound 3.35e-11, E - predicted 6.25e-12
+output file: scratch/step_impl/small_exact_new/acetate_exact_nobound_1e-09.out
+acetate    exact    nobound        E = -228.65816901954     7.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 2.53e-12
+output file: scratch/step_impl/small_exact_new/acetate_exact_tag_1e-09.out
+acetate    exact    tag            E = -228.65816901954     7.0 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 5.26e-12
+output file: scratch/step_impl/small_exact_new/acetate_exact_plain_1e-09.out
+acetate    exact    plain          E = -228.65816901959    11.7 s  converged True  builds 11 (plain)
+output file: scratch/step_impl/small_exact_new/nh4_exact_default_1e-09.out
+nh4        exact    default        E = -57.01467010109     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 4.78e-06, bound 6.52e-11, E - predicted 2.2e-13
+output file: scratch/step_impl/small_exact_new/nh4_exact_nofit_1e-09.out
+nh4        exact    nofit          E = -57.01467010109     1.6 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000403, bound 4.64e-07; ref 2: |g| 5.55e-06, bound 8.79e-11, E - predicted 3.34e-13
+output file: scratch/step_impl/small_exact_new/nh4_exact_nobound_1e-09.out
+nh4        exact    nobound        E = -57.01467010109     1.5 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 4.78e-06, bound 6.52e-11, E - predicted 6.39e-14
+output file: scratch/step_impl/small_exact_new/nh4_exact_tag_1e-09.out
+nh4        exact    tag            E = -57.01467010110     1.6 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 8.8e-07, bound 2.21e-12, E - predicted -1.07e-13
+output file: scratch/step_impl/small_exact_new/nh4_exact_plain_1e-09.out
+nh4        exact    plain          E = -57.01467010113     3.3 s  converged True  builds 7 (plain)
+output file: scratch/step_impl/small_exact_new/phenolate_exact_default_1e-09.out
+phenolate  exact    default        E = -307.00143430046    31.4 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 3.06e-06, bound 5.96e-11, E - predicted 4.09e-11
+output file: scratch/step_impl/small_exact_new/phenolate_exact_nofit_1e-09.out
+phenolate  exact    nofit          E = -307.00143430045    32.5 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00139, bound 1.24e-05; ref 2: |g| 7.66e-06, bound 3.73e-10, E - predicted 2.97e-11
+output file: scratch/step_impl/small_exact_new/phenolate_exact_nobound_1e-09.out
+phenolate  exact    nobound        E = -307.00143430042    30.1 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 1.44e-05, bound 1.31e-09, E - predicted 4.52e-11
+output file: scratch/step_impl/small_exact_new/phenolate_exact_tag_1e-09.out
+phenolate  exact    tag            E = -307.00143430046    31.3 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 3.06e-06, bound 5.96e-11, E - predicted 3.79e-11
+output file: scratch/step_impl/small_exact_new/phenolate_exact_plain_1e-09.out
+phenolate  exact    plain          E = -307.00143430051    59.7 s  converged True  builds 12 (plain)
+guard: peak RSS about 11703 MB of 1e6 bytes, exit status 0
+
+== small_rij_new_1e-11 (new) 04:33:09
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-11
+output file: scratch/step_impl/small_rij_new_1e-11/acetate_rijcosx_default_1e-11.out
+acetate    rijcosx  default        E = -228.65818623398     7.5 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted -4.83e-13
+output file: scratch/step_impl/small_rij_new_1e-11/acetate_rijcosx_trust_1e-11.out
+acetate    rijcosx  trust          E = -228.65818623398     7.5 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted 5.4e-13
+output file: scratch/step_impl/small_rij_new_1e-11/acetate_rijcosx_bound_1e-11.out
+acetate    rijcosx  bound          E = -228.65818623398     7.4 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 6.62e-07, bound 2.24e-12, E - predicted -3.21e-12
+output file: scratch/step_impl/small_rij_new_1e-11/acetate_rijcosx_tag_1e-11.out
+acetate    rijcosx  tag            E = -228.65818623398     7.7 s  converged True  builds 2 + 6 + 11  ref 1: |g| 0.000701, bound 2.52e-06; ref 2: |g| 3.17e-07, bound 5.14e-13, E - predicted -2.64e-12
+output file: scratch/step_impl/small_rij_new_1e-11/phenolate_rijcosx_default_1e-11.out
+phenolate  rijcosx  default        E = -307.00146491612    29.0 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.38e-11
+output file: scratch/step_impl/small_rij_new_1e-11/phenolate_rijcosx_trust_1e-11.out
+phenolate  rijcosx  trust          E = -307.00146491612    28.9 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 1.75e-11
+output file: scratch/step_impl/small_rij_new_1e-11/phenolate_rijcosx_bound_1e-11.out
+phenolate  rijcosx  bound          E = -307.00146491612    28.8 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.5e-07, bound 4.59e-12, E - predicted 2.22e-11
+output file: scratch/step_impl/small_rij_new_1e-11/phenolate_rijcosx_tag_1e-11.out
+phenolate  rijcosx  tag            E = -307.00146491612    40.9 s  converged True  builds 2 + 15 + 13  ref 1: |g| 0.00131, bound 1.1e-05; ref 2: |g| 8.31e-07, bound 4.39e-12, E - predicted 2.07e-11
+guard: peak RSS about 1398 MB of 1e6 bytes, exit status 0
+
+== small_exact_new_1e-11 (new) 04:35:47
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-11
+output file: scratch/step_impl/small_exact_new_1e-11/acetate_exact_default_1e-11.out
+acetate    exact    default        E = -228.65816901955     8.4 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 4.59e-07, bound 1.08e-12, E - predicted 6.85e-12
+output file: scratch/step_impl/small_exact_new_1e-11/acetate_exact_nobound_1e-11.out
+acetate    exact    nobound        E = -228.65816901955     8.3 s  converged True  builds 2 + 5 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 4.59e-07, bound 1.08e-12, E - predicted 7.42e-12
+output file: scratch/step_impl/small_exact_new_1e-11/acetate_exact_tag_1e-11.out
+acetate    exact    tag            E = -228.65816901955     8.6 s  converged True  builds 2 + 6 + 11  ref 1: |g| 0.000749, bound 2.87e-06; ref 2: |g| 3.49e-07, bound 6.22e-13, E - predicted 3.72e-12
+output file: scratch/step_impl/small_exact_new_1e-11/phenolate_exact_default_1e-11.out
+phenolate  exact    default        E = -307.00143430046    36.5 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.06e-06, bound 7.17e-12, E - predicted 2.69e-11
+output file: scratch/step_impl/small_exact_new_1e-11/phenolate_exact_nobound_1e-11.out
+phenolate  exact    nobound        E = -307.00143430046    40.3 s  converged True  builds 3 + 6 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.61e-06, bound 1.65e-11, E - predicted 2.23e-11; ref 3: |g| 1.1e-06, bound 7.67e-12, E - predicted 5.97e-12
+output file: scratch/step_impl/small_exact_new_1e-11/phenolate_exact_tag_1e-11.out
+phenolate  exact    tag            E = -307.00143430046    36.7 s  converged True  builds 2 + 6 + 13  ref 1: |g| 0.0014, bound 1.24e-05; ref 2: |g| 1.06e-06, bound 7.17e-12, E - predicted 2.83e-11
+guard: peak RSS about 11706 MB of 1e6 bytes, exit status 0
+
+== small_old (old) 04:38:08
+scf.two_level: {'MICRO_ETOL': 0.1, 'MICRO_GTOL': 0.3}; conv_tol 1e-09
+output file: scratch/step_impl/small_old/water_rijcosx_default_1e-09.out
+water      rijcosx  default        E = -76.44507156075     1.0 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000137, bound 7.69e-08; ref 2: |g| 6.7e-07, bound 1.84e-12, E - predicted 8.53e-14
+output file: scratch/step_impl/small_old/water_exact_default_1e-09.out
+water      exact    default        E = -76.44506777653     0.9 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000149, bound 9.12e-08; ref 2: |g| 7.86e-07, bound 2.54e-12, E - predicted 9.95e-14
+output file: scratch/step_impl/small_old/nh2_rijcosx_default_1e-09.out
+nh2        rijcosx  default        E = -55.87908328875     1.1 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000189, bound 1.83e-07; ref 2: |g| 9.45e-07, bound 4.58e-12, E - predicted 4.26e-14
+output file: scratch/step_impl/small_old/nh2_exact_default_1e-09.out
+nh2        exact    default        E = -55.87908082016     1.1 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000185, bound 1.75e-07; ref 2: |g| 9.16e-07, bound 4.31e-12, E - predicted 4.97e-14
+output file: scratch/step_impl/small_old/hcn_rijcosx_default_1e-09.out
+hcn        rijcosx  default        E = -93.43588090307     1.4 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000431, bound 7.1e-07; ref 2: |g| 8.07e-07, bound 2.49e-12, E - predicted 1.25e-12
+output file: scratch/step_impl/small_old/hcn_exact_default_1e-09.out
+hcn        exact    default        E = -93.43587951607     1.4 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000427, bound 6.97e-07; ref 2: |g| 8.1e-07, bound 2.51e-12, E - predicted 1.29e-12
+output file: scratch/step_impl/small_old/acetate_rijcosx_default_1e-09.out
+acetate    rijcosx  default        E = -228.65818623397     7.1 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000708, bound 2.57e-06; ref 2: |g| 3.45e-06, bound 6.08e-11, E - predicted -3.01e-12
+output file: scratch/step_impl/small_old/acetate_exact_default_1e-09.out
+acetate    exact    default        E = -228.65816901954     7.6 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.00074, bound 2.8e-06; ref 2: |g| 2.56e-06, bound 3.35e-11, E - predicted 5.97e-12
+output file: scratch/step_impl/small_old/nh4_rijcosx_default_1e-09.out
+nh4        rijcosx  default        E = -57.01468967866     1.7 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000369, bound 3.89e-07; ref 2: |g| 6.21e-07, bound 1.1e-12, E - predicted -2.12e-12
+output file: scratch/step_impl/small_old/nh4_exact_default_1e-09.out
+nh4        exact    default        E = -57.01467010110     1.7 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000403, bound 4.64e-07; ref 2: |g| 9.34e-07, bound 2.49e-12, E - predicted 4.33e-13
+output file: scratch/step_impl/small_old/phenolate_rijcosx_default_1e-09.out
+phenolate  rijcosx  default        E = -307.00146491612    28.6 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.1e-05; ref 2: |g| 2.2e-06, bound 3.09e-11, E - predicted 2.1e-11
+output file: scratch/step_impl/small_old/phenolate_exact_default_1e-09.out
+phenolate  exact    default        E = -307.00143430046    34.1 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00139, bound 1.24e-05; ref 2: |g| 3.56e-06, bound 8.04e-11, E - predicted 3.03e-11
+guard: peak RSS about 11561 MB of 1e6 bytes, exit status 0
+
+####################################################################################################
+# the tag's code and the tree as it ended, one after the other under one clock (chain_k.sh, the faster clock)
+####################################################################################################
+
+== small_old_k (old) 07:57:14 profile balanced; 8 busiest cores 2133 MHz; 85 C; package 18.9 W; battery Full 100% 0.0 W
+scf.two_level: {'MICRO_ETOL': 0.1, 'MICRO_GTOL': 0.3}; conv_tol 1e-09
+water      rijcosx  default        E = -76.44507156075     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000137, bound 7.69e-08; ref 2: |g| 6.7e-07, bound 1.84e-12, E - predicted 4.26e-14
+water      exact    default        E = -76.44506777653     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000149, bound 9.12e-08; ref 2: |g| 7.86e-07, bound 2.54e-12, E - predicted 2.84e-14
+nh2        rijcosx  default        E = -55.87908328875     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000189, bound 1.83e-07; ref 2: |g| 9.45e-07, bound 4.58e-12, E - predicted 4.97e-14
+nh2        exact    default        E = -55.87908082016     0.7 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000185, bound 1.75e-07; ref 2: |g| 9.16e-07, bound 4.31e-12, E - predicted 4.26e-14
+hcn        rijcosx  default        E = -93.43588090307     0.9 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000431, bound 7.1e-07; ref 2: |g| 8.07e-07, bound 2.49e-12, E - predicted 1.29e-12
+hcn        exact    default        E = -93.43587951607     0.9 s  converged True  builds 2 + 4 + 7  ref 1: |g| 0.000427, bound 6.97e-07; ref 2: |g| 8.1e-07, bound 2.51e-12, E - predicted 1.38e-12
+acetate    rijcosx  default        E = -228.65818623397     4.6 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000708, bound 2.57e-06; ref 2: |g| 3.45e-06, bound 6.08e-11, E - predicted -2.9e-12
+acetate    exact    default        E = -228.65816901954     4.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.00074, bound 2.8e-06; ref 2: |g| 2.56e-06, bound 3.35e-11, E - predicted 6.08e-12
+nh4        rijcosx  default        E = -57.01468967866     1.1 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000369, bound 3.89e-07; ref 2: |g| 6.21e-07, bound 1.1e-12, E - predicted -2.2e-12
+nh4        exact    default        E = -57.01467010110     1.1 s  converged True  builds 2 + 3 + 6  ref 1: |g| 0.000403, bound 4.64e-07; ref 2: |g| 9.34e-07, bound 2.49e-12, E - predicted 3.77e-13
+phenolate  rijcosx  default        E = -307.00146491612    18.7 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00132, bound 1.1e-05; ref 2: |g| 2.2e-06, bound 3.09e-11, E - predicted 2.12e-11
+phenolate  exact    default        E = -307.00143430046    22.3 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00139, bound 1.24e-05; ref 2: |g| 3.56e-06, bound 8.04e-11, E - predicted 3.12e-11
+guard: peak RSS about 11560 MB of 1e6 bytes, exit status 0
+
+== small_new_k (new) 07:58:12 profile balanced; 8 busiest cores 2765 MHz; 86 C; package 22.4 W; battery Full 100% 0.0 W
+scf.two_level: {'MICRO_ETOL': 1.0, 'MICRO_GTOL': 0.6, 'MICRO_E2TOL': 0.8, 'MICRO_PRED_REL': 0.0005}; conv_tol 1e-09
+water      rijcosx  default        E = -76.44507156074     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000156, bound 9.95e-08; ref 2: |g| 2.54e-06, bound 2.64e-11, E - predicted 1.42e-13
+water      exact    default        E = -76.44506777652     0.5 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000172, bound 1.21e-07; ref 2: |g| 3.13e-06, bound 4.02e-11, E - predicted 2.98e-13
+nh2        rijcosx  default        E = -55.87908328869     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000188, bound 1.82e-07; ref 2: |g| 5.24e-06, bound 1.41e-10, E - predicted 4.97e-14
+nh2        exact    default        E = -55.87908082010     0.6 s  converged True  builds 2 + 2 + 7  ref 1: |g| 0.000186, bound 1.77e-07; ref 2: |g| 5.29e-06, bound 1.44e-10, E - predicted -1.42e-14
+hcn        rijcosx  default        E = -93.43588090306     0.8 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000446, bound 7.6e-07; ref 2: |g| 6.09e-06, bound 1.42e-10, E - predicted 1.9e-12
+hcn        exact    default        E = -93.43587951606     0.9 s  converged True  builds 2 + 3 + 7  ref 1: |g| 0.000442, bound 7.47e-07; ref 2: |g| 5.96e-06, bound 1.36e-10, E - predicted 1.9e-12
+acetate    rijcosx  default        E = -228.65818623397     3.9 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000723, bound 2.68e-06; ref 2: |g| 2.41e-06, bound 2.98e-11, E - predicted -1.42e-13
+acetate    exact    default        E = -228.65816901954     4.5 s  converged True  builds 2 + 4 + 8  ref 1: |g| 0.000767, bound 3.01e-06; ref 2: |g| 3.3e-06, bound 5.59e-11, E - predicted 5.37e-12
+nh4        rijcosx  default        E = -57.01468967865     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000356, bound 3.61e-07; ref 2: |g| 5.89e-06, bound 9.91e-11, E - predicted -1.76e-12
+nh4        exact    default        E = -57.01467010109     1.0 s  converged True  builds 2 + 2 + 6  ref 1: |g| 0.000394, bound 4.43e-07; ref 2: |g| 4.78e-06, bound 6.52e-11, E - predicted 2.77e-13
+phenolate  rijcosx  default        E = -307.00146491608    14.6 s  converged True  builds 2 + 4 + 10  ref 1: |g| 0.00132, bound 1.11e-05; ref 2: |g| 1.42e-05, bound 1.27e-09, E - predicted 2.56e-11
+phenolate  exact    default        E = -307.00143430046    20.4 s  converged True  builds 2 + 5 + 10  ref 1: |g| 0.00141, bound 1.26e-05; ref 2: |g| 3.06e-06, bound 5.96e-11, E - predicted 3.15e-11
+guard: peak RSS about 11640 MB of 1e6 bytes, exit status 0

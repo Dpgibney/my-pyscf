@@ -1,0 +1,429 @@
+The two test molecules in def2-TZVPD: the methoxyphenoxyl radical (UKS, 16 atoms, 402 AOs) and caffeine (RKS, 24
+atoms, 614 AOs); max_memory 12000. A search step: the SCF of the geometry displaced by 0.02 Bohr (seed 0; d005: 0.005
+Bohr, seed 1) from the converged orbitals of the undisplaced one, with its gradient where given; "scratch": the SCF of
+the undisplaced geometry from the atomic guess. Variants of the new tree: _e2 with the energy on SGX level 2 (without
+--no-e2), _nofit the cheap model's exact solvent term (--set solvent_fit=0), _tight the micro cycles' thresholds of
+the tag (--set MICRO_ETOL=0.1,MICRO_GTOL=0.3,MICRO_E2TOL=none), _o1 the two thresholds without the bound
+(--set MICRO_E2TOL=none). "new": the tree of 2026-12-23 23:00; "final": the tree as it ended.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 12000 16 bench/diag/cpu_audit/audit_profile.py <molecule> [--spin 1]
+         --steps scf[,grad] --model rijcosx|exact [--load <orbitals> --displace 0.02 --seed 0] [--no-e2] [--set ...]
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+Result (2.0 GHz, old -> the tree of 04:00): the RIJCOSX step, radical 107.2 -> 81.3 s (-24.2%; SCF 84.5 -> 60.6 s,
+gradient 22.7 -> 20.7 s), caffeine 209.4 -> 158.3 s (-24.4%; SCF 157.2 -> 108.4 s, gradient 52.2 -> 49.9 s). The
+exact model's step: radical 149.1 -> 133.6 s (-10.4%; SCF 96.9 -> 82.4 s), caffeine 438.0 -> 418.4 s (-4.5%; SCF
+232.7 -> 216.0 s, the tree of 23:00). Pairs on the faster clock (old -> final, the RIJCOSX step): radical 69.6 ->
+52.1 and 71.6 -> 54.1 s, caffeine 138.9 -> 106.5 and 141.2 -> 107.1 s; the radical's exact step 99.5 -> 88.9 s.
+Runs with _k1, _k2, _k3 (chain_k.sh, 07:34 to 07:59): old and final alternating after a run to warm up; _mmap4: the
+final tree with MALLOC_MMAP_THRESHOLD_=4194304 in the environment.
+
+== caf_rij_d02_old: old, RIJCOSX step, 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  157.2 s,   2.9 GB] SCF (rijcosx): 157.2 s, E = -680.3673781651, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  157.2 s,   2.9 GB] parts of the SCF (157.2 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        17      88.5      86.7  55.2%   7.89  sgx_jk.get_k_only
+        16      19.9      19.9  12.7%   7.92  fused nr_rks
+        32      18.6      18.6  11.8%   7.64  solvent _int1e_grids_dot
+        16      11.8      11.6   7.4%   7.78  RI-J (df_jk.get_j)
+        16       8.2       8.2   5.2%   7.99  VV10 nr_nlc_vxc
+         2       3.4       3.4   2.2%   1.01  solvent get_D_S
+         3       1.8       1.8   1.2%   7.88  SGXData.build
+         1       2.4       1.7   1.1%   7.54  solvent _make_K
+        14       1.3       1.3   0.8%   3.82  eig
+        16       3.5       1.0   0.7%   6.99  solvent _get_q
+         4       0.9       0.9   0.6%   7.88  grids pruning
+         8       0.5       0.5   0.3%   6.26  grids build
+         4       0.4       0.4   0.2%   7.99  SGX.build
+        32       0.3       0.3   0.2%   8.35  get_fock (DIIS)
+        16      20.2       0.3   0.2%   7.84  XC nr_rks
+         1       2.7       0.0   0.0%   6.03  solvent surface build
+         5      40.9       0.0   0.0%   8.31  two-level build: the cheap model
+        50     200.7       0.0   0.0%   8.89  SGX.get_jk (object)
+         2      31.8       0.0   0.0%   8.65  two-level build: the model
+        16       9.0       0.0   0.0%   3.79  solvent _get_vmat (charges -> Fock)
+         1      12.8       0.0   0.0%   8.17  sgx energy on the larger grid
+        16      24.8       0.0   0.0%   6.63  solvent _get_vind
+        16       9.6       0.0   0.0%   3.13  solvent _get_v (density -> potential)
+        16      87.9       0.0   0.0%   0.00  sgx get_jk JK LR
+         1      12.6       0.0   0.0%   0.00  sgx get_jk K LR
+                           0.2   0.1%         (not in a wrapped part)
+>>> [  209.4 s,   3.1 GB] gradient (rijcosx): 52.2 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  209.4 s,   3.1 GB] parts of the gradient (52.2 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      32.6      32.6  62.5%   7.90  sgx grad K
+        13       4.3       4.3   8.2%   7.97  fused dot_terms_q
+         1       3.5       3.5   6.7%   7.81  RI-J gradient (engine)
+         1       3.2       3.2   6.1%   7.18  solvent _int1e_grids_deriv
+         1       3.5       2.8   5.3%   7.02  solvent grad_solver
+         1       3.0       2.6   5.0%   7.99  grad VV10
+         2       1.2       1.2   2.3%   7.60  solvent _int1e_grids_dot
+         1       4.7       0.9   1.6%   7.98  fused get_vxc_grad_q
+         1       0.8       0.8   1.5%   1.00  solvent get_D_S
+         1       4.4       0.0   0.0%   2.15  solvent grad_qv
+         1       4.7       0.0   0.0%   8.34  grad XC
+         1       7.8       0.0   0.0%   0.00  grad XC+VV10 on the grid
+         1       0.6       0.0   0.0%   0.00  solvent _get_vmat (charges -> Fock)
+         1       3.5       0.0   0.0%   0.00  RI-J gradient
+         1       1.2       0.0   0.0%   0.00  solvent _get_vind
+         1       0.6       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           0.2   0.4%         (not in a wrapped part)
+>>> [  209.4 s,   3.1 GB] total 209 s
+guard: peak RSS about 5311 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390932988  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+    reference 2  E= -680.367391231281  E - predicted= 1.71e-12  |g|= 7.07e-06  (2 |g|^2/gap= 2.82e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 70.71; reference 1 16.55; micro cycles of reference 1 41.59; reference 2 15.37
+
+== caf_rij_d02_e: the tree of 04:00, RIJCOSX step, 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [  108.4 s,   3.0 GB] SCF (rijcosx): 108.4 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  108.4 s,   3.0 GB] parts of the SCF (108.4 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        13      59.8      58.8  54.3%   7.88  sgx_jk.get_k_only
+        15      19.2      19.2  17.7%   7.93  fused nr_rks
+        13      11.7      10.9  10.1%   7.80  RI-J (df_jk.get_j)
+        15       8.2       8.2   7.6%   7.99  VV10 nr_nlc_vxc
+         4       2.3       2.3   2.2%   7.65  solvent _int1e_grids_dot
+         1       1.9       1.7   1.6%   7.53  solvent _make_K
+        13       1.2       1.2   1.1%   3.73  eig
+         2       1.0       1.0   0.9%   7.87  SGXData.build
+         4       0.9       0.9   0.8%   7.89  grids pruning
+        13       2.8       0.8   0.7%   7.86  fitted solvent: set-up
+         2       0.7       0.7   0.7%   5.49  solvent get_D_S
+        13       0.8       0.5   0.4%   1.97  fitted solvent: charges within the J build
+         7       0.4       0.4   0.4%   6.16  grids build
+        15       0.4       0.4   0.3%   3.67  solvent _get_q
+        30       0.3       0.3   0.3%   8.23  get_fock (DIIS)
+        15      19.5       0.3   0.3%   7.83  XC nr_rks
+         4      28.6       0.0   0.0%   7.67  two-level build: the cheap model
+         2      19.8       0.0   0.0%   7.08  two-level build at a reference
+        39     143.1       0.0   0.0%   6.50  SGX.get_jk (object)
+         2       1.1       0.0   0.0%   0.00  solvent _get_vmat (charges -> Fock)
+        13      71.6       0.0   0.0%   0.00  sgx get_jk JK LR
+         2       2.4       0.0   0.0%   0.00  solvent _get_vind
+         2       1.2       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           0.2   0.2%         (not in a wrapped part)
+>>> [  158.3 s,   3.2 GB] gradient (rijcosx): 49.9 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  158.3 s,   3.2 GB] parts of the gradient (49.9 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      32.9      32.9  66.0%   7.89  sgx grad K
+        13       4.3       4.3   8.6%   7.97  fused dot_terms_q
+         1       3.5       3.5   7.1%   7.80  RI-J gradient (engine)
+         1       3.2       3.2   6.4%   7.19  solvent _int1e_grids_deriv
+         1       3.2       2.7   5.5%   7.99  grad VV10
+         1       1.3       1.3   2.7%   5.47  solvent grad_solver
+         1       4.7       0.9   1.8%   7.95  fused get_vxc_grad_q
+         1       0.6       0.6   1.2%   7.42  solvent _int1e_grids_dot
+         1       3.8       0.0   0.0%   1.95  solvent grad_qv
+         1       4.7       0.0   0.0%   8.73  grad XC
+         1       7.9       0.0   0.0%   0.00  grad XC+VV10 on the grid
+         1       3.5       0.0   0.0%   0.00  RI-J gradient
+         1       0.6       0.0   0.0%   0.00  solvent _get_vind
+         1       0.6       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           0.2   0.5%         (not in a wrapped part)
+>>> [  158.3 s,   3.2 GB] total 158 s
+guard: peak RSS about 4846 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930456  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231193  E - predicted= -2.49e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 58.59; reference 1 10.66; micro cycles of reference 1 29.15; reference 2 9.24
+
+== caf_rij_d02_new: the tree of 23:00, RIJCOSX step
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [  108.2 s,   3.2 GB] SCF (rijcosx): 108.2 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  157.7 s,   3.3 GB] gradient (rijcosx): 49.5 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  157.7 s,   3.3 GB] total 158 s
+guard: peak RSS about 4996 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930455  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231196  E - predicted= 1.65e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 58.35; reference 1 10.50; micro cycles of reference 1 29.11; reference 2 9.40
+
+== caf_rij_d02_new_e2: the tree of 23:00, with the energy on SGX level 2
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  122.7 s,   3.2 GB] SCF (rijcosx): 122.7 s, E = -680.3673781650, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  122.7 s,   3.2 GB] total 123 s
+guard: peak RSS about 4249 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930455  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231197  E - predicted= -1.33e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 60.29; reference 1 10.51; micro cycles of reference 1 29.14; reference 2 9.19
+
+== caf_rij_d02_new_nofit: the tree of 23:00, the cheap model's exact solvent term
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [  119.5 s,   3.0 GB] SCF (rijcosx): 119.5 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  119.5 s,   3.0 GB] total 119 s
+guard: peak RSS about 3774 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390932992  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+    reference 2  E= -680.367391231209  E - predicted= 2.05e-12  |g|= 1.54e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 68.29; reference 1 9.47; micro cycles of reference 1 33.38; reference 2 8.16
+
+== caf_rij_d02_new_tight: the tree of 23:00, the micro cycles' thresholds of the tag
+    scf.two_level.MICRO_ETOL = 0.1
+    scf.two_level.MICRO_GTOL = 0.3
+    scf.two_level.MICRO_E2TOL = None
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [  115.4 s,   3.2 GB] SCF (rijcosx): 115.4 s, E = -680.3673912313, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  164.9 s,   3.3 GB] gradient (rijcosx): 49.5 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  164.9 s,   3.3 GB] total 165 s
+guard: peak RSS about 4984 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930457  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231275  E - predicted= 6.82e-13  |g|= 7.38e-06  (2 |g|^2/gap= 3.07e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 58.31; reference 1 10.59; micro cycles of reference 1 36.51; reference 2 9.22
+
+== caf_rij_d005_new: the tree of 23:00, 0.005 Bohr
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.005 Bohr (seed 1), no energy on the larger SGX grid
+>>> [  103.6 s,   3.2 GB] SCF (rijcosx): 103.5 s, E = -680.3719267738, converged True, 2 Fock builds of the model; XC grid 659136 points, VV10 grid 136880, 5526 surface points
+>>> [  103.6 s,   3.2 GB] total 104 s
+guard: peak RSS about 3929 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371926485637  |g|= 0.00177  (2 |g|^2/gap= 1.77e-05)
+    reference 2  E= -680.371926773777  E - predicted= 7.5e-12  |g|= 1.8e-05  (2 |g|^2/gap= 1.84e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 7 cycles
+    phases (wall s): two-level SCF: the cheap model, 7 cycles 53.53; reference 1 10.63; micro cycles of reference 1 29.20; reference 2 9.43
+
+== caf_exact_d02_old: old, the exact model's step, 2.0 GHz
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  232.8 s,  10.8 GB] SCF (exact): 232.7 s, E = -680.3673679508, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  232.8 s,  10.8 GB] parts of the SCF (232.7 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        14      65.5      64.5  27.7%   7.87  sgx_jk.get_k_only
+         2      52.7      52.7  22.6%   8.00  exact get_jk JK
+         2      46.8      46.8  20.1%   8.00  exact get_jk K LR
+        16      20.5      20.5   8.8%   7.91  fused nr_rks
+        32      18.7      18.7   8.0%   7.63  solvent _int1e_grids_dot
+        14      10.3      10.2   4.4%   7.77  RI-J (df_jk.get_j)
+        16       8.4       8.4   3.6%   7.99  VV10 nr_nlc_vxc
+         2       3.4       3.4   1.5%   1.01  solvent get_D_S
+         1       2.5       1.7   0.7%   7.49  solvent _make_K
+        14       1.3       1.3   0.6%   3.79  eig
+        16       3.5       1.0   0.4%   6.99  solvent _get_q
+         2       1.0       1.0   0.4%   7.84  SGXData.build
+         4       0.9       0.9   0.4%   7.90  grids pruning
+        16      20.8       0.3   0.1%   7.87  XC nr_rks
+         1       2.7       0.0   0.0%   6.17  solvent surface build
+         5      41.2       0.0   0.0%   7.35  two-level build: the cheap model
+         2     119.7       0.0   0.0%   7.61  two-level build: the model
+        16       9.1       0.0   0.0%   7.98  solvent _get_vmat (charges -> Fock)
+        42     151.7       0.0   0.0%   6.20  SGX.get_jk (object)
+        16      24.9       0.0   0.0%   7.54  solvent _get_vind
+        16       9.6       0.0   0.0%   0.96  solvent _get_v (density -> potential)
+        14      75.9       0.0   0.0%   0.00  sgx get_jk JK LR
+                           0.2   0.1%         (not in a wrapped part)
+>>> [  438.0 s,  11.0 GB] gradient (exact): 205.3 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  438.0 s,  11.0 GB] parts of the gradient (205.3 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      98.1      98.1  47.8%   8.00  grad jk_energy_per_atom
+         1      91.3      91.3  44.5%   8.00  grad jk_energy_per_atom LR
+        13       4.2       4.2   2.1%   7.97  fused dot_terms_q
+         1       3.2       3.2   1.6%   7.19  solvent _int1e_grids_deriv
+         1       3.4       2.6   1.3%   7.09  solvent grad_solver
+         1       3.0       2.6   1.3%   7.99  grad VV10
+         2       1.2       1.2   0.6%   7.66  solvent _int1e_grids_dot
+         1       4.7       0.9   0.4%   8.00  fused get_vxc_grad_q
+         1       0.8       0.8   0.4%   1.00  solvent get_D_S
+         1       4.4       0.0   0.0%   2.37  solvent grad_qv
+         1       4.7       0.0   0.0%   9.57  grad XC
+         1       7.7       0.0   0.0%   0.00  grad XC+VV10 on the grid
+                           0.2   0.1%         (not in a wrapped part)
+>>> [  438.0 s,  11.0 GB] total 438 s
+guard: peak RSS about 11763 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367367557533  |g|= 0.00186  (2 |g|^2/gap= 1.95e-05)
+    reference 2  E= -680.367367950847  E - predicted= 7.7e-11  |g|= 7.25e-06  (2 |g|^2/gap= 2.96e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 70.93; reference 1 66.22; micro cycles of reference 1 41.91; reference 2 53.55
+
+== caf_exact_d02_new: the tree of 23:00, the exact model's step
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  216.0 s,  11.0 GB] SCF (exact): 216.0 s, E = -680.3673679508, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  216.0 s,  11.0 GB] parts of the SCF (216.0 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        14      65.8      64.8  30.0%   7.82  sgx_jk.get_k_only
+         2      52.7      52.7  24.4%   8.00  exact get_jk JK
+         2      46.8      46.8  21.6%   8.00  exact get_jk K LR
+        16      20.4      20.4   9.5%   7.90  fused nr_rks
+        14      12.4      11.6   5.4%   7.80  RI-J (df_jk.get_j)
+        16       8.4       8.4   3.9%   7.99  VV10 nr_nlc_vxc
+         4       2.3       2.3   1.1%   7.63  solvent _int1e_grids_dot
+         1       1.8       1.7   0.8%   7.51  solvent _make_K
+        14       1.3       1.3   0.6%   3.77  eig
+         2       1.0       1.0   0.5%   7.86  SGXData.build
+         4       0.9       0.9   0.4%   7.88  grids pruning
+        14       2.8       0.8   0.4%   7.86  fitted solvent: set-up
+         2       0.8       0.8   0.3%   5.45  solvent get_D_S
+        14       0.8       0.5   0.2%   2.00  fitted solvent: charges within the J build
+        16      20.7       0.3   0.1%   7.71  XC nr_rks
+         5      36.6       0.0   0.0%   7.71  two-level build: the cheap model
+         2     119.6       0.0   0.0%   8.26  two-level build: the model
+        42     156.4       0.0   0.0%   6.14  SGX.get_jk (object)
+        14      78.3       0.0   0.0%   0.00  sgx get_jk JK LR
+         2       2.4       0.0   0.0%   0.00  solvent _get_vind
+         2     119.6       0.0   0.0%   0.00  two-level build at a reference
+                           0.3   0.1%         (not in a wrapped part)
+>>> [  418.4 s,  11.1 GB] gradient (exact): 202.4 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  418.4 s,  11.1 GB] parts of the gradient (202.4 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1      97.9      97.9  48.4%   8.00  grad jk_energy_per_atom
+         1      91.3      91.3  45.1%   8.00  grad jk_energy_per_atom LR
+        13       4.2       4.2   2.1%   7.97  fused dot_terms_q
+         1       3.2       3.2   1.6%   7.17  solvent _int1e_grids_deriv
+         1       3.1       2.6   1.3%   8.00  grad VV10
+         1       1.3       1.3   0.6%   5.50  solvent grad_solver
+         1       4.6       0.9   0.4%   7.99  fused get_vxc_grad_q
+         1       0.6       0.6   0.3%   7.46  solvent _int1e_grids_dot
+         1       3.8       0.0   0.0%   2.56  solvent grad_qv
+         1       4.7       0.0   0.0%   9.49  grad XC
+         1       7.7       0.0   0.0%   0.00  grad XC+VV10 on the grid
+                           0.2   0.1%         (not in a wrapped part)
+>>> [  418.4 s,  11.1 GB] total 418 s
+guard: peak RSS about 11899 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367367553852  |g|= 0.00187  (2 |g|^2/gap= 1.97e-05)
+    reference 2  E= -680.367367950842  E - predicted= 9.42e-11  |g|= 7.59e-06  (2 |g|^2/gap= 3.25e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 58.23; reference 1 66.13; micro cycles of reference 1 37.33; reference 2 53.55
+
+== caf_exact_d02_new_o1: the tree of 23:00, the exact model without the bound
+    scf.two_level.MICRO_E2TOL = None
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  208.2 s,  11.2 GB] SCF (exact): 208.2 s, E = -680.3673679508, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  208.2 s,  11.2 GB] total 208 s
+guard: peak RSS about 11904 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367367553849  |g|= 0.00187  (2 |g|^2/gap= 1.97e-05)
+    reference 2  E= -680.367367950761  E - predicted= 1.18e-10  |g|= 1.6e-05  (2 |g|^2/gap= 1.44e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 58.17; reference 1 66.19; micro cycles of reference 1 29.70; reference 2 53.39
+
+== caf_exact_scratch_old: old, exact, from scratch
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07
+>>> [  251.3 s,  10.8 GB] SCF (exact): 251.3 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  251.3 s,  10.8 GB] total 251 s
+guard: peak RSS about 11753 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371612799779  |g|= 0.00187  (2 |g|^2/gap= 1.97e-05)
+    reference 2  E= -680.371613202278  E - predicted= 1.43e-10  |g|= 4.11e-06  (2 |g|^2/gap= 9.52e-11, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 89.34; reference 1 66.31; micro cycles of reference 1 42.00; reference 2 53.48
+
+== caf_exact_scratch_new: the tree of 23:00, exact, from scratch
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07
+>>> [  231.1 s,  11.0 GB] SCF (exact): 231.1 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  231.1 s,  11.0 GB] total 231 s
+guard: peak RSS about 11889 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371612793837  |g|= 0.00188  (2 |g|^2/gap= 1.99e-05)
+    reference 2  E= -680.371613202277  E - predicted= 1.22e-10  |g|= 4.06e-06  (2 |g|^2/gap= 9.29e-11, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 73.21; reference 1 66.16; micro cycles of reference 1 37.50; reference 2 53.44
+
+== caf_exact_scratch_new_o1: the tree of 23:00, exact, from scratch, without the bound
+    scf.two_level.MICRO_E2TOL = None
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model exact, small_rho_cutoff 1e-07
+>>> [  223.9 s,  11.1 GB] SCF (exact): 223.9 s, E = -680.3716132022, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  223.9 s,  11.1 GB] total 224 s
+guard: peak RSS about 11997 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371612793837  |g|= 0.00188  (2 |g|^2/gap= 1.99e-05)
+    reference 2  E= -680.371613202195  E - predicted= 1.3e-10  |g|= 1.68e-05  (2 |g|^2/gap= 1.58e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 73.08; reference 1 66.29; micro cycles of reference 1 30.47; reference 2 53.32
+
+== caf_rij_scratch_old: old, RIJCOSX, from scratch
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07
+>>> [  175.8 s,   2.8 GB] SCF (rijcosx): 175.8 s, E = -680.3716229497, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  175.8 s,   2.8 GB] total 176 s
+guard: peak RSS about 3975 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371635362241  |g|= 0.00178  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.371635667703  E - predicted= -4.32e-12  |g|= 4.08e-06  (2 |g|^2/gap= 9.37e-11, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 88.85; reference 1 16.79; micro cycles of reference 1 41.73; reference 2 15.49
+
+== caf_rij_scratch_new: the tree of 23:00, RIJCOSX, from scratch
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07
+>>> [  135.8 s,   3.2 GB] SCF (rijcosx): 135.8 s, E = -680.3716229497, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  135.8 s,   3.2 GB] total 136 s
+guard: peak RSS about 4592 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.371635357432  |g|= 0.00179  (2 |g|^2/gap= 1.81e-05)
+    reference 2  E= -680.371635667615  E - predicted= -1.59e-12  |g|= 1.62e-05  (2 |g|^2/gap= 1.48e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 11 cycles
+    phases (wall s): two-level SCF: the cheap model, 11 cycles 73.17; reference 1 10.69; micro cycles of reference 1 29.23; reference 2 9.18
+
+== caf_rij_d02_final: the tree as it ended, RIJCOSX step (06:51), ON THE FASTER CLOCK from here on: the times below compare only with each other
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [   70.6 s,   2.9 GB] SCF (rijcosx): 70.6 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  104.0 s,   3.2 GB] gradient (rijcosx): 33.4 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  104.0 s,   3.2 GB] total 104 s
+guard: peak RSS about 4713 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930458  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231197  E - predicted= -2.49e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 38.15; reference 1 7.08; micro cycles of reference 1 18.80; reference 2 6.20
+
+== caf_rij_d02_old_k1: old, pair 1, faster clock
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  103.1 s,   2.9 GB] SCF (rijcosx): 103.1 s, E = -680.3673781651, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  138.9 s,   3.2 GB] gradient (rijcosx): 35.8 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  138.9 s,   3.2 GB] total 139 s
+guard: peak RSS about 5295 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.36739093299  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+    reference 2  E= -680.367391231279  E - predicted= 1.25e-12  |g|= 7.07e-06  (2 |g|^2/gap= 2.82e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 45.92; reference 1 11.11; micro cycles of reference 1 27.17; reference 2 10.42
+
+== caf_rij_d02_final_k1: the tree as it ended, pair 1
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [   72.3 s,   2.9 GB] SCF (rijcosx): 72.3 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  106.5 s,   3.2 GB] gradient (rijcosx): 34.2 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  106.5 s,   3.2 GB] total 106 s
+guard: peak RSS about 4714 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930458  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231195  E - predicted= 1.38e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 38.80; reference 1 7.21; micro cycles of reference 1 19.40; reference 2 6.45
+
+== caf_rij_d02_old_k2: old, pair 2
+>>> [    0.0 s,   0.1 GB] pyscf scratch/base_3acb2a14b/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0)
+>>> [  104.8 s,   2.9 GB] SCF (rijcosx): 104.8 s, E = -680.3673781650, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  141.2 s,   3.1 GB] gradient (rijcosx): 36.4 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  141.2 s,   3.1 GB] total 141 s
+guard: peak RSS about 5318 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390932988  |g|= 0.00178  (2 |g|^2/gap= 1.78e-05)
+    reference 2  E= -680.367391231275  E - predicted= 1.14e-13  |g|= 7.07e-06  (2 |g|^2/gap= 2.82e-10, 5 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 46.78; reference 1 11.36; micro cycles of reference 1 27.59; reference 2 10.44
+
+== caf_rij_d02_final_k2: the tree as it ended, pair 2
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [   72.6 s,   2.9 GB] SCF (rijcosx): 72.6 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  107.2 s,   3.2 GB] gradient (rijcosx): 34.5 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  107.2 s,   3.2 GB] total 107 s
+guard: peak RSS about 4711 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930453  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231197  E - predicted= -8.3e-12  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 39.07; reference 1 7.23; micro cycles of reference 1 19.60; reference 2 6.34
+
+== caf_rij_d02_final_k3: the tree as it ended, a third run
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [   73.0 s,   2.9 GB] SCF (rijcosx): 73.0 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  107.2 s,   3.2 GB] gradient (rijcosx): 34.3 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  107.2 s,   3.2 GB] total 107 s
+guard: peak RSS about 4715 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930458  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231195  E - predicted= -1.19e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 39.41; reference 1 7.25; micro cycles of reference 1 19.47; reference 2 6.44
+
+== caf_rij_d02_final_mmap4: the tree as it ended with MALLOC_MMAP_THRESHOLD_=4194304
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 12000 MB; 24 atoms, 614 AOs, (51, 51) electrons, RKS wb97m-v/def2-tzvpd, solvent water, model rijcosx, small_rho_cutoff 1e-07, displaced by 0.02 Bohr (seed 0), no energy on the larger SGX grid
+>>> [   73.6 s,   2.8 GB] SCF (rijcosx): 73.5 s, E = -680.3673912312, converged True, 2 Fock builds of the model; XC grid 659144 points, VV10 grid 136848, 5509 surface points
+>>> [  108.8 s,   2.8 GB] gradient (rijcosx): 35.2 s, max |g| 1.661e-01, sum over atoms 1.3e-05
+>>> [  108.8 s,   2.8 GB] total 109 s
+guard: peak RSS about 4557 MB of 1e6 bytes, exit status 0
+    reference 1  E= -680.367390930457  |g|= 0.00179  (2 |g|^2/gap= 1.8e-05)
+    reference 2  E= -680.367391231195  E - predicted= -1.13e-11  |g|= 1.53e-05  (2 |g|^2/gap= 1.33e-09, 4 cheap builds)
+    two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 8 cycles
+    phases (wall s): two-level SCF: the cheap model, 8 cycles 39.52; reference 1 7.42; micro cycles of reference 1 19.61; reference 2 6.46
+

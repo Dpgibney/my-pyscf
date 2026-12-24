@@ -5,6 +5,15 @@ functions it calls. CPU/wall near the thread count is a threaded kernel, near 1 
 Usage: audit_profile.py XYZ|NAME [--charge 0] [--spin 0] [--basis def2-tzvpd] [--solvent water|none]
            [--steps scf,grad,hess] [--model exact|rijcosx] [--sgx-response] [--response-auxbasis aug_etb]
            [--no-grid-response] [--rho-cutoff 1e-7] [--plain] [--save PREFIX] [--load PREFIX] [--out DIR]
+           [--displace S --seed N]   (the geometry displaced by normal(scale=S Bohr) of default_rng(N) on every
+                               coordinate: with --load, one step of a geometry search from the orbitals of the
+                               geometry before)
+           [--no-e2]           (a RIJCOSX model without its energy on SGX's larger grid at the end,
+                               with_df.grids_level_energy = None, as examples/wb97mv_ts.py sets its search model)
+           [--set NAME=VALUE,...]   (switches of the two-level SCF, each applied where the tree has it:
+                               MICRO_ETOL, MICRO_GTOL, MICRO_E2TOL (a number or none), MICRO_PRED_REL (a
+                               number, 0 or inf), REUSE_BUILDS of scf.two_level; solvent_fit for
+                               mf.two_level_solvent_fit)
            [--release-store]   (drop the SCF's stored ERIs before the gradient and the Hessian)
            [--sgx-deriv LEVEL] [--deriv-auxbasis aug_etb]   (HessianBase.sgx_deriv on that grid level, and
                                its Coulomb terms by RI-J in that basis)
@@ -43,6 +52,8 @@ p.add_argument('--save-cphf'); p.add_argument('--load-cphf')
 p.add_argument('--cphf-two-level', choices=('on', 'off')); p.add_argument('--cheap-tol', type=float)
 p.add_argument('--cphf-xc-single', choices=('on', 'off')); p.add_argument('--xc-amplification', type=float)
 p.add_argument('--cphf-tol', type=float); p.add_argument('--cheap-floor', type=float)
+p.add_argument('--displace', type=float); p.add_argument('--seed', type=int, default=0)
+p.add_argument('--no-e2', action='store_true'); p.add_argument('--set', dest='switches', default='')
 a = p.parse_args()
 steps = a.steps.split(',')
 os.makedirs(a.out, exist_ok=True)
@@ -218,7 +229,12 @@ PARTS = [
     (pcm_hess, 'analytical_hess_qv', 'solvent hess_qv'), (pcm_hess, 'analytical_hess_solver', 'solvent hess_solver'),
     (smd_hess, 'get_cds', 'solvent CDS Hessian'), (pcm_mod.PCM, '_B_dot_x', 'solvent response (_B_dot_x)'),
     (pcm_mod, '_int1e_grids_dot', 'solvent _int1e_grids_dot'), (pcm_mod, '_int1e_grids_deriv', 'solvent _int1e_grids_deriv'),
+    (two_level, '_veff_at_cheap_build', 'two-level build at a reference'),
 ]
+_fitted = getattr(pcm_mod, 'FittedSurfaceTerms', None)   # the cheap model's solvent term through its RI-J fit
+if _fitted is not None:
+    PARTS += [(_fitted, 'prepare', 'fitted solvent: set-up'), (_fitted, '_get_vind', 'fitted solvent: passes of its own'),
+              (_fitted, 'fitted_densities', 'fitted solvent: charges within the J build')]
 for part in PARTS:
     wrap(*part)
 for name in dir(numint):        # the fused kernels of the XC terms
@@ -245,7 +261,23 @@ rhf_hess._sgx_response_scf = _sgx_response_scf
 atom = getattr(molecules, a.mol.upper(), None) or a.mol
 out = os.path.join(a.out, 'pyscf.out')
 mol = gto.M(atom=atom, basis=a.basis, charge=a.charge, spin=a.spin, verbose=4, output=out)
+if a.displace:
+    x = mol.atom_coords() + numpy.random.default_rng(a.seed).normal(scale=a.displace, size=(mol.natm, 3))
+    mol.set_geom_(x, unit='Bohr')
 UKS = a.spin != 0
+SWITCHES = []
+for item in filter(None, a.switches.split(',')):
+    name, value = item.split('=')
+    value = None if value.lower() == 'none' else float(value)
+    if name == 'solvent_fit':
+        SWITCHES.append((name, bool(value)))
+    elif hasattr(two_level, name):
+        if value is not None and getattr(two_level, name) is not None:
+            value = type(getattr(two_level, name))(value)
+        setattr(two_level, name, value)
+        print(f'    scf.two_level.{name} = {getattr(two_level, name)}')
+    else:
+        print(f'    (not set, this tree has no scf.two_level.{name})')
 
 
 def make_mf(mol, rijcosx=False):
@@ -257,10 +289,16 @@ def make_mf(mol, rijcosx=False):
         mf.small_rho_cutoff = a.rho_cutoff
     if rijcosx:
         mf = mf.RIJCOSX(auxbasis=df.aug_etb(mol))
+        if a.no_e2:
+            mf.with_df.grids_level_energy = None
     if a.solvent != 'none':
         mf = mf.SMD()
         mf.with_solvent.solvent = a.solvent
     mf.two_level = not a.plain
+    for name, value in SWITCHES:
+        if name == 'solvent_fit' and hasattr(mf, 'two_level_solvent_fit'):
+            mf.two_level_solvent_fit = value
+            print(f'    mf.two_level_solvent_fit = {value}')
     mf.set_second_grids(2)
     mf.set_second_nlcgrids(1)
     if a.conv_tol:
@@ -270,7 +308,9 @@ def make_mf(mol, rijcosx=False):
 
 say(f'pyscf {pyscf.__file__}, {lib.num_threads()} threads, max_memory {mol.max_memory} MB; {mol.natm} atoms, '
     f'{mol.nao} AOs, {mol.nelec} electrons, {"UKS" if UKS else "RKS"} {a.xc}/{a.basis}, solvent {a.solvent}, '
-    f'model {a.model}, small_rho_cutoff {a.rho_cutoff}')
+    f'model {a.model}, small_rho_cutoff {a.rho_cutoff}'
+    + (f', displaced by {a.displace} Bohr (seed {a.seed})' if a.displace else '')
+    + (', no energy on the larger SGX grid' if a.no_e2 and a.model == 'rijcosx' else ''))
 mf = make_mf(mol, a.model == 'rijcosx')
 dm0 = None
 if a.load:

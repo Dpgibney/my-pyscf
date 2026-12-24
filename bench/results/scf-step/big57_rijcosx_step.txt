@@ -1,0 +1,296 @@
+One step of a geometry search on the 57-atom doublet (fmnh_hnco, UKS wB97M-V/def2-TZVP, SMD water, 1198 AOs) with the
+RIJCOSX model of examples/wb97mv_ts.py: the SCF from the density of the geometry before (the converged orbitals of the
+undisplaced geometry; this one displaced by normal(0.02 Bohr) on every coordinate, seed 0), then the gradient.
+PySCF perf-2026-12-23b, 8 threads, max_memory 14000, laptop in the balanced profile (2.0 GHz), 2026-12-23 18:57-19:21.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 22 --perf 49 bench/diag/cpu_audit/audit_profile.py
+         scratch/scfgrad/fmnh_hnco_disp0.xyz --spin 1 --basis def2-tzvp --steps scf,grad --load <orbitals> --model rijcosx
+
+== run.log (the parts: calls, wall inclusive, wall exclusive, share, CPU/wall)
+output file: scratch/scfgrad/big57_rij_step/pyscf.out
+>>> [    0.0 s, mono 221309.455,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, (131, 130) electrons, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx, small_rho_cutoff 1e-07
+>>> [ 1151.8 s, mono 222461.193,   5.3 GB] SCF (rijcosx): 1151.7 s, E = -2067.4786911198, converged True, 2 Fock builds of the model; XC grid 1511336 points, VV10 grid 313528, 12810 surface points
+>>> [ 1151.8 s, mono 222461.194,   5.3 GB] parts of the SCF (1151.7 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+        23     597.4     590.8  51.3%   7.92  sgx_jk.get_k_only
+        22     179.2     179.2  15.6%   7.75  fused nr_uks
+        44     144.6     144.6  12.6%   7.82  solvent _int1e_grids_dot
+        22      96.9      96.1   8.3%   7.78  RI-J (df_jk.get_j)
+        22      48.4      48.4   4.2%   7.98  VV10 nr_nlc_vxc
+         1      24.4      20.3   1.8%   7.80  solvent _make_K
+         2      18.1      18.1   1.6%   1.00  solvent get_D_S
+        20      15.0      15.0   1.3%   3.46  eig
+        22      33.9       9.5   0.8%   6.71  solvent _get_q
+         4       9.3       9.3   0.8%   7.95  grids pruning
+         3       6.6       6.6   0.6%   7.65  SGXData.build
+        47       5.6       5.6   0.5%   7.30  get_fock (DIIS)
+         8       3.2       3.2   0.3%   7.25  grids build
+        22     179.5       0.3   0.0%   7.39  XC nr_uks
+         8     355.0       0.1   0.0%   2.35  two-level build: the cheap model
+         1      14.1       0.1   0.0%   3.92  solvent surface build
+         2     191.1       0.0   0.0%   2.38  two-level build: the model
+        22     192.6       0.0   0.0%   2.73  solvent _get_vind
+        22      71.5       0.0   0.0%   8.97  solvent _get_vmat (charges -> Fock)
+         1      67.0       0.0   0.0%   1.00  sgx energy on the larger grid
+        68    1388.6       0.0   0.0%   3.75  SGX.get_jk (object)
+        22     628.8       0.0   0.0%   0.31  sgx get_jk JK LR
+        22      73.1       0.0   0.0%   5.91  solvent _get_v (density -> potential)
+         1      66.0       0.0   0.0%   0.00  sgx get_jk K LR
+                           1.3   0.1%         (not in a wrapped part)
+>>> [ 1432.2 s, mono 222741.622,   5.6 GB] gradient (rijcosx): 280.4 s, max |g| 8.583e-02, sum over atoms 4.0e-05
+>>> [ 1432.2 s, mono 222741.622,   5.6 GB] parts of the gradient (280.4 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+         1     147.6     147.6  52.6%   7.76  sgx grad K
+         1      32.8      32.8  11.7%   7.89  RI-J gradient (engine)
+        28      30.1      30.1  10.7%   7.86  fused dot_terms_q
+         1      18.3      18.3   6.5%   7.63  solvent _int1e_grids_deriv
+         1      17.9      15.4   5.5%   7.99  grad VV10
+         1      17.7      14.2   5.0%   7.13  solvent grad_solver
+         1      36.9       9.2   3.3%   7.93  fused get_vxc_grad_q_uks
+         2       6.6       6.6   2.3%   7.82  solvent _int1e_grids_dot
+         1       3.6       3.6   1.3%   1.00  solvent get_D_S
+         1      25.0       0.0   0.0%   4.24  solvent grad_qv
+         1      54.8       0.0   0.0%   1.84  grad XC+VV10 on the grid
+         1       3.2       0.0   0.0%   0.00  solvent _get_vmat (charges -> Fock)
+         1       6.7       0.0   0.0%   0.00  solvent _get_vind
+         1      32.8       0.0   0.0%   0.00  RI-J gradient
+         1       3.3       0.0   0.0%   0.00  solvent _get_v (density -> potential)
+                           2.0   0.7%         (not in a wrapped part)
+>>> [ 1432.2 s, mono 222741.623,   5.6 GB] total 1432 s
+guard: peak RSS about 14716 MB of 1e6 bytes, exit status 0
+
+== the SCF by cycle (pyscf.out)
+init E= -2067.46947205362
+    CPU time for initialize scf    517.45 sec, wall time     82.22 sec
+cycle= 1 E= -2067.47900712699  delta_E= -0.00954  |g|= 0.0542  |ddm|= 0.45
+cycle= 2 E= -2067.4796359564  delta_E= -0.000629  |g|= 0.0515  |ddm|= 0.178
+cycle= 3 E= -2067.48057628136  delta_E= -0.00094  |g|= 0.00908  |ddm|= 0.0573
+cycle= 4 E= -2067.47882811539  delta_E= 0.00175  |g|= 0.00582  |ddm|= 0.0219
+cycle= 5 E= -2067.47885404184  delta_E= -2.59e-05  |g|= 0.00274  |ddm|= 0.0593
+cycle= 6 E= -2067.47887645823  delta_E= -2.24e-05  |g|= 0.00162  |ddm|= 0.0624
+cycle= 7 E= -2067.47888118574  delta_E= -4.73e-06  |g|= 0.000989  |ddm|= 0.00578
+cycle= 8 E= -2067.47888743244  delta_E= -6.25e-06  |g|= 0.000637  |ddm|= 0.0113
+cycle= 9 E= -2067.47889010316  delta_E= -2.67e-06  |g|= 0.00023  |ddm|= 0.00761
+cycle= 10 E= -2067.47889028692  delta_E= -1.84e-07  |g|= 0.000128  |ddm|= 0.00279
+cycle= 11 E= -2067.47889033266  delta_E= -4.57e-08  |g|= 5.86e-05  |ddm|= 0.000905
+converged SCF energy = -2067.47889033266  <S^2> = 0.76212871  2S+1 = 2.0120922
+    CPU time for two-level SCF: the cheap model, 11 cycles   3968.45 sec, wall time    527.51 sec
+reference 1  E= -2067.47873535972  |g|= 0.00201  (2 |g|^2/gap= 3.25e-05)
+    CPU time for reference 1    790.27 sec, wall time    100.76 sec
+    CPU time for micro cycles of reference 1   2834.19 sec, wall time    364.61 sec
+reference 2  E= -2067.4787363376  E - predicted= 4.15e-10  |g|= 3.01e-06  (2 |g|^2/gap= 7.32e-11, 8 cheap builds)
+    CPU time for reference 2    711.99 sec, wall time     90.78 sec
+two-level SCF: 2 Fock builds of the model, 8 of the cheap one after its SCF of 11 cycles
+    CPU time for two-level scf_cycle   8307.63 sec, wall time   1084.40 sec
+converged SCF energy = -2067.4787363376  <S^2> = 0.76211574  2S+1 = 2.0120793
+SGX energy on grid level 2 (165040 points): -2067.47869111979 (on level 1: -2067.4787363376, change 4.52e-05)
+    CPU time for SGX energy on the larger grid    530.27 sec, wall time     66.97 sec
+    CPU time for gradients of 2e part   1837.59 sec, wall time    235.15 sec
+    CPU time for SCF gradients   1854.45 sec, wall time    237.54 sec
+
+== the Fock builds in order (seconds): K, then XC of the SCF grid, then VV10
+sgx_jk.get_k_only      16.6 12.8 11.6 10.5 29.1 18.9 26.9 27.0 27.0 27.0 27.0 27.1 27.0 27.0 26.9 27.0 27.1 27.0 27.0 27.0 27.0 27.0 66.0
+fused nr_uks           5.3 5.4 5.4 5.4 5.3 5.3 5.3 5.4 5.4 5.3 5.3 5.4 36.0 5.3 5.4 5.4 5.4 5.4 5.4 5.3 5.3 36.4
+VV10 nr_nlc_vxc        0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 15.9 0.8 0.8 0.8 0.8 0.8 0.8 0.8 0.8 16.2
+RI-J (df_jk.get_j)     5.3 4.1 4.0 3.9 4.5 3.9 4.5 4.4 4.4 4.5 4.4 4.5 4.4 4.5 4.5 4.5 4.5 4.5 4.5 4.5 4.5 4.5
+
+== symbols by part (perf record at 49 Hz, bench/diag/cpu_audit/perf_symbols.py --group --top 14)
+== K_level1: 27.0 s, 10482 samples
+   integral kernel (qcint) 63.0%; J/K digestion and drivers (libcvhf) 25.9%; BLAS 4.0%; other: libmvec.so.1 3.8%; libm 1.5%; kernel 1.2%; OpenMP runtime 0.4%; libc (memse
+   17.77%  libcint.so.6.2.0             CINTgout1e_grids
+   17.01%  libcint.so.6.2.0             CINTg0_1e_grids
+   15.41%  libcvhf.so                   nrs2_ijg_gj_gi
+   14.97%  libcint.so.6.2.0             _grids_roots_set
+    7.44%  libcvhf.so                   _dot_ao_dm_l1
+    4.55%  libcint.so.6.2.0             CINTrys_roots_chunk
+    3.84%  libmvec.so.1                 _ZGVeN8v_exp_skx
+    3.35%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    2.33%  libcint.so.6.2.0             CINTrys_roots
+    2.19%  libcvhf.so                   SGXdot_ao_ao_sparse._omp_fn.0
+    1.64%  libcint.so.6.2.0             CINT1e_grids_loop
+    1.51%  libcint.so.6.2.0             c2s_sph_1e_grids
+    1.18%  [kernel]                     kernel
+    1.05%  libcint.so.6.2.0             d_ket_cart2spheric
+== K_level0: 10.5 s, 4037 samples
+   integral kernel (qcint) 59.2%; J/K digestion and drivers (libcvhf) 27.4%; BLAS 6.7%; other: libmvec.so.1 3.1%; kernel 1.3%; libm 1.2%; OpenMP runtime 0.8%; libc (memse
+   17.44%  libcint.so.6.2.0             CINTgout1e_grids
+   15.61%  libcint.so.6.2.0             CINTg0_1e_grids
+   13.65%  libcint.so.6.2.0             _grids_roots_set
+   13.05%  libcvhf.so                   nrs2_ijg_gj_gi
+   10.78%  libcvhf.so                   _dot_ao_dm_l1
+    5.80%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    3.79%  libcint.so.6.2.0             CINTrys_roots_chunk
+    3.12%  libmvec.so.1                 _ZGVeN8v_exp_skx
+    2.97%  libcint.so.6.2.0             CINTrys_roots
+    2.75%  libcvhf.so                   SGXdot_ao_ao_sparse._omp_fn.0
+    1.39%  libcint.so.6.2.0             CINT1e_grids_loop
+    1.34%  libcint.so.6.2.0             c2s_sph_1e_grids
+    1.26%  [kernel]                     kernel
+    1.04%  libcint.so.6.2.0             d_ket_cart2spheric
+== K_level2_energy: 66.0 s, 25666 samples
+   integral kernel (qcint) 55.6%; J/K digestion and drivers (libcvhf) 31.1%; BLAS 3.9%; libm 3.7%; other: libmvec.so.1 3.3%; kernel 1.6%; OpenMP runtime 0.3%; DFT kernels
+   15.64%  libcint.so.6.2.0             CINTgout1e_grids
+   15.51%  libcvhf.so                   nrs2_ijg_gj_gi
+   14.95%  libcint.so.6.2.0             CINTg0_1e_grids
+   12.73%  libcint.so.6.2.0             _grids_roots_set
+   12.64%  libcvhf.so                   _dot_ao_dm_l1
+    3.79%  libcint.so.6.2.0             CINTrys_roots_chunk
+    3.27%  libmvec.so.1                 _ZGVeN8v_exp_skx
+    3.14%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    2.56%  libcint.so.6.2.0             CINTrys_roots
+    1.85%  libcvhf.so                   SGXdot_ao_ao_sparse._omp_fn.0
+    1.62%  [kernel]                     kernel
+    1.43%  libcint.so.6.2.0             c2s_sph_1e_grids
+    1.41%  libcint.so.6.2.0             CINT1e_grids_loop
+    0.96%  libm.so.6                    __cr_erf_fast
+== XC_fine: 36.0 s, 13742 samples
+   BLAS 74.3%; DFT kernels (libdft) 14.0%; libm 2.6%; OpenMP runtime 2.3%; GTO values (libcgto) 2.1%; kernel 1.9%; libc (memset, memmove, malloc) 1.9%; libxc 0.5%; integr
+   68.75%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+   13.40%  libdft.so                    VXCfused_dot_wv._omp_fn.0
+    2.25%  libgomp.so.1.0.0             (no symbol)
+    2.00%  libopenblasp-r0.3.34.so      dgemm_oncopy_COOPERLAKE
+    1.94%  [kernel]                     kernel
+    1.57%  libc.so.6                    __memset_avx512_unaligned_erms
+    1.26%  libopenblasp-r0.3.34.so      dgemm_incopy_COOPERLAKE
+    1.10%  libcgto.so                   GTOshell_eval_grid_cart_deriv1
+    1.05%  libopenblasp-r0.3.34.so      dgemm_otcopy_COOPERLAKE
+    0.95%  libcgto.so                   GTOcontract_exp1
+    0.88%  libm.so.6                    __ieee754_exp_fma
+    0.86%  libopenblasp-r0.3.34.so      dgemm_itcopy_COOPERLAKE
+    0.59%  libm.so.6                    exp@GLIBC_2.2.5
+== XC_coarse: 5.3 s, 2002 samples
+   BLAS 76.1%; DFT kernels (libdft) 14.5%; kernel 2.6%; OpenMP runtime 2.1%; libc (memset, memmove, malloc) 2.0%; GTO values (libcgto) 1.1%; libm 0.6%; libxc 0.5%; integr
+   70.98%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+   14.14%  libdft.so                    VXCfused_dot_wv._omp_fn.0
+    2.65%  [kernel]                     kernel
+    2.15%  libgomp.so.1.0.0             (no symbol)
+    1.60%  libopenblasp-r0.3.34.so      dgemm_oncopy_COOPERLAKE
+    1.55%  libc.so.6                    __memset_avx512_unaligned_erms
+    1.30%  libopenblasp-r0.3.34.so      dgemm_incopy_COOPERLAKE
+    1.15%  libcgto.so                   GTOshell_eval_grid_cart_deriv1
+    1.10%  libopenblasp-r0.3.34.so      dgemm_otcopy_COOPERLAKE
+    0.65%  libopenblasp-r0.3.34.so      dgemm_itcopy_COOPERLAKE
+== VV10_fine: 15.9 s, 6224 samples
+   DFT kernels (libdft) 82.8%; BLAS 10.0%; OpenMP runtime 3.6%; GTO values (libcgto) 1.1%; libc (memset, memmove, malloc) 1.1%; libm 0.9%; integral kernel (qcint) 0.3%; k
+   80.59%  libdft.so                    VXC_vv10nlc_sym._omp_fn.0
+    8.88%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    3.55%  libgomp.so.1.0.0             (no symbol)
+    1.45%  libdft.so                    VXCfused_dot_wv._omp_fn.0
+    0.72%  libc.so.6                    __memmove_avx512_unaligned_erms
+    0.69%  libopenblasp-r0.3.34.so      dgemm_otcopy_COOPERLAKE
+    0.59%  libcgto.so                   GTOshell_eval_grid_cart_deriv1
+    0.53%  libcgto.so                   GTOcontract_exp1
+== solvent_dot: 3.3 s, 1244 samples
+   integral kernel (qcint) 89.8%; J/K digestion and drivers (libcvhf) 7.3%; other: libmvec.so.1 1.4%; libm 0.6%; kernel 0.5%; OpenMP runtime 0.3%; numpy 0.1%
+   40.03%  libcint.so.6.2.0             CINTg0_1e_grids
+   24.52%  libcint.so.6.2.0             CINTgout1e_grids
+    6.51%  libcvhf.so                   nrs2_ijg_ji_g
+    4.58%  libcint.so.6.2.0             c2s_sph_1e_grids
+    4.10%  libcint.so.6.2.0             CINT1e_grids_loop
+    3.94%  libcint.so.6.2.0             CINTrys_roots_chunk
+    3.94%  libcint.so.6.2.0             CINTrys_roots
+    2.97%  libcint.so.6.2.0             d_ket_cart2spheric
+    2.33%  libcint.so.6.2.0             f_ket_cart2spheric
+    1.45%  libmvec.so.1                 _ZGVeN8v_exp_skx
+    0.88%  libcint.so.6.2.0             CINTgrids_mixed_range
+    0.72%  libcvhf.so                   SGXnr_direct_drv_batches._omp_fn.0
+    0.56%  libcint.so.6.2.0             CINT1e_grids_drv
+    0.56%  libcint.so.6.2.0             CINTinit_int1e_EnvVars
+== RIJ: 4.5 s, 1702 samples
+   J/K digestion and drivers (libcvhf) 83.9%; BLAS 13.8%; OpenMP runtime 1.3%; numpy 0.5%; kernel 0.5%; libc (memset, memmove, malloc) 0.1%
+   24.68%  libcvhf.so                   _boys
+   21.15%  libcvhf.so                   _hermite_r
+   19.21%  libcvhf.so                   _pair_loop_many.constprop.1
+   18.74%  libcvhf.so                   _pair_loop_many.constprop.0
+    5.05%  libopenblasp-r0.3.34.so      dgemm_small_kernel_nt_COOPERLAKE
+    4.82%  libopenblasp-r0.3.34.so      dgemm_small_kernel_tn_COOPERLAKE
+    3.41%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    1.29%  libgomp.so.1.0.0             (no symbol)
+== grad_K: 147.6 s, 56148 samples
+   integral kernel (qcint) 74.0%; J/K digestion and drivers (libcvhf) 12.8%; BLAS 3.2%; libc (memset, memmove, malloc) 3.0%; libm 2.3%; other: libmvec.so.1 2.1%; kernel 1
+   21.48%  libcint.so.6.2.0             CINTgout1e_int1e_grids_ip
+   16.89%  libcint.so.6.2.0             CINTg0_1e_grids
+    9.10%  libcint.so.6.2.0             _grids_roots_set
+    8.09%  libcint.so.6.2.0             CINTnabla1i_grids
+    7.54%  libcvhf.so                   nrs1_ijg_gj_gi
+    4.23%  libcint.so.6.2.0             CINTrys_roots
+    3.90%  libcint.so.6.2.0             CINTrys_roots_chunk
+    3.11%  libcint.so.6.2.0             CINTgout1e_grids
+    3.08%  libcvhf.so                   nrs2_ijg_gj_gi
+    2.90%  libc.so.6                    __memmove_avx512_unaligned_erms
+    2.74%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    2.07%  libmvec.so.1                 _ZGVeN8v_exp_skx
+    1.96%  libcint.so.6.2.0             c2s_sph_1e_grids
+    1.45%  libm.so.6                    __ieee754_exp_fma
+== grad_RIJ: 32.8 s, 12661 samples
+   J/K digestion and drivers (libcvhf) 95.4%; integral kernel (qcint) 2.0%; BLAS 1.2%; OpenMP runtime 0.6%; kernel 0.5%; numpy 0.2%; libc (memset, memmove, malloc) 0.1%; 
+   28.48%  libcvhf.so                   _pair_loop.constprop.0
+   27.50%  libcvhf.so                   _hermite_r
+   25.46%  libcvhf.so                   _boys
+   13.89%  libcvhf.so                   _pair_loop.constprop.1
+    1.05%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    0.64%  libgomp.so.1.0.0             (no symbol)
+== grad_XC: 36.9 s, 14230 samples
+   BLAS 71.5%; DFT kernels (libdft) 16.5%; GTO values (libcgto) 3.2%; libc (memset, memmove, malloc) 3.0%; libm 2.8%; OpenMP runtime 1.1%; kernel 0.8%; integral kernel (q
+   66.08%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+   12.32%  libdft.so                    _combine
+    3.58%  libdft.so                    VXCfused_dot_terms_q._omp_fn.0
+    2.93%  libopenblasp-r0.3.34.so      dgemm_itcopy_COOPERLAKE
+    2.26%  libc.so.6                    __memset_avx512_unaligned_erms
+    1.80%  libopenblasp-r0.3.34.so      dgemm_otcopy_COOPERLAKE
+    1.79%  libcgto.so                   GTOshell_eval_grid_cart_deriv2
+    1.09%  libgomp.so.1.0.0             (no symbol)
+    1.05%  libm.so.6                    __ieee754_exp_fma
+    0.80%  [kernel]                     kernel
+    0.76%  libc.so.6                    __memmove_avx512_unaligned_erms
+    0.74%  libm.so.6                    exp@GLIBC_2.2.5
+    0.65%  libopenblasp-r0.3.34.so      dgemm_oncopy_COOPERLAKE
+== grad_VV10: 17.9 s, 6982 samples
+   DFT kernels (libdft) 78.8%; BLAS 14.1%; OpenMP runtime 3.2%; GTO values (libcgto) 1.4%; libc (memset, memmove, malloc) 1.2%; libm 0.6%; kernel 0.5%; integral kernel (q
+   76.30%  libdft.so                    VXC_vv10nlc_sym._omp_fn.0
+   12.40%  libopenblasp-r0.3.34.so      dgemm_kernel_COOPERLAKE
+    3.15%  libgomp.so.1.0.0             (no symbol)
+    1.52%  libdft.so                    _combine
+    0.97%  libopenblasp-r0.3.34.so      dgemm_otcopy_COOPERLAKE
+    0.79%  libc.so.6                    __memmove_avx512_unaligned_erms
+    0.69%  libcgto.so                   GTOshell_eval_grid_cart_deriv2
+== grad_solvent_deriv: 18.3 s, 6842 samples
+   integral kernel (qcint) 82.1%; J/K digestion and drivers (libcvhf) 7.4%; libc (memset, memmove, malloc) 6.9%; libm 2.3%; kernel 0.5%; other: libmvec.so.1 0.5%; OpenMP 
+   26.91%  libcint.so.6.2.0             CINTgout1e_int1e_grids_ip
+   24.12%  libcint.so.6.2.0             CINTg0_1e_grids
+    8.99%  libcint.so.6.2.0             CINTnabla1i_grids
+    6.96%  libcvhf.so                   nrs1_ijg_ji_gi
+    6.94%  libc.so.6                    __memmove_avx512_unaligned_erms
+    5.39%  libcint.so.6.2.0             c2s_sph_1e_grids
+    3.17%  libcint.so.6.2.0             d_ket_cart2spheric
+    3.14%  libcint.so.6.2.0             f_ket_cart2spheric
+    2.81%  libcint.so.6.2.0             CINT1e_grids_loop
+    2.60%  libcint.so.6.2.0             CINTrys_roots
+    1.74%  libcint.so.6.2.0             CINTrys_roots_chunk
+    0.99%  libm.so.6                    __ieee754_log_fma
+    0.80%  libm.so.6                    __ieee754_exp_fma
+== grad_solver: 17.7 s, 4851 samples
+   numpy 82.0%; other: _special_ufuncs.cpython-312-x86_64-linux-gnu.so 8.7%; libc (memset, memmove, malloc) 2.8%; other: ld-linux-x86-64.so.2 1.7%; other: libpython3.12.s
+   10.53%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so DOUBLE_multiply_X86_V3
+    8.39%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so _aligned_strided_to_contig_size8_srcstride0
+    7.50%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so npyiter_buffered_reduce_iternext_iters2
+    6.20%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so reduce_loop
+    6.00%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so DOUBLE_add_X86_V3
+    5.40%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so __svml_dexp_ha_cout_rare_internal
+    5.38%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so __svml_exp8_ha
+    4.74%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so PyArray_TransferNDimToStrided
+    4.70%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so DOUBLE_pairwise_sum
+    4.35%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so DOUBLE_divide_X86_V3
+    3.67%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so double_sum_of_products_muladd
+    2.95%  _special_ufuncs.cpython-312-x86_64-linux-gnu.so xsf::cephes::erfc(double)
+    2.84%  _multiarray_umath.cpython-312-x86_64-linux-gnu.so DOUBLE_sqrt
+    2.45%  libc.so.6                    __memmove_avx512_unaligned_erms
+
+== clock log (time, fastest core MHz, 8th fastest, scaling_max kHz, hottest zone C), every 5th line
+# every 30 s from 18:57:39 on 2026-12-23: time, the fastest and the 8th fastest core (MHz, scaling_cur_freq), scaling_max_freq (kHz), the hottest thermal zone (C)
+18:59:40 1996 1994  2000000 58
+19:02:10 2000 1990  2000000 63
+19:04:40 2000 1992  2000000 61
+19:07:10 2000 1996  2000000 59
+19:09:40 1996 1992  2000000 61
+19:12:10 1992 1990  2000000 60
+19:14:41 2000 1994  2000000 58
+19:17:11 1993 1992  2000000 58
+19:19:41 2000 1991  2000000 61

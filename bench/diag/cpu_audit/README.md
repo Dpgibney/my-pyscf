@@ -8,7 +8,9 @@ resident memory); one job at a time.
 
 `--perf HZ` starts the job under `perf record` (needs `kernel.perf_event_paranoid` <= 2; OUTDIR on a disk, not /tmp).
 The guard counts as PySCF does, MB of 1e6 bytes and a limit in GB of 1e9 bytes, and its last line is the kernel's
-high-water mark. Until 2026-12-22 it printed MiB as MB: the guard lines of the logs stored to that date are 4.9%
+high-water mark. `PYSCF_TREE=DIR` in the environment runs another PySCF tree than the workspace's (a checkout of
+another commit with built libraries: an old-against-new comparison on one clock). Until 2026-12-22 the guard
+printed MiB as MB: the guard lines of the logs stored to that date are 4.9%
 below the number to hold against `max_memory` (NOTES.md, "The Hessian's memory against `max_memory`, by its steps").
 
     bash bench/diag/cpu_audit/mem_trace.sh OUTDIR THREADS MAXMEM_MB RSS_LIMIT_GB args-of-audit_profile.py...
@@ -17,7 +19,7 @@ traces the resident memory of such a run by its parts (`OUTDIR/memory.txt`).
 
 | script | what |
 |---|---|
-| `audit_profile.py` | the single point, gradient and Hessian at the examples' settings by their parts: the functions in its `PARTS` are wrapped (wall and CPU time, inclusive and exclusive); `events.jsonl` has every call of 0.2 s or more with its CLOCK_MONOTONIC interval. `--model rijcosx --steps scf,grad`, `--save/--load` the orbitals, `--release-store`. `--save-cphf PREFIX` stores the CPHF equations of the Hessian and their solution, and `--steps cphf --load ORBITALS --load-cphf PREFIX` solves them alone, without an SCF (`--cphf-two-level on|off`, `--cphf-tol`; `--cheap-tol` and `--cheap-floor` for `hessian.rhf.TWO_LEVEL_CHEAP_TOL` and its floor; `--cphf-xc-single on|off` and `--xc-amplification A` for `hobj.cphf_xc_single` and `numint.FXC_SINGLE_AMPLIFICATION`, for the Hessian step too): the time by part, the Hessian terms of the solution (`cphf_terms.npy`), and the first-order orbitals and their Hessian terms against the stored solution (2026-12-23) |
+| `audit_profile.py` | the single point, gradient and Hessian at the examples' settings by their parts: the functions in its `PARTS` are wrapped (wall and CPU time, inclusive and exclusive); `events.jsonl` has every call of 0.2 s or more with its CLOCK_MONOTONIC interval. `--model rijcosx --steps scf,grad`, `--save/--load` the orbitals, `--release-store`. `--save-cphf PREFIX` stores the CPHF equations of the Hessian and their solution, and `--steps cphf --load ORBITALS --load-cphf PREFIX` solves them alone, without an SCF (`--cphf-two-level on|off`, `--cphf-tol`; `--cheap-tol` and `--cheap-floor` for `hessian.rhf.TWO_LEVEL_CHEAP_TOL` and its floor; `--cphf-xc-single on|off` and `--xc-amplification A` for `hobj.cphf_xc_single` and `numint.FXC_SINGLE_AMPLIFICATION`, for the Hessian step too): the time by part, the Hessian terms of the solution (`cphf_terms.npy`), and the first-order orbitals and their Hessian terms against the stored solution (2026-12-23). `--displace BOHR --seed N` moves the geometry by normal deviates after the orbitals are loaded (the SCF of a search step), `--no-e2` runs a RIJCOSX model without its energy on SGX's larger grid (as `examples/wb97mv_ts.py` runs its search model), and `--set NAME=VALUE,...` sets switches of `scf.two_level` (`MICRO_ETOL`, `MICRO_GTOL`, `MICRO_E2TOL`, `MICRO_PRED_REL`, `REUSE_BUILDS`) or `solvent_fit=0` for the cheap model's exact solvent term (2026-12-24) |
 | `perf_symbols.py` | the symbols of a perf.data in a time window (of `events.jsonl`); `--main`: the main thread alone |
 | `refs.py` | the grid-response term of the XC second derivatives and the VV10 second derivatives from saved orbitals: `--save` before a change, `--check` after it (times, largest differences); `--vv10-single 0/1` |
 | `two_level_ab.py` | the two-level SCF with `scf.two_level.REUSE_BUILDS` and `SEED_DIIS` off and on in one process |

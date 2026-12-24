@@ -1,0 +1,20 @@
+The 57-atom doublet (fmnh_hnco, UKS, def2-TZVP, 1198 AOs, SMD water, 12,812 surface points): the solvent's numpy parts as the tree has them against rearrangements with the same numbers: get_D_S
+(serial, by blocks of rows) over the threads; S q without the stored S; the gradient's solver term (four passes over the
+pairs of surface points) in one pass; and the Fock term that the gradient builds without using it.
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged: the rearrangements are in the script.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 20 bench/diag/scf_step/solvent_serial_parts.py bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz --spin 1 --basis def2-tzvp
+         --load <orbitals>
+Clock (20:57:29 to 20:58:59, every 30 s): the fastest core at 2000 to 2000 MHz.
+
+== run.log
+>>> [   14.3 s,   1.5 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 57 atoms, 1198 AOs, 12812 surface points, method SMD; the surface and its matrix D 14.2 s
+>>> [   30.9 s,   4.1 GB] get_D_S, D (the setup of every geometry): the tree 14.0 s, over the threads 2.4 s; largest difference 0.0e+00
+>>> [   36.1 s,   4.1 GB] get_D_S, S (once in the setup for K, once in the gradient): the tree 4.2 s, over the threads 0.7 s; largest difference 0.0e+00
+>>> [   74.2 s,   4.2 GB] _get_vind of the density, with K and its factors: 38.1 s
+>>> [   80.8 s,   4.2 GB] _get_vind again (the two passes over the surface integrals, the solves): 6.7 s
+>>> [   81.8 s,   4.2 GB] S q: with the stored S 0.02 s (after the 1.31 GB matrix is made), by blocks of rows 0.90 s; largest difference 2.2e-16 of 1.6e-01
+>>> [  106.0 s,   3.2 GB] grad_solver: the tree 18.4 s, one pass 5.8 s (K^-T v 0.0, dF, dA 0.1, v D and S q 0.9, the pass over the pairs 4.7, the diagonal terms 0.0); largest difference 1.0e-17 of 5.2e-03 Eh/Bohr
+>>> [  109.2 s,   3.2 GB] _get_vmat (the Fock term, which grad_qv does not use when it calls _get_vind for the density): 3.2 s
+>>> [  109.2 s,   3.2 GB] total 109 s
+guard: peak RSS about 7260 MB of 1e6 bytes, exit status 0

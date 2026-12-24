@@ -1,0 +1,102 @@
+The 57-atom doublet (fmnh_hnco, UKS, 1198 AOs), the same displaced geometry and start as big57_rijcosx_step.txt: the SCF of
+one search step under the changes that held on the test molecules: a reference build takes J and K of the cheap
+build of its density (reuse), no energy on SGX level 2 (noe2), the cheap model's solvent term through the RI-J fit (fs;
+here by passes of the J engine of its own, 'fitted solvent passes' in the parts, which an implementation would merge
+with J's), the micro cycles stopped at conv_tol in the energy and 0.6 conv_tol_grad (g06+loose). With the gradient
+(the tree's) and the resident memory sampled every 0.25 s (the summary of the trace is at the end).
+PySCF perf-2026-12-23b (3acb2a14b), wB97M-V/def2-TZVP, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water,
+RIJCOSX in aug_etb, conv_tol 1e-9; 8 threads, max_memory 14000, laptop in the balanced profile (2.0 GHz), 2026-12-23. The script
+runs a copy of scf.two_level.kernel with switches (bench/diag/scf_step/README.md names them); the tree is unchanged. The step as
+the tree runs it is in big57_rijcosx_step.txt: SCF 1151.7 s (2 builds of the model, 8 of the cheap one after its SCF of
+11 cycles; E = -2067.4786911198 on SGX level 2, -2067.4787363376 on level 1 at its second reference), gradient 280.4 s.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 22 bench/diag/scf_step/step_variants.py scratch/scfgrad/fmnh_hnco_disp0.xyz --spin 1 --basis def2-tzvp
+         --load <orbitals> --model rijcosx --variants reuse+noe2+fs+g06+loose --grad
+Clock (21:13:33 to 21:32:04, every 30 s): the fastest core at 1992 to 2000 MHz.
+
+== run.log
+>>> [    0.0 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads, max_memory 14000 MB; 57 atoms, 1198 AOs, UKS wb97m-v/def2-tzvp, solvent water, model rijcosx; the orbitals of scratch/audit-keep/big57_scf_rho1e-7.npz
+******** <class '__main__.fitted_solvent.<locals>._Fitted'> ********
+sasa_ng = 590
+eps = 78.3553
+eps_optical = None
+frozen = False
+---------- SMD solvent descriptors -------
+n     = 1.3328
+alpha = 0.82
+beta  = 0.35
+gamma = -1.0
+phi   = -1.0
+psi   = -1.0
+--------------------- end ----------------
+equilibrium_solvation = False
+_Fitted E_diel = -0.118094345628486
+_Fitted E_diel = -0.121590478610008
+_Fitted E_diel = -0.120877733201378
+_Fitted E_diel = -0.120895254676235
+_Fitted E_diel = -0.120928750061222
+_Fitted E_diel = -0.120791359689559
+_Fitted E_diel = -0.120619648439203
+_Fitted E_diel = -0.120524708912201
+_Fitted E_diel = -0.120360949020002
+_Fitted E_diel = -0.120211051802399
+_Fitted E_diel = -0.120172692408266
+_Fitted E_diel = -0.120155884324051
+_Fitted E_diel = -0.120136477046171
+_Fitted E_diel = -0.120140130196997
+_Fitted E_diel = -0.120131346528661
+_Fitted E_diel = -0.120132442746265
+_Fitted E_diel = -0.120131433182099
+>>> [  845.4 s,   6.9 GB] [reuse+noe2+fs+g06+loose] SCF 845.3 s, E = -2067.4787363372, converged True; builds: model 2, cheap 5 after a cheap SCF of 11 cycles, 2 references with J/K reused
+>>> [  845.4 s,   6.9 GB]     reference 1: E = -2067.478735151016, |g| = 0.0021, E - predicted = None, cheap builds so far 0
+>>> [  845.4 s,   6.9 GB]     reference 2: E = -2067.478736337239, |g| = 1.18e-05, E - predicted = 4.39e-10, cheap builds so far 5
+>>> [  845.4 s,   6.9 GB]     parts: K 19 calls 400.1 s; XC 19 calls 163.7 s; RI-J 19 calls 74.3 s; fitted solvent passes 34 calls 67.7 s; VV10 19 calls 45.6 s; solvent passes 4 calls 13.1 s; SGX build 3 calls 1.1 s; (Q|s) of the fitted solvent term 1 calls 0.9 s
+>>> [ 1124.4 s,   7.2 GB] [reuse+noe2+fs+g06+loose] gradient 279.0 s, max |g| 8.583e-02, largest difference from the first variant's 0.00e+00 Eh/Bohr
+>>> [ 1124.4 s,   7.2 GB] summary (E against the first variant):
+    reuse+noe2+fs+g06+loose SCF   845.3 s (1.00)  dE +0.00e+00  model 2, cheap 5 + 11 cycles  K 19 calls  gradient 279.0 s, dg 0.0e+00
+>>> [ 1124.4 s,   7.2 GB] total 1124 s
+guard: peak RSS about 15100 MB of 1e6 bytes, exit status 0
+
+== pyscf.out: the cheap SCF's cycles (cycle, E, delta_E, |g|), the references and the micro cycles, by variant in the order above
+init E= -2067.46961888983
+cycle= 1 E= -2067.479156485  delta_E= -0.00954  |g|= 0.0542  |ddm|= 0.45
+cycle= 2 E= -2067.47978534879  delta_E= -0.000629  |g|= 0.0515  |ddm|= 0.178
+cycle= 3 E= -2067.48072552011  delta_E= -0.00094  |g|= 0.00908  |ddm|= 0.0575
+cycle= 4 E= -2067.47897726737  delta_E= 0.00175  |g|= 0.00582  |ddm|= 0.0219
+cycle= 5 E= -2067.47900317725  delta_E= -2.59e-05  |g|= 0.00274  |ddm|= 0.0593
+cycle= 6 E= -2067.47902556487  delta_E= -2.24e-05  |g|= 0.00162  |ddm|= 0.0624
+cycle= 7 E= -2067.47903028716  delta_E= -4.72e-06  |g|= 0.000988  |ddm|= 0.00578
+cycle= 8 E= -2067.47903652138  delta_E= -6.23e-06  |g|= 0.000636  |ddm|= 0.0112
+cycle= 9 E= -2067.4790391921  delta_E= -2.67e-06  |g|= 0.00023  |ddm|= 0.00761
+cycle= 10 E= -2067.47903937588  delta_E= -1.84e-07  |g|= 0.000129  |ddm|= 0.00279
+cycle= 11 E= -2067.4790394217  delta_E= -4.58e-08  |g|= 5.88e-05  |ddm|= 0.000909
+converged SCF energy = -2067.4790394217  <S^2> = 0.7621297  2S+1 = 2.0120931
+reference 1  E= -2067.47873515102  |g|= 0.0021  (2 |g|^2/gap= 3.57e-05)
+  micro 1  E(predicted)= -2067.47873625309  delta_E= -1.1e-06  |g|= 0.000372
+  micro 2  E(predicted)= -2067.47873630563  delta_E= -5.25e-08  |g|= 0.000271
+  micro 3  E(predicted)= -2067.4787363336  delta_E= -2.8e-08  |g|= 8.41e-05
+  micro 4  E(predicted)= -2067.47873633694  delta_E= -3.34e-09  |g|= 2.53e-05
+  micro 5  E(predicted)= -2067.47873633768  delta_E= -7.35e-10  |g|= 1.15e-05
+reference 2  E= -2067.47873633724  E - predicted= 4.39e-10  |g|= 1.18e-05  (2 |g|^2/gap= 1.12e-09, 5 cheap builds)
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+converged SCF energy = -2067.47873633724  <S^2> = 0.76211757  2S+1 = 2.0120811
+
+== trace.txt (mem_sampler.py, every 0.25 s; MB of 1e6 bytes; seconds from the first sample; max_memory 14000)
+largest resident memory 14717 MB at 1074 s; in the SCF (to 845 s) 9938 MB at 781 s; in the gradient 14717 MB at 1074 s
+every 10 s through the gradient (XC and VV10 to 899 s, RI-J to 932 s, the seminumerical K to 1079 s, then the solvent):
+  840 s   6985	  850 s   6935	  860 s   6970	  870 s   6973	  880 s   6973	  890 s   6973
+  900 s   6973	  910 s   6973	  920 s   6973	  930 s   6973	  940 s  10476	  950 s  10477
+  960 s  13103	  970 s  13103	  980 s  13103	  990 s  13104	 1000 s  13104	 1010 s  13104
+ 1020 s  14418	 1030 s  13911	 1040 s  14715	 1050 s  14716	 1060 s  14717	 1070 s  14717
+ 1080 s   6975	 1090 s   7340	 1100 s   7342	 1110 s   7213	 1120 s   8452	
+
+== pyscf.out: the gradient's timers
+******** <class 'pyscf.solvent.grad.pcm.SMDGradients'> for <class 'pyscf.solvent._attach_solvent.SMDSGXUKS'> ********
+unit = Eh/Bohr
+max_memory 14000 MB (current use 6916 MB)
+grid_response = False
+    CPU time for vxc    430.79 sec, wall time     54.44 sec
+    CPU time for vxc    430.81 sec, wall time     54.44 sec
+    CPU time for df vj (J-engine)    257.67 sec, wall time     32.66 sec
+    CPU time for vk   1141.94 sec, wall time    146.59 sec
+    CPU time for gradients of 2e part   1830.65 sec, wall time    233.75 sec
+    CPU time for SCF gradients   1847.43 sec, wall time    236.13 sec

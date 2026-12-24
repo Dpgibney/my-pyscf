@@ -1,0 +1,39 @@
+The 57-atom doublet (fmnh_hnco, UKS, def2-TZVP, 1198 AOs): the seminumerical K of a change of the density, as the SCF's incremental build makes it (the full
+density for its screening, the pair tolerance lowered to the one given), against the full build of the new density: seconds,
+and the difference of K[D] + K[dD] from K[D + dD] between occupied and virtual orbitals and as an energy. The changes are
+rotations of every occupied orbital by 6e-3, 6e-4 and 6e-5 into random virtual ones.
+(A first run stopped after its first builds at a bug of the script's energy line for two spin densities.)
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 20 bench/diag/scf_step/k_increment.py bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz --spin 1 --basis def2-tzvp
+         --load <orbitals>
+Clock (21:46:00 to 21:52:00, every 30 s): the fastest core at 1996 to 2000 MHz.
+
+== run.log
+>>> [    0.7 s,   0.2 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 57 atoms, 1198 AOs, UKS; K = 0.15000000000000002 K + 0.85 K_LR(omega 0.3) on SGX level 1, sgx_tol_pair 1e-09, direct_scf_tol 1e-13
+>>> [   29.8 s,   1.1 GB] K of the density, with the setup of the first build: 29.1 s
+>>> [   56.7 s,   1.1 GB] K of the density, a full build: 26.9 s
+>>> [   84.6 s,   1.2 GB] mix 0.006: norm of the change of the density 3.05 (largest element 2.64e-01); the full build of the new density 27.8 s; the change of K between occupied and virtual orbitals: norm 1.358e-02
+>>> [  111.3 s,   1.2 GB]     incremental, pair tolerance 1e-09: 26.7 s (0.96 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 5.12e-06 (3.8e-04 of the change), largest element 1.28e-08, energy +2.27e-09 Eh
+>>> [  142.0 s,   1.2 GB]     incremental, pair tolerance 1e-11: 30.6 s (1.10 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 5.51e-06 (4.1e-04 of the change), largest element 8.72e-09, energy -5.41e-10 Eh
+>>> [  177.8 s,   1.2 GB]     incremental, pair tolerance 1e-13: 35.8 s (1.28 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 5.52e-06 (4.1e-04 of the change), largest element 9.42e-09, energy -5.24e-10 Eh
+>>> [  205.0 s,   1.3 GB] mix 0.0006: norm of the change of the density 0.25 (largest element 8.06e-03); the full build of the new density 27.1 s; the change of K between occupied and virtual orbitals: norm 1.361e-03
+>>> [  228.2 s,   1.3 GB]     incremental, pair tolerance 1e-09: 23.2 s (0.86 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 6.53e-06 (4.8e-03 of the change), largest element 1.58e-08, energy +8.93e-09 Eh
+>>> [  255.2 s,   1.3 GB]     incremental, pair tolerance 1e-11: 26.9 s (1.00 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 1.74e-06 (1.3e-03 of the change), largest element 5.24e-09, energy -1.45e-10 Eh
+>>> [  287.9 s,   1.3 GB]     incremental, pair tolerance 1e-13: 32.7 s (1.21 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 1.85e-06 (1.4e-03 of the change), largest element 7.38e-09, energy -1.14e-10 Eh
+>>> [  314.9 s,   1.3 GB] mix 6e-05: norm of the change of the density 0.0235 (largest element 6.08e-04); the full build of the new density 26.9 s; the change of K between occupied and virtual orbitals: norm 1.360e-04
+>>> [  334.0 s,   1.3 GB]     incremental, pair tolerance 1e-09: 19.0 s (0.71 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 8.37e-06 (6.2e-02 of the change), largest element 1.88e-08, energy -6.84e-09 Eh
+>>> [  357.4 s,   1.3 GB]     incremental, pair tolerance 1e-11: 23.4 s (0.87 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 9.40e-07 (6.9e-03 of the change), largest element 6.98e-09, energy +1.34e-10 Eh
+>>> [  387.3 s,   1.3 GB]     incremental, pair tolerance 1e-13: 29.8 s (1.11 of the full build); K[D] + K[dD] - K[D + dD]: occupied-virtual norm 4.13e-07 (3.0e-03 of the change), largest element 2.61e-09, energy +2.09e-11 Eh
+>>> [  387.3 s,   1.3 GB] summary: mix, pair tolerance, full build (s), incremental (s), ratio, occupied-virtual error, its ratio to the change of K, energy error (Eh)
+       0.006    1e-09    27.8    26.7  0.96  5.12e-06  3.8e-04  +2.27e-09
+       0.006    1e-11    27.8    30.6  1.10  5.51e-06  4.1e-04  -5.41e-10
+       0.006    1e-13    27.8    35.8  1.28  5.52e-06  4.1e-04  -5.24e-10
+      0.0006    1e-09    27.1    23.2  0.86  6.53e-06  4.8e-03  +8.93e-09
+      0.0006    1e-11    27.1    26.9  1.00  1.74e-06  1.3e-03  -1.45e-10
+      0.0006    1e-13    27.1    32.7  1.21  1.85e-06  1.4e-03  -1.14e-10
+       6e-05    1e-09    26.9    19.0  0.71  8.37e-06  6.2e-02  -6.84e-09
+       6e-05    1e-11    26.9    23.4  0.87  9.40e-07  6.9e-03  +1.34e-10
+       6e-05    1e-13    26.9    29.8  1.11  4.13e-07  3.0e-03  +2.09e-11
+>>> [  387.3 s,   1.3 GB] total 387 s
+guard: peak RSS about 4186 MB of 1e6 bytes, exit status 0

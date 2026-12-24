@@ -1,0 +1,27 @@
+The 57-atom doublet (fmnh_hnco, UKS, def2-TZVP, 1198 AOs): the seminumerical K of the RIJCOSX model (the mixed-range build of wB97M-V) by SGX grid level and
+screening thresholds (LEVEL:sgx_tol_pair:energy tolerance; the first is the SCF's own): seconds per build, and how far K
+and the K of a change of the density (orbitals rotated by 0.02) are from the first setting's, between occupied and
+virtual orbitals. The last column is the error a cheap model with that K would add to its response.
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 14000 20 bench/diag/scf_step/k_build_scan.py bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz --spin 1 --basis def2-tzvp
+         --load <orbitals> --settings 1:1e-9:auto,0:1e-9:auto,1:1e-7:auto,1:1e-9:1e-9,1:1e-7:1e-9,0:1e-7:1e-9
+Clock (20:42:05 to 20:46:05, every 30 s): the fastest core at 1994 to 2000 MHz.
+
+== run.log
+>>> [    0.1 s,   0.2 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 57 atoms, 1198 AOs, UKS; K = 0.15000000000000002 K + 0.85 K_LR(omega 0.3); the change of the density: norm 21.5
+>>> [   58.7 s,   1.2 GB] level 1, pair tolerance 1e-9, energy tolerance auto: 74952 points, K build 29.1 s (the first, with its setup) and 28.7 s; K - reference: largest element 0.00e+00, occupied-virtual norm 0.00e+00; K of the change - reference: occupied-virtual norm 0.00e+00 of 4.53e-02 (0.0e+00)
+>>> [   91.7 s,   1.0 GB] level 0, pair tolerance 1e-9, energy tolerance auto: 40648 points, K build 16.7 s (the first, with its setup) and 15.9 s; K - reference: largest element 3.76e-04, occupied-virtual norm 4.54e-03; K of the change - reference: occupied-virtual norm 1.78e-04 of 4.53e-02 (3.9e-03)
+>>> [  150.7 s,   1.3 GB] level 1, pair tolerance 1e-7, energy tolerance auto: 74952 points, K build 28.9 s (the first, with its setup) and 29.4 s; K - reference: largest element 2.23e-09, occupied-virtual norm 4.46e-08; K of the change - reference: occupied-virtual norm 1.10e-06 of 4.53e-02 (2.4e-05)
+>>> [  197.4 s,   1.3 GB] level 1, pair tolerance 1e-9, energy tolerance 1e-9: 74952 points, K build 22.0 s (the first, with its setup) and 24.1 s; K - reference: largest element 1.17e-06, occupied-virtual norm 3.90e-04; K of the change - reference: occupied-virtual norm 3.94e-04 of 4.53e-02 (8.7e-03)
+>>> [  241.1 s,   1.3 GB] level 1, pair tolerance 1e-7, energy tolerance 1e-9: 74952 points, K build 21.2 s (the first, with its setup) and 21.7 s; K - reference: largest element 1.38e-06, occupied-virtual norm 9.40e-04; K of the change - reference: occupied-virtual norm 1.08e-03 of 4.53e-02 (2.4e-02)
+>>> [  266.2 s,   1.0 GB] level 0, pair tolerance 1e-7, energy tolerance 1e-9: 40648 points, K build 12.4 s (the first, with its setup) and 12.3 s; K - reference: largest element 3.76e-04, occupied-virtual norm 4.64e-03; K of the change - reference: occupied-virtual norm 1.10e-03 of 4.53e-02 (2.4e-02)
+>>> [  266.2 s,   0.6 GB] summary: setting (level:pair tolerance:energy tolerance), points, seconds per build, K error (occupied-virtual), error of the K of the change, its ratio to that change
+    1:1e-9:auto           74952    28.7  0.00e+00  0.00e+00  0.0e+00
+    0:1e-9:auto           40648    15.9  4.54e-03  1.78e-04  3.9e-03
+    1:1e-7:auto           74952    29.4  4.46e-08  1.10e-06  2.4e-05
+    1:1e-9:1e-9           74952    24.1  3.90e-04  3.94e-04  8.7e-03
+    1:1e-7:1e-9           74952    21.7  9.40e-04  1.08e-03  2.4e-02
+    0:1e-7:1e-9           40648    12.3  4.64e-03  1.10e-03  2.4e-02
+>>> [  266.2 s,   0.6 GB] total 266 s
+guard: peak RSS about 4192 MB of 1e6 bytes, exit status 0

@@ -1,0 +1,13 @@
+The methoxyphenoxyl radical (UKS, 16 atoms, 402 AOs; bench/results/prune/meophenoxyl_opt.xyz), def2-TZVPD, aug_etb: the fitted J of the two spin densities (as uks.get_veff and the
+UKS gradient ask for it) against that of their sum, in the Fock build and in the gradient.
+PySCF perf-2026-12-23b (3acb2a14b); 8 threads, laptop in the balanced profile (2.0 GHz), 2026-12-23. From stored converged
+orbitals (<orbitals>). The tree is unchanged.
+Command: bench/diag/cpu_audit/prun.sh OUT 8 12000 16 bench/diag/scf_step/rij_uks_total.py bench/results/prune/meophenoxyl_opt.xyz --spin 1 --load <orbitals>
+Clock (20:32:55 to 20:32:55, every 30 s): the fastest core at 2000 to 2000 MHz.
+
+== run.log
+>>> [    0.1 s,   0.1 GB] pyscf pyscf/pyscf/__init__.py, 8 threads; 16 atoms, 402 AOs, UKS
+>>> [    2.0 s,   0.2 GB] J of the Fock build: two densities 0.28 s, their sum 0.23 s (0.83); largest difference of the J matrix 1.9e-11
+>>> [   11.9 s,   0.3 GB] J of the gradient: two densities 2.13 s, their sum 1.14 s (0.53); largest difference of the derivative matrices 2.4e-11, of the auxiliary-basis term 2.7e-12 (shapes (2, 2, 16, 3), (1, 1, 16, 3))
+>>> [   11.9 s,   0.3 GB] total 12 s
+guard: peak RSS about 479 MB of 1e6 bytes, exit status 0

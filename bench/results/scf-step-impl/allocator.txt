@@ -1,0 +1,293 @@
+What stays resident after the SCF, and why: the C allocator's own account (glibc 2.43: mallinfo2, malloc_info) after
+the SCF of the search step, the tag's code against states of the tree, by scratch scripts kept with the chains
+(scratch/step_impl/chains/census4.py, census5.py, census6.py, ds_tasks.py, jfit_bench.py). In every pair the memory
+in use is the same in both trees; what differs is freed memory that the allocator keeps (arrays under its mmap
+threshold, which slides up to 32 MB, come from its heaps and stay resident when freed).
+  census4: the radical's SCF from scratch (RIJCOSX): in use / free in the heaps / mapped, then malloc_trim(0).
+  census5: the same SCF, the growth of the heaps by call.
+  census6: the 57-atom step's SCF: by call, and the heaps one by one (the main heap; the heaps of other threads).
+  ds_tasks: pcm.get_D_S and pcm._S_dot over the threads by the rows of a task: seconds and what stays in the heaps.
+  jfit_bench: the J-engine's fit and potentials with a companion, the einsum transforms ("snap", the tree before
+  06:00) against a density at a time: seconds per call and the growth of the heaps.
+"old": PySCF perf-2026-12-23b (3acb2a14b). "new" in census4/5/6: the working tree of 2026-12-24 04:00 to 05:20 (before
+the thread pool's tasks were made smaller); "snap": that tree with the smaller tasks (05:39); "final": the tree as it
+ended. 8 threads, max_memory 14000 at 57 atoms (def2-TZVP), 12000 for the radical (def2-TZVPD). MB of 1e6 bytes.
+
+####################################################################################################
+# census4: the radical from scratch, RIJCOSX: the tag's code, the tree of 04:00, the tree as it ended
+####################################################################################################
+
+== census4_rad_rijcosx_old
+before the SCF: resident 116 MB; allocator: heaps 26 MB (in use 25, free 0), mapped blocks 3 with 2 MB
+E -421.3778890491 True
+after the SCF: resident 1600 MB; allocator: heaps 298 MB (in use 94, free 204), mapped blocks 8 with 1159 MB
+after malloc_trim(0): resident 1424 MB; allocator: heaps 260 MB (in use 94, free 166), mapped blocks 8 with 1159 MB
+guard: peak RSS about 2051 MB of 1e6 bytes, exit status 0
+
+== census4_rad_rijcosx_new
+before the SCF: resident 116 MB; allocator: heaps 26 MB (in use 25, free 0), mapped blocks 3 with 2 MB
+E -421.3778890490 True
+after the SCF: resident 1788 MB; allocator: heaps 485 MB (in use 94, free 391), mapped blocks 8 with 1159 MB
+after malloc_trim(0): resident 1542 MB; allocator: heaps 456 MB (in use 94, free 362), mapped blocks 8 with 1159 MB
+guard: peak RSS about 2301 MB of 1e6 bytes, exit status 0
+
+== census4_rad_rijcosx_final
+before the SCF: resident 116 MB; allocator: heaps 26 MB (in use 25, free 0), mapped blocks 3 with 2 MB
+E -421.3778890490 True
+after the SCF: resident 1643 MB; allocator: heaps 339 MB (in use 94, free 245), mapped blocks 8 with 1159 MB
+after malloc_trim(0): resident 1454 MB; allocator: heaps 290 MB (in use 94, free 196), mapped blocks 8 with 1159 MB
+guard: peak RSS about 2161 MB of 1e6 bytes, exit status 0
+
+####################################################################################################
+# census5: the same SCF, the heaps' growth by call (the tree of 04:00 against the tag's code)
+####################################################################################################
+
+== census5_rad_rijcosx_old
+E -421.3778890491 True; main heap 24 -> 291 MB (in use 92, free 199); mapped 1159 MB
+calls that grew the heap by 8 MB or more, in order (growth, heap after), MB:
+      39.6    69.5  SGX.build
+      11.5    81.0  PCM._get_v
+      11.5    81.0  PCM._get_vind
+      11.5    81.0  PCM.kernel
+      23.3   105.0  NumInt.nr_uks
+      16.9   125.8  NumInt.nr_uks
+      23.9   150.3  NumInt.nr_uks
+      16.8   167.1  NumInt.nr_uks
+      14.2   181.3  NumInt.nr_uks
+      11.6   192.9  NumInt.nr_uks
+      11.6   204.4  NumInt.nr_uks
+      11.6   216.0  NumInt.nr_uks
+      14.2   230.2  NumInt.nr_uks
+      11.6   241.8  NumInt.nr_uks
+       9.8   240.4  SGXData.build
+       9.8   240.4  sgx.sgx_jk.get_k_only
+       9.8   240.4  SGX.get_jk
+      13.1   240.4  SGX.get_jk
+       8.5   248.9  NumInt.nr_uks
+      34.8   281.8  Grids.build
+      12.7   294.5  NumInt.nr_uks
+      16.8   283.1  NumInt.nr_uks
+     260.9   290.8  scf.two_level.kernel
+by call: calls, sum of the growths, net change (MB)
+       1    260.9    260.9  scf.two_level.kernel
+      22    206.0    170.3  NumInt.nr_uks
+       3     45.8     31.3  SGX.build
+       7     37.5     37.5  Grids.build
+      66     33.7     33.7  SGX.get_jk
+       2     13.5     13.5  SGXData.build
+      22     13.5     13.5  sgx.sgx_jk.get_k_only
+      22     11.5     11.5  PCM._get_v
+      22     11.5     11.5  PCM._get_vind
+      22     11.5     11.5  PCM.kernel
+      22      3.3      3.3  df.df_jk.get_j
+guard: peak RSS about 2049 MB of 1e6 bytes, exit status 0
+
+== census5_rad_rijcosx_new
+E -421.3778890490 True; main heap 24 -> 481 MB (in use 92, free 389); mapped 1159 MB
+calls that grew the heap by 8 MB or more, in order (growth, heap after), MB:
+     174.7   204.6  solvent.pcm.get_D_S
+     175.8   205.8  solvent.pcm.fitted_surface_terms
+     175.8   205.8  scf.two_level._fit_solvent
+      40.0   245.7  SGX.build
+      22.1   267.9  _RIJEngineData.__init__
+      22.1   267.9  df.df_jk._rij_engine_of
+      22.1   267.9  FittedSurfaceTerms.prepare
+      12.9   280.8  NumInt.nr_uks
+      21.9   302.9  NumInt.nr_uks
+      23.0   325.9  NumInt.nr_uks
+      17.1   343.0  NumInt.nr_uks
+      12.6   355.6  NumInt.nr_uks
+      12.6   368.2  NumInt.nr_uks
+      14.2   382.4  NumInt.nr_uks
+       9.7   392.1  NumInt.nr_uks
+      12.6   404.7  NumInt.nr_uks
+      12.6   417.3  NumInt.nr_uks
+       9.2   412.0  SGXData.build
+       9.2   412.0  sgx.sgx_jk.get_k_only
+       9.2   412.0  SGX.get_jk
+       9.2   412.0  SGX.get_jk
+      31.3   451.2  NumInt.nr_uks
+      19.3   470.6  NumInt.nr_uks
+      10.3   481.3  NumInt.nr_nlc_vxc
+     451.3   481.3  scf.two_level.kernel
+by call: calls, sum of the growths, net change (MB)
+       1    451.3    451.3  scf.two_level.kernel
+      21    219.7    197.1  NumInt.nr_uks
+       1    175.8    175.8  solvent.pcm.fitted_surface_terms
+       1    175.8    175.8  scf.two_level._fit_solvent
+       2    174.7    174.7  solvent.pcm.get_D_S
+       3     46.2     31.6  SGX.build
+       1     22.1     22.1  _RIJEngineData.__init__
+      38     22.1     22.1  df.df_jk._rij_engine_of
+      19     22.1     22.1  FittedSurfaceTerms.prepare
+      38     18.4     18.4  SGX.get_jk
+      21     10.5     10.5  NumInt.nr_nlc_vxc
+       2      9.2      9.2  SGXData.build
+   ... (7 more lines)
+
+####################################################################################################
+# census6: the 57-atom step's SCF (RIJCOSX): the tag's code, the tree of 04:00, the tree as it ended; and the exact model on the tree of 05:39
+####################################################################################################
+
+== census6_big57_old
+before the SCF: resident 162 MB; main heap 26 MB (free 2); 0 heaps of other threads 0 MB (free 0); the largest of them, MB:
+E -2067.4787363376 True; main heap 26 -> 1550 MB (in use 327, free 1222); mapped 3719 MB
+after the SCF: resident 5428 MB; main heap 1468 MB (free 1141); 7 heaps of other threads 81 MB (free 81); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free)
+by call: calls, sum of the growths, net change (MB)
+       1   1688.7   1688.7  scf.two_level.kernel
+      66   1263.0   1263.0  SGX.get_jk
+      22    516.7    516.7  sgx.sgx_jk.get_k_only
+      22    493.7    493.7  NumInt.nr_uks
+      44    252.1    252.1  solvent.pcm._int1e_grids_dot
+      22    252.1    252.1  PCM._get_v
+      22    252.1    252.1  PCM._get_vind
+      22    252.1    252.1  PCM.kernel
+      47    229.6    229.6  UHF.get_fock
+      25    206.7    206.7  CDIIS.update
+      20    160.8    160.8  UHF.eig
+      22    114.8    114.8  df.df_jk.get_j
+       2     68.9     68.9  SGXData.build
+       3     52.2     52.2  SGX.build
+      22     27.5    -88.6  NumInt.nr_nlc_vxc
+       7     24.2     24.2  Grids.build
+after malloc_trim(0): resident 4284 MB; main heap 1468 MB (free 1141); 7 heaps of other threads 81 MB (free 81); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free)
+guard: peak RSS about 9246 MB of 1e6 bytes, exit status 0
+
+== census6_big57_new
+before the SCF: resident 162 MB; main heap 26 MB (free 2); 0 heaps of other threads 0 MB (free 0); the largest of them, MB:
+E -2067.4787363372 True; main heap 26 -> 1966 MB (in use 327, free 1639); mapped 3719 MB
+after the SCF: resident 5847 MB; main heap 1698 MB (free 1371); 15 heaps of other threads 268 MB (free 268); the largest of them, MB: 27(27 free) 27(27 free) 26(26 free) 22(21 free) 22(22 free) 21(21 free) 21(21 free) 21(21 free) 12(12 free) 12(12 free)
+by call: calls, sum of the growths, net change (MB)
+       1   2025.0   2025.0  scf.two_level.kernel
+      34    987.4    987.4  SGX.get_jk
+      17    909.8    909.8  _RIJEngineData.get_j_with
+      17    909.8    909.8  df.df_jk.get_j
+      17    825.3    825.3  _RIJEngineData.potentials
+      17    493.7    493.7  sgx.sgx_jk.get_k_only
+      19    462.1    462.1  NumInt.nr_uks
+       2    195.8    195.8  solvent.pcm.get_D_S
+       1    190.6    190.6  solvent.pcm.fitted_surface_terms
+       1    190.6    190.6  scf.two_level._fit_solvent
+      41    114.8    114.8  UHF.get_fock
+      22     91.9     91.9  CDIIS.update
+      19     86.1     86.1  NumInt.nr_nlc_vxc
+      17     84.5     84.5  _RIJEngineData.fit
+      17     60.0     60.0  FittedSurfaceTerms.prepare
+       1     54.8     54.8  _RIJEngineData.__init__
+      34     54.8     54.8  df.df_jk._rij_engine_of
+       3     46.3     46.3  SGX.build
+       2     34.4     34.4  SGXData.build
+       7     31.4     31.4  Grids.build
+      39      5.2      5.2  solvent.pcm._K_solve
+after malloc_trim(0): resident 4393 MB; main heap 1698 MB (free 1371); 15 heaps of other threads 268 MB (free 268); the largest of them, MB: 27(27 free) 27(27 free) 26(26 free) 22(21 free) 22(22 free) 21(21 free) 21(21 free) 21(21 free) 12(12 free) 12(12 free)
+guard: peak RSS about 10289 MB of 1e6 bytes, exit status 0
+
+== census6_big57_final
+before the SCF: resident 162 MB; main heap 26 MB (free 2); 0 heaps of other threads 0 MB (free 0); the largest of them, MB:
+E -2067.4787363372 True; main heap 26 -> 1470 MB (in use 327, free 1142); mapped 3719 MB
+after the SCF: resident 5366 MB; main heap 1355 MB (free 1028); 15 heaps of other threads 115 MB (free 115); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 4(4 free) 4(4 free) 4(4 free)
+by call: calls, sum of the growths, net change (MB)
+       1   1747.5   1747.5  scf.two_level.kernel
+      34    964.4    964.4  SGX.get_jk
+      19    636.9    636.9  NumInt.nr_uks
+      17    502.4    502.4  _RIJEngineData.get_j_with
+      17    502.4    502.4  df.df_jk.get_j
+      17    482.2    482.2  sgx.sgx_jk.get_k_only
+      17    273.8    273.8  _RIJEngineData.potentials
+      17    228.6    228.6  _RIJEngineData.fit
+      41    129.2    129.2  UHF.get_fock
+      22     61.9     61.9  CDIIS.update
+       1     54.8     54.8  _RIJEngineData.__init__
+      34     54.8     54.8  df.df_jk._rij_engine_of
+      17     54.8     54.8  FittedSurfaceTerms.prepare
+       1     34.8     34.8  solvent.pcm.fitted_surface_terms
+       1     34.8     34.8  scf.two_level._fit_solvent
+       2     33.2     33.2  solvent.pcm.get_D_S
+       7     31.1     31.1  Grids.build
+       3     26.8     26.8  SGX.build
+       2     23.0     23.0  SGXData.build
+      19      4.5    -75.8  NumInt.nr_nlc_vxc
+after malloc_trim(0): resident 4332 MB; main heap 1355 MB (free 1028); 15 heaps of other threads 115 MB (free 115); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 4(4 free) 4(4 free) 4(4 free)
+guard: peak RSS about 9984 MB of 1e6 bytes, exit status 0
+
+== census6_big57_exact_snap
+before the SCF: resident 162 MB; main heap 26 MB (free 2); 0 heaps of other threads 0 MB (free 0); the largest of them, MB:
+E -2067.4786550694 True; main heap 26 -> 1980 MB (in use 330, free 1650); mapped 2674 MB
+after the SCF: resident 4837 MB; main heap 1881 MB (free 1551); 15 heaps of other threads 99 MB (free 99); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 4(4 free) 2(2 free) 2(2 free)
+by call: calls, sum of the growths, net change (MB)
+       1   1954.6   1954.6  scf.two_level.kernel
+      36    918.5    918.5  SGX.get_jk
+      18    839.7    759.3  _RIJEngineData.get_j_with
+      18    839.7    759.3  df.df_jk.get_j
+      18    753.6    661.7  _RIJEngineData.potentials
+      18    459.3    459.3  sgx.sgx_jk.get_k_only
+      20    422.9    422.9  NumInt.nr_uks
+      43    298.5    298.5  UHF.get_fock
+      23    252.6    252.6  CDIIS.update
+      20    107.6     58.4  NumInt.nr_nlc_vxc
+      18     86.1     86.1  _RIJEngineData.fit
+      18     49.2     49.2  FittedSurfaceTerms.prepare
+       1     44.7     44.7  solvent.pcm.fitted_surface_terms
+       1     44.7     44.7  scf.two_level._fit_solvent
+       2     44.3     44.3  solvent.pcm.get_D_S
+       1     38.5     38.5  _RIJEngineData.__init__
+      36     38.5     38.5  df.df_jk._rij_engine_of
+       2     23.0     23.0  SGXData.build
+      18     23.0     23.0  UHF.eig
+       6     22.4     22.4  Grids.build
+      18     11.5     11.5  FittedSurfaceTerms._keep
+      18     11.5     11.5  FittedSurfaceTerms.fitted_potentials
+      41     10.6     10.6  solvent.pcm._K_solve
+       2      8.2      8.2  SGX.build
+       2      7.2      7.2  gto.mole.intor_cross
+       1      3.5      3.5  solvent.pcm.gen_surface
+after malloc_trim(0): resident 3278 MB; main heap 1847 MB (free 1517); 15 heaps of other threads 99 MB (free 99); the largest of them, MB: 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 12(12 free) 4(4 free) 2(2 free) 2(2 free)
+guard: peak RSS about 10197 MB of 1e6 bytes, exit status 0
+
+####################################################################################################
+# ds_tasks.py and jfit_bench.py (by hand, 2.0 GHz; their output as printed then)
+####################################################################################################
+
+== ds_tasks.py (2026-12-24 05:04, 2.0 GHz): pcm.get_D_S and pcm._S_dot on the SMD surface of the 57-atom molecule (12,810 points) and of the radical
+   (3,903 points), 8 threads, by the rows of a task: div 0 the serial loop of the tag; div t a thread's share of a serial block (the tree before
+   the change); div 128 = 8 threads x 16, the tree as it ended (ROW_TASK_FRACTION = 16)
+12810 points, 8 threads, task rows   416 (div   0): get_D_S  14.29 s, _S_dot  3.873 s; kept afterwards: heaps +   0.0 MB, resident +   0.8 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows    52 (div   t): get_D_S   2.38 s, _S_dot  0.762 s; kept afterwards: heaps + 161.2 MB, resident + 163.5 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows    26 (div  16): get_D_S   2.35 s, _S_dot  0.660 s; kept afterwards: heaps + 107.6 MB, resident + 114.5 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows    13 (div  32): get_D_S   3.07 s, _S_dot  0.813 s; kept afterwards: heaps +  31.0 MB, resident +  33.4 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows     6 (div  64): get_D_S   3.10 s, _S_dot  0.607 s; kept afterwards: heaps +  33.0 MB, resident +  36.9 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows     3 (div 128): get_D_S   2.95 s, _S_dot  0.562 s; kept afterwards: heaps +  18.3 MB, resident +  25.3 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows     1 (div 256): get_D_S   3.19 s, _S_dot  0.568 s; kept afterwards: heaps +  12.9 MB, resident +  22.0 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+12810 points, 8 threads, task rows     1 (div 1024): get_D_S   3.21 s, _S_dot  1.385 s; kept afterwards: heaps +  11.6 MB, resident +  30.5 MB; check 1.500173345531e+06 5.953434687210e+00 1.603419131565e+13
+3903 points, 8 threads, task rows  1366 (div   0): get_D_S   1.37 s, _S_dot  0.379 s; kept afterwards: heaps +   0.0 MB, resident +   1.1 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows   170 (div   t): get_D_S   0.55 s, _S_dot  0.410 s; kept afterwards: heaps +  64.5 MB, resident +  66.2 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows    85 (div  16): get_D_S   0.59 s, _S_dot  0.407 s; kept afterwards: heaps +  43.1 MB, resident +  44.6 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows    42 (div  32): get_D_S   0.65 s, _S_dot  0.495 s; kept afterwards: heaps +   8.4 MB, resident +   9.9 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows    21 (div  64): get_D_S   0.64 s, _S_dot  0.469 s; kept afterwards: heaps +   4.5 MB, resident +   6.1 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows    10 (div 128): get_D_S   0.60 s, _S_dot  0.474 s; kept afterwards: heaps +   2.6 MB, resident +   4.5 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows     5 (div 256): get_D_S   0.44 s, _S_dot  0.354 s; kept afterwards: heaps +   6.6 MB, resident +   9.1 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+3903 points, 8 threads, task rows     1 (div 1024): get_D_S   0.69 s, _S_dot  0.382 s; kept afterwards: heaps +   3.3 MB, resident +   7.4 MB; check 2.991296539934e+05 -8.857815648961e-01 9.860449875726e+11
+
+== jfit_bench.py (2026-12-24 06:04, 2.0 GHz): the J-engine's J build with a companion at 57 atoms (two spin densities), 8 calls; scratch/snap_tree:
+   the transforms of all densities in one einsum each way (the tree of 05:39); pyscf: a density at a time through lib.ddot (the tree as it ended)
+== scratch/snap_tree
+1198 AOs (1368 Cartesian), 6388 fitting functions; the engine's data 0.8 s
+call 0:   4.35 s; heaps   179.6 MB (in use   56.5, free  123.0)
+call 1:   4.29 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 2:   4.29 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 3:   4.30 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 4:   4.29 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 5:   4.30 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 6:   4.30 s; heaps   202.5 MB (in use   56.5, free  146.0)
+call 7:   4.29 s; heaps   202.5 MB (in use   56.5, free  146.0)
+8 threads: 4.29 s the fastest call; heaps +147.6 MB over 8 calls; check 1.749485867088e+04 3.442887522817e+04
+== pyscf
+call 0:   4.33 s; heaps   149.9 MB (in use   56.5, free   93.3)
+call 1:   4.29 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 2:   4.28 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 3:   4.30 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 4:   4.29 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 5:   4.29 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 6:   4.28 s; heaps   172.8 MB (in use   56.5, free  116.3)
+call 7:   4.29 s; heaps   172.8 MB (in use   56.5, free  116.3)
+8 threads: 4.28 s the fastest call; heaps +117.9 MB over 8 calls; check 1.749485867088e+04 3.442887522817e+04

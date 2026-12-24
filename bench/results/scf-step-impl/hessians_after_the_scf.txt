@@ -1,0 +1,42 @@
+Whole Hessians after an SCF of the tree ("new" of 2026-12-24 01:20, see below), sgx_deriv on, against the stored
+Hessians of the tag (scratch/sp/e2e_rad, e2e_caf; the second line of each is another Hessian of the tag itself, the
+run-to-run difference): the radical (16 atoms, UKS) and caffeine (24 atoms, RKS), def2-TZVPD, max_memory 12000.
+audit_profile.py through mem_trace.sh; the matrices and their frequencies compared by a scratch script (hess_cmp.py).
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+
+== e2e_rad_new (new) 01:52:14
+>>> [   86.7 s,  11.2 GB] SCF (exact): 86.7 s, E = -421.3778788822, converged True, 2 Fock builds of the model; XC grid 446760 points, VV10 grid 92504, 3903 surface points
+>>> [   86.7 s,  11.2 GB] parts of the SCF (86.7 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [  468.5 s,   1.6 GB] Hessian: 381.8 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+two-level SCF: 2 Fock builds of the model, 4 of the cheap one after its SCF of 14 cycles
+reference 1  E= -421.377878671084  |g|= 0.000981  (2 |g|^2/gap= 6.22e-06)
+reference 2  E= -421.377878882225  E - predicted= 9.12e-10  |g|= 7.62e-06  (2 |g|^2/gap= 3.75e-10, 4 cheap builds)
+guard: peak RSS about 12133 MB of 1e6 bytes, exit status 0
+bench/results/prune/meophenoxyl_opt.xyz: 16 atoms, 42 frequencies from 88.8 to 3241.7 cm^-1; reference scratch/sp/e2e_rad/hessian.npy
+  scratch/step_impl/e2e_rad_new/hessian.npy: max |d H| 2.00e-06 Eh/Bohr^2, max |d freq| 1.0e-02 cm^-1 (at 396.5), rms 2.4e-03
+  scratch/sp/e2e_rad_d/hessian.npy: max |d H| 1.08e-09 Eh/Bohr^2, max |d freq| 2.3e-06 cm^-1 (at 88.8), rms 7.0e-07
+
+== e2e_caf_new (new) 02:00:05
+>>> [  231.3 s,  11.1 GB] SCF (exact): 231.2 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  231.3 s,  11.1 GB] parts of the SCF (231.2 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [ 1139.4 s,   4.0 GB] Hessian: 908.2 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+two-level SCF: 2 Fock builds of the model, 5 of the cheap one after its SCF of 11 cycles
+reference 1  E= -680.371612793837  |g|= 0.00188  (2 |g|^2/gap= 1.99e-05)
+reference 2  E= -680.371613202279  E - predicted= 1.44e-10  |g|= 4.06e-06  (2 |g|^2/gap= 9.29e-11, 5 cheap builds)
+guard: peak RSS about 12345 MB of 1e6 bytes, exit status 0
+CAFFEINE: 24 atoms, 66 frequencies from -124.0 to 3294.0 cm^-1; reference scratch/sp/e2e_caf/hessian.npy
+  scratch/step_impl/e2e_caf_new/hessian.npy: max |d H| 1.03e-07 Eh/Bohr^2, max |d freq| 3.8e-04 cm^-1 (at 923.4), rms 7.2e-05
+  scratch/sp/e2e_caf_d/hessian.npy: max |d H| 1.67e-09 Eh/Bohr^2, max |d freq| 2.7e-06 cm^-1 (at 108.0), rms 7.9e-07

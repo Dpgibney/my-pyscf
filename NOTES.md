@@ -14563,6 +14563,763 @@ rows in double precision). 12:39:22 to 17:22:27, exit status 0; E = -2067.480091
   section after it: this section, `bench/results/big57-hessian/`, the three tools of `bench/diag/cpu_audit/` and
   the two options of `response_parts.py`.
 
+## The SCF and the gradient of a search step by their parts; what could make them faster (laptop), 2026-12-23
+The user, after the 57-atom Hessian above: "Could you review the SCF and gradient calculations to see if you notice
+areas for performance improvements?" A review: the parts measured (one search step of the 57-atom doublet with the
+RIJCOSX model under `perf`), the code of the two-level SCF, of the seminumerical K and of the solvent read against
+them, and the candidates tried in a copy of the two-level kernel outside the tree
+(`bench/diag/scf_step/step_variants.py`). **Nothing in PySCF was changed** (as of this
+section: its items S1 to S6 and G1 to G3 were implemented on 2026-12-24, in the next section, and committed with it). 8 threads,
+the laptop in the `balanced` profile (every busy core at 2.0 GHz, `clock_log.txt` beside each run), one job at a
+time.
+
+### What a search step is, and the one measured at production size
+`examples/wb97mv_ts.py` at its settings for larger molecules (`RIJCOSX = True`): wB97M-V with grids (99,590), VV10
+grids (50,194), `small_rho_cutoff` 1e-7, `mf.RIJCOSX(auxbasis=df.aug_etb(mol))`, then SMD water, `two_level`. Every
+step of the search is an SCF from the density of the geometry before and a gradient, so at production size the
+search's steps, not the two Hessians, are most of a workflow. The step measured: FMNH radical + HNCO (57 atoms,
+UKS, def2-TZVP, 1198 AOs, 12,810 surface points, XC grid 1,511,336 points, VV10 grid 313,528), every coordinate
+displaced by a normal deviate of 0.02 Bohr (seed 0), from the converged orbitals of the undisplaced geometry
+(`scratch/audit-keep/big57_scf_rho1e-7.npz`); `audit_profile.py --steps scf,grad --model rijcosx` under
+`perf record` at 49 Hz, `max_memory` 14000; 18:57 to 19:21, exit status 0.
+**SCF 1151.7 s, gradient 280.4 s** (E = -2067.4786911198); peak resident memory 14,716 MB against `max_memory`
+14000 (in the gradient's seminumerical K, by the trace of the second run below).
+
+| part of the SCF (1151.7 s) | calls | s | share |
+|---|---|---|---|
+| seminumerical K (`sgx_jk.get_k_only`): 4 builds on SGX level 0 (16.6, 12.8, 11.6, 10.5 s), 18 on level 1 (27.0 s; one incremental at 18.9), 1 on level 2 for the energy (66.0) | 23 | 590.8 | 51.3% |
+| XC on the SCF's grid: 20 on the cheap model's grid (5.3 s), 2 on the model's (36 s) | 22 | 179.2 | 15.6% |
+| the solvent's two passes over the surface integrals (`_int1e_grids_dot`, 3.3 s each) | 44 | 144.6 | 12.6% |
+| RI-J (4.4 s; both spin densities) | 22 | 96.1 | 8.3% |
+| VV10: 20 at 0.8 s, 2 at 16 s | 22 | 48.4 | 4.2% |
+| the solvent's setup: `_make_K` 20.3 s, `get_D_S` 18.1 s (serial: CPU/wall 1.00), `_get_q` 9.5 s | | 47.9 | 4.2% |
+| diagonalizations 15.0, grids (build, pruning) 12.5, `SGXData.build` 6.6, DIIS 5.6 | | 39.7 | 3.4% |
+
+By phase: the start (the solvent's surface and matrices, the grids, the first Fock build) 82 s; the cheap model's
+SCF, 11 cycles, 527.5 s (|g| 0.054, 0.052, 0.0091, 0.0058 where SGX changes to its final grid and the energy
+rises by 1.75e-3, then 2.7e-3, 1.6e-3, 9.9e-4, 6.4e-4, 2.3e-4, 1.3e-4, 5.9e-5); reference 1, the model's own
+build, 100.8 s (|g| 2.01e-3); 8 micro cycles 364.6 s; reference 2, 90.8 s (E - predicted 4.2e-10, |g| 3.0e-6);
+the energy once more with K on SGX level 2, 67.0 s (4.52e-5 Eh above level 1). A Fock build of the cheap model
+on its final grid is 44.3 s (K 27.0, XC and VV10 6.1, the solvent 6.6, RI-J 4.45), a build of the model 90 s. So
+the SCF is 20 builds of the cheap model and 2 of the model, and K is 61% of a cheap build.
+
+| part of the gradient (280.4 s) | s | share |
+|---|---|---|
+| seminumerical K (`get_k_grad_only`: the K pass again, then the derivative integrals, 3 components without the pair symmetry) | 147.6 | 52.6% |
+| XC 36.9, VV10 17.9 (`grid_response` off, as the example's search takes its gradients) | 54.8 | 19.5% |
+| the solvent: derivative integrals 18.3, `grad_solver` 17.7 (numpy; 3.6 of it `get_D_S`, serial), the two passes of the SCF again for the returned orbitals' density 6.7 (3.2 of it the Fock term, which the gradient does not use) | 42.7 | 15.2% |
+| RI-J (both spin densities, one after the other) | 32.8 | 11.7% |
+
+By symbol (`perf_symbols.py`; `bench/results/scf-step/big57_rijcosx_step.txt`): a K build is 63% in the grid
+integrals of qcint (`CINTgout1e_grids` 17.8%, `CINTg0_1e_grids` 17.0%, `_grids_roots_set` 15.0%,
+`CINTrys_roots_chunk` 4.6%) and 26% in their contraction (`nrs2_ijg_gj_gi` 15.4%, `_dot_ao_dm_l1` 7.4%); XC is 69
+to 71% `dgemm`; VV10 81% `VXC_vv10nlc_sym`; a solvent pass 90% qcint; RI-J `_boys` 25%, `_hermite_r` 21%, the pair
+loops 38%; the K gradient 74% qcint (`CINTgout1e_int1e_grids_ip` 21.5%, `CINTg0_1e_grids` 16.9%,
+`_grids_roots_set` 9.1%, `CINTnabla1i_grids` 8.1%); `grad_solver` 82% numpy ufuncs. CPU/wall is 7.8 to 8.0 of 8
+in all of them but the two marked serial.
+
+### The two-level SCF of a step under variants (`step_variants.py`)
+A copy of `scf.two_level.kernel` with switches, each variant from the same start: caffeine (RKS, 24 atoms, 614 AOs)
+and the methoxyphenoxyl radical (UKS, 16 atoms, 402 AOs) in def2-TZVPD with the RIJCOSX model, displaced by 0.02
+Bohr (seed 0) and by 0.005 Bohr (seed 1) from their converged orbitals; `max_memory` 12000. "Builds" are Fock
+builds of the model + of the cheap model after its SCF + the cycles of that SCF. Every variant converges by the
+SCF's own tests (`conv_tol` 1e-9, `conv_tol_grad` 3.2e-5 at a build of the model) to an energy within 4.5e-10 Eh
+of the tree's (those with the micro cycles' own thresholds within 1.6e-10, most within 2e-11).
+
+What pays (seconds of the SCF at 0.02 Bohr):
+
+| variant | caffeine | radical |
+|---|---|---|
+| as the tree | 157.8 (2 + 5 + 8) | 84.4 (2 + 7 + 10) |
+| `reuse`: a reference build takes J, K and the solvent term of the cheap build of its density | 144.1 (2 + 5 + 8) | 79.4 (2 + 7 + 10) |
+| `reuse+fs`: and the cheap model's solvent term through the RI-J fit (here by J-engine passes of its own: 0.4 for 0.59 s a pass on caffeine) | 140.8 (2 + 5 + 8) | 77.3 (2 + 7 + 10) |
+| `reuse+loose`: the micro cycles stop at `conv_tol` in the energy, not a tenth of it | | 72.4 (2 + 5 + 10) |
+| `reuse+g06+loose`: and at 0.6 `conv_tol_grad`, not 0.3 | 135.1 (2 + 4 + 8) | 72.0 (2 + 5 + 10) |
+| `reuse+fs+g06+loose` | **132.6** (2 + 4 + 8) | **70.9** (2 + 5 + 10) |
+| `reuse+cg`: the cheap SCF stops by its orbital gradient (3.2e-4, the energy criterion released to 1e-5) | | 76.0 (2 + 8 + 8) |
+| `reuse+cg+g06+loose` | 136.6 (2 + 4 + 8) | 72.3 (2 + 7 + 8) |
+| `reuse+cf4`: the cheap SCF to 1e-5 in the energy alone | 136.1 (2 + 7 + 5) | 72.7 (2 + 10 + 5) |
+
+- **The number of builds is set by the two models' difference and by the thresholds, not by the step.** The cheap
+  SCF ends about 2e-3 from the model's solution in the orbital gradient at either displacement (caffeine: the
+  first reference at 1.78e-3 and 1.76e-3; the radical 9.4e-4; 57 atoms 2.0e-3): the cheap model's XC and VV10
+  grids. From there the micro cycles take the same number whatever the step (caffeine: 3.0e-4, 1.6e-4, 4.8e-5,
+  1.5e-5, 7.0e-6), and the cheap SCF takes 8 cycles from an orbital gradient of 0.049 and 7 from 0.0096. A plain SCF
+  of the same step takes 13 builds of the model (210.3 s): the two-level scheme has as many builds, cheap ones.
+- **`reuse` changes no number:** the model's reference build computed J, K and the solvent's two passes again for
+  a density whose cheap build, with the same SGX object, the same RI-J and the same solvent model, had just made
+  them. 7.0 s a reference on caffeine (K 5.0, the solvent 1.2, RI-J 0.7), 2.5 s on the radical: -8.7% and -5.9%.
+- **The micro cycles converge further than the SCF asks.** They stop at a tenth of `conv_tol` in the predicted
+  energy and three tenths of `conv_tol_grad`, margins for the confirming build, which then finds the orbital
+  gradient the micro cycles predicted to 1 to 3% and the energy to 1e-11 (7.07e-6 for 6.98e-6, 8.15e-6 for
+  8.13e-6; E - predicted 2e-12 to 7e-12). With the energy at `conv_tol` and the gradient at 0.6 `conv_tol_grad`
+  the confirming build still passes (1.5e-5 and 8.2e-6 against 3.2e-5), one micro cycle earlier on caffeine, two on
+  the radical: -6% and -9%. The energy moves by 2e-12 and 4e-10 Eh, the gradient of the radical by 2.2e-6
+  Eh/Bohr (4.8e-7 with `cg`), where geomeTRIC converges to 3e-4.
+- **The fitted solvent term leaves the micro cycles as they are** (5 and 7; the first reference at 1.79e-3 for
+  1.78e-3, the second at 7.4e-6 for 7.1e-6), once the micro cycles shift the solvent term like the rest of the
+  potential. The tree's micro cycles carry the cheap build's solvent tags (`_tagged(vref + (vx - vx_ref), vx)`),
+  right while the two models share one solvent term; with a fitted one the first trial did not converge (50 builds
+  of the model on water) until `v_solvent` became the model's at the reference plus the cheap model's change, and
+  the difference entered the predicted energy.
+- **The cheap SCF's stop** (`cg`, `cf4`): its energy criterion (1e-7) keeps it going two to four cycles after its
+  orbital gradient is under the 2e-3 that separates the two models. Stopping it earlier moves those cycles into
+  the micro cycles, one for one or nearly: the sum falls by one build on the radical (by none with `g06+loose`
+  on), by one at 57 atoms (below, with it on), by none on caffeine; `cf4` leaves caffeine's second reference
+  E - predicted at 1.1e-9, over `conv_tol`. Zero to 4%.
+
+Ruled out (seconds of the SCF; the tree's in the first row):
+
+| variant | caffeine 0.02 | radical 0.02 | caffeine 0.005 | radical 0.005 |
+|---|---|---|---|---|
+| as the tree | 157.8 (2 + 5 + 8) | 84.4 (2 + 7 + 10) | 152.0 (2 + 5 + 7) | 78.6 (2 + 6 + 9) |
+| `ref`: no cheap SCF, the first reference at the start density | 185.1 (3 + 14) | 94.0 (3 + 17) | | |
+| `ref+reuse` | 171.1 (3 + 14) | 89.3 (3 + 17) | 137.9 (2 + 11) | 69.8 (2 + 13) |
+| `ref+reuse+lowdin`: the start density orthonormalized in the new overlap | 171.6 | 89.1 | 137.7 | 69.8 |
+| `reuse+lowdin+d0`: that density and DIIS from the first Fock matrix | 147.7 (2 + 6 + 7) | 79.3 (2 + 7 + 10) | | |
+| `k0`: the cheap model's K on SGX level 0 throughout | 167.8 (3 + 9 + 7) | 84.0 (3 + 10 + 9) | | |
+| `nol0`: no level-0 phase | 165.6 (2 + 6 + 7) | 83.5 (2 + 7 + 9) | | |
+| `rst`: DIIS emptied when SGX changes its grid | 157.3 (2 + 5 + 8) | | | |
+| `plain`: no two-level scheme | 210.3 (13 builds of the model) | | | |
+
+- **A first reference at the start density (`ref`)**: at 0.02 Bohr the micro cycles carry the density too far for
+  the cheap model's response, the second reference misses the gradient threshold narrowly (3.3e-5 and 3.6e-5
+  against 3.16e-5 on caffeine; 1.5e-5 with E - predicted 4.8e-9 on the radical) and a third build of the model
+  follows: +17% and +11% (+8% and +6% with `reuse`). At 0.005 Bohr two references suffice and it is level with
+  and 5% ahead of the tree's scheme with `reuse` (which would be about 138 and 74 s by the saving per reference).
+  My first guess for it had been -40%.
+- **The start of the cheap SCF.** Its first Roothaan step never lowers the orbital gradient (0.049 -> 0.049 on
+  caffeine, 0.054 -> 0.052 at 57 atoms), and the cycle at which SGX changes its grid raises the energy (by 9e-4 Eh
+  on caffeine, 1.75e-3 at 57 atoms). Neither is recovered by the obvious means: the Löwdin-orthonormalized start
+  with DIIS from the first Fock matrix trades one cycle of the cheap SCF for one micro cycle, emptying DIIS at the
+  grid change changes nothing, and without the level-0 phase the same number of cycles costs more (+5%, -1%).
+- **The cheap model's K on level 0 throughout (`k0`)** needs a third build of the model on both molecules, as in
+  November (before the seeded DIIS and the second-order test): +6% and 0%.
+- **The exact model** (caffeine, 0.02 Bohr; the example's setting for small molecules): 232.7 s as the tree (2 + 5 +
+  8; the two exact references' J/K and long-range K passes 99.5 s, the cheap model's K 65.3 s, XC 20.9, the
+  solvent's passes 18.7, RI-J 10.4, VV10 8.3). The second reference as an incremental build on the first
+  (`increm`: J and K of the change of the density, with the direct SCF's screening): 227.3 s, -2.3% (the exact
+  passes 99.5 -> 94.3 s), the same energy to the last digit. `lowdin+d0` 229.0 s; `k0` 279.1 s (a third exact
+  build). With its gradient of 206 s a step of the exact model is 439 s against 210 s for the RIJCOSX model (157.8
+  + 52.3): `RIJCOSX = True` pays in a search at 24 atoms already.
+
+### Parts measured alone
+- **The fitted J of the two spin densities** (`rij_uks_total.py`). `uks.get_veff` and the UKS gradient ask the J
+  engine for the J of each spin density and add the two; only the sum enters the Fock matrix, the energy and the
+  gradient. Fock build: 4.54 s for the two (one pass of the engine over both), 3.79 s for their sum (0.83) at 57
+  atoms, 0.28 and 0.23 s on the radical, the J matrix the same to 1.8e-11. Gradient, which takes the densities one
+  after the other: 33.51 s and 17.54 s (0.52) at 57 atoms, 2.13 and 1.14 s on the radical; derivative matrices
+  within 2.1e-11, the auxiliary-basis term within 6.1e-12. So 16 s of the 57-atom gradient (5.7%) and 0.75 s a
+  build, 16 s of its SCF (1.4%).
+- **The solvent's term through the RI-J fit** (`solvent_fit_check.py`): the potential of the electrons at the
+  surface from the fitted density, v_s = sum_PQ (ab|P) D_ab (P|Q)^-1 (Q|s), and the Fock term of the charges from
+  (ab|P) (P|Q)^-1 (Q|s) q_s, with (Q|s) the 2-center integrals of the fitting functions with the surface's Gaussian
+  charges. Both are passes the J engine makes already (the first is J's own, the second takes the fitted charges
+  beside the fitted density), so a model with RI-J would have its solvent term for a matrix-vector product, without
+  the two passes over the surface integrals (3.3 s each at 57 atoms, 44 in a step's SCF).
+
+  | | caffeine | radical | 57 atoms (def2-TZVP) |
+  |---|---|---|---|
+  | potential at the surface, rms of fitted - exact over rms | 2.5e-6 | 3.8e-6 | 2.6e-6 |
+  | surface charges | 4.2e-3 | 5.0e-3 | 5.3e-3 |
+  | Fock term (largest element of the difference) | 7.7e-4 (8.8e-5) | 5.8e-4 (9.1e-5) | 1.3e-3 (2.2e-4) |
+  | solvent energy, fitted - exact | -1.41e-5 Eh | -1.72e-5 Eh | -1.47e-4 Eh |
+  | change of the Fock term with the density (orbitals rotated by 0.02) | 1.6e-3 | 1.5e-3 | 2.2e-3 |
+  | its error between occupied and virtual orbitals, norm | 8.3e-6 | 3.6e-6 | 1.05e-5 |
+
+  Too far off for the model itself (1.5e-4 Eh at 57 atoms), and close enough for the cheap model of the two-level
+  SCF, whose energy and potential enter only as differences between two densities: the error of the response is 2e-3
+  of the solvent's own response, itself a small part of the Fock matrix's. The micro cycles then need the solvent
+  term shifted like the rest of the potential (below).
+- **A cheaper K for the cheap model** (`k_build_scan.py`: the mixed-range build by SGX level, `sgx_tol_pair` and the
+  energy tolerance, against the SCF's own level 1, 1e-9, 1e-13; "response" is the error of the K of a change of the
+  density between occupied and virtual orbitals over that change, what a cheap model with this K would add to the
+  error of its micro cycles).
+
+  | setting | caffeine: s per build | response | 57 atoms: s per build | response |
+  |---|---|---|---|---|
+  | level 1, pair 1e-9, energy 1e-13 (the SCF's) | 5.4 (32,360 points) | | 28.7 (74,952 points) | |
+  | level 0 | 3.0 (17,512) | 1.4e-2 | 15.9 (40,648) | 3.9e-3 |
+  | pair 1e-7 | 5.4 | 1.3e-5 | 29.4 | 2.4e-5 |
+  | energy 1e-9 | 5.2 | 2.4e-3 | 24.1 | 8.7e-3 |
+  | pair 1e-7, energy 1e-9 | 4.9 | 1.3e-2 | 21.7 | 2.4e-2 |
+  | level 0, pair 1e-7, energy 1e-9 | 2.7 | 1.9e-2 | 12.3 | 2.4e-2 |
+  | level 2 (the energy's) | 11.8 (71,544) | 2.8e-3 | | |
+
+  Nothing here: the pair tolerance costs nothing, the energy tolerance buys 4 to 16% of a build for an error of the
+  response of 2e-3 to 9e-3, and level 0 halves the build for 4e-3 to 1.4e-2. A reference build finds the micro
+  cycles' density off by about that error times the first reference's orbital gradient (2e-3 to 5e-3), which has
+  to stay under conv_tol_grad (3.2e-5): level 0 misses it on both test molecules (`k0` above, a third build of the
+  model), and the looser energy tolerance would for less gain.
+- **The solvent's numpy parts** (`solvent_serial_parts.py`; the tree's routines against rearrangements in the
+  script, the same numbers):
+
+  | | caffeine (5525 surface points) | 57 atoms (12,812) | difference |
+  |---|---|---|---|
+  | `get_D_S`, the matrix D of every geometry: serial -> by blocks of rows over the threads | 2.7 -> 0.6 s | 14.0 -> 2.4 s | 0 |
+  | `get_D_S`, S (once for K in the setup, once in the gradient) | 0.8 -> 0.2 s | 4.2 -> 0.7 s | 0 |
+  | `grad_solver` (SMD's): four passes over the pairs of surface points -> one | 3.4 -> 1.3 s | 18.4 -> 5.8 s | 1e-17 of 5e-3 Eh/Bohr |
+  | S q in it: the stored S (1.31 GB at 57 atoms) -> by blocks of rows | 0.00 -> 0.41 s | 0.02 -> 0.90 s | 2e-16 |
+  | `_get_vmat`, the Fock term the gradient makes for its density and does not use | 0.6 s | 3.2 s | |
+
+  The four passes of `grad_solver` are bilinear forms of the derivatives of D and S between pairs of vectors,
+  `_d1_antisym('D', vK_1, A v)`, `('S', vK_1, q)`, `('S', vK_1 D A, q)` and `('D', vK_1, A S q)`: one pass over
+  the pairs with the two D terms and the two S terms summed first gives the same number. At 57 atoms: 15 s of the
+  SCF's setup (1.3% of the SCF) and 12.6 + 3.2 s of the gradient (5.6%).
+- **Incremental K builds near convergence** (`k_increment.py`). Near convergence (the last change of the energy
+  under 1000 `conv_tol`, which for the cheap model is 1e-4 Eh) the SGX object builds every K in full, and so do the
+  micro cycles: of the 18 level-1 builds of the 57-atom step one was incremental (18.9 s for 27). The K of a change
+  of the density alone, with the full density for its screening as the incremental path has it:
+
+  | change (rotation of the occupied orbitals) | pair tolerance | caffeine: of a full build (5.4 s) | energy error | 57 atoms: of a full build (27 s) | energy error |
+  |---|---|---|---|---|---|
+  | 6e-3 | 1e-9 | 0.98 | -3.3e-10 Eh | 0.96 | +2.3e-9 Eh |
+  | 6e-3 | 1e-11 | 1.05 | -1.5e-10 | 1.10 | -5.4e-10 |
+  | 6e-4 | 1e-9 | 0.95 | -4.9e-9 | 0.86 | +8.9e-9 |
+  | 6e-4 | 1e-11 | 1.01 | +2.5e-10 | 1.00 | -1.5e-10 |
+  | 6e-5 | 1e-9 | 0.86 | +5.1e-10 | 0.71 | -6.8e-9 |
+  | 6e-5 | 1e-11 | 0.96 | +2.6e-11 | 0.87 | +1.3e-10 |
+
+  At the pair tolerance that keeps the energy to 1e-10 an incremental build costs what a full one does, at both
+  sizes; at 1e-9 it saves 4 to 29% and is off by up to 9e-9 Eh, nine times `conv_tol`. The rule of the tree stands
+  (December had the same on the test molecules in the micro cycles: 6 to 16% a build).
+
+### The combination at production size
+The 57-atom step again, the same displaced geometry and start, with the prototype kernel (`step_variants.py`):
+A = `reuse` + no energy on SGX level 2 + the fitted solvent term + the micro cycles' thresholds (`g06+loose`), with
+the tree's gradient and the resident memory sampled; B = A + the cheap SCF's gradient stop.
+
+| | SCF | builds | energy on SGX level 1 | second reference |
+|---|---|---|---|---|
+| as the tree | 1151.7 s | 2 + 8 + 11 | -2067.4787363376 (level 2: -2067.4786911198) | \|g\| 3.0e-6, E - predicted 4.2e-10 |
+| A | **845.3 s** (-26.6%) | 2 + 5 + 11 | -2067.4787363372 | \|g\| 1.18e-5, E - predicted 4.4e-10 |
+| B | 820.1 s (-28.8%) | 2 + 6 + 9 | -2067.4787363372 | \|g\| 1.05e-5, E - predicted 4.4e-10 |
+
+| part of the SCF | the tree | A |
+|---|---|---|
+| seminumerical K | 590.8 s (23 builds) | 400.1 s (17 builds) |
+| XC | 179.2 s (22) | 163.7 s (19) |
+| the solvent's passes | 144.6 s (44 over the surface integrals) | 13.1 s (4, the model's two references) + 67.7 s (34 fitted, J-engine passes of their own at 2.0 s) |
+| RI-J | 96.1 s (22) | 74.3 s (17) |
+| VV10 | 48.4 s | 45.6 s |
+
+(The prototype's two reference builds call K and J for a zero change of the density, which its log counts: 19
+calls of each.)
+
+- By phase, the tree -> A: the cheap SCF 527.5 -> 495.7 s (the fitted solvent passes), reference 1 100.8 -> 71.9
+  s and reference 2 90.8 -> 62.3 s (J and K reused), the micro cycles 364.6 s for 8 -> 214.3 s for 5, the level-2
+  energy 67.0 s -> none. By change: no level-2 energy 67 s; the two references' J and K 57 s (63 s without the
+  prototype's two empty calls; 76 s with the solvent term, which with a fitted cheap term the references build
+  themselves); three micro cycles fewer 133 s; the cheap builds' solvent passes at 2.0 s for 3.3 s, 49 s. The
+  micro cycles of the tree ran to an orbital gradient of 3.0e-6 for the energy criterion's sake, a tenth of what
+  the SCF asks; A's stop at 1.15e-5 (micro 4: delta_E -3.3e-9, 2.5e-5; micro 5: -7.4e-10, 1.15e-5).
+- Merged into the J engine's own passes the fitted solvent term is a matrix-vector product, so about 60 s more
+  would go (estimate: the 34 passes at 2.0 s less what the merged pass adds): A at about 785 s, -32%.
+- Not in the prototype, from the parts measured alone: the fitted J of the total density, 0.75 s a build, 13 s;
+  `get_D_S` over the threads, 15 s. With them about 757 s, -34%.
+- The gradient ran as the tree has it (279.0 s; 280.4 s before). With the three exact items measured alone (the
+  fitted J of the total density 16.0 s, `grad_solver` in one pass 12.6 s, no Fock term 3.2 s) it would be 248.6 s,
+  -11%. A step: 1432 s as the tree, 1124 s measured (A with the tree's gradient, -21.5%), about 1006 s with all
+  of it (-30%, estimate from the parts).
+- **Memory** (`max_memory` 14000; `trace.txt` of A's run, sampled every 0.25 s): the SCF of A peaks at 9.9 GB;
+  the step's peak is in the gradient's seminumerical K, 15.1 GB at its high-water mark in A's run (14.7 GB
+  sampled; the gradient starts at 6.9 GB in the prototype's process) and 14.7 GB in the tree's run (it starts at
+  5.3 GB there): 1.1 and 0.7 GB (8 and 5%) over the limit, A's run for 42 s (169 samples of 0.25 s). (Corrected on
+  2026-12-24: this said "for about a minute" of both runs. Only A's run was traced then; the tag's own run, traced
+  for the next section, is over the limit in 5 samples of 0.25 s.) From the code and the steps of the
+  trace, not tested by a change: `SGXData.get_loop_data(grad=True)` gives the blocks all of `max_memory` less what
+  is in use, for 6 + 5 nset arrays of points x AOs (the AOs and their three derivatives; fg, gv and the three dgv of
+  each density, the SGX grid response being on by default; tmp and wfg), which is what a block holds at its end:
+  16 x 442 MB = 7076 MB of the 7084 MB left in A (blocks of 46,144 and 28,808 points). The copies made on the way
+  (the scaled `tmp`, the transposed `gv`) come on top: 17.0 arrays sampled, 18.5 at the high-water mark (17.4 in
+  the tree's run). And the second block runs beside the first one's `dgv`, `tmp`, `wfg` and `fg` buffer, bound
+  until they are assigned again: 7.73 GB by that count, 7.80 GB measured for 41 s, where its own arrays are 4.4
+  GB. Two or three more arrays in the count and the block's arrays released at its end would keep the step
+  within the limit. Not changed.
+
+### Candidates, by what they are worth at 57 atoms
+None was in the tree when this was written (S1 to S6 and G1 to G3 are since 2026-12-24: the next section). "Measured" is a run of the prototype kernel or of the part alone, as said; the SCF of the step
+is 1151.7 s and its gradient 280.4 s.
+
+| | change | what it is | worth at 57 atoms | on the test molecules |
+|---|---|---|---|---|
+| S1 | the micro cycles stop at `conv_tol` in the predicted energy and 0.6 `conv_tol_grad` (`two_level.MICRO_ETOL` 1 for 0.1, `MICRO_GTOL` 0.6 for 0.3) | thresholds inside the SCF's own: the confirming build tests `conv_tol` and `conv_tol_grad` as before; energies within 4e-10 Eh, gradients within 2e-6 Eh/Bohr of the tighter ones | 133 s, 11.5% (measured in A: 8 -> 5 micro cycles) | 6% and 9% (1 and 2 cycles) |
+| S2 | the cheap model's solvent term through its RI-J fit, in the J engine's own passes; the micro cycles shift the solvent term | an approximation in the cheap model only: the energy and the convergence tests are the model's | 49 s, 4.3%, measured with passes of its own; about 110 s, 9.5%, merged (estimate) | the cycles unchanged; 2 to 3% unmerged |
+| S3 | a reference build of a fitted model takes J, K (and the solvent term, without S2) of the cheap build of its density | the same numbers | 57 s, 5.0%, measured in A (63 s without the prototype's empty calls; 76 s without S2) | 8.7% and 5.9% |
+| S4 | no energy on SGX level 2 in a search (`examples/wb97mv_ts.py`: `mf_opt.with_df.grids_level_energy = None`) | a setting: the search's energies are then those of the grid of its gradients (level 1; 4.5e-5 Eh from level 2 here) | 67 s, 5.8% (the part, measured) | 8% and 6% |
+| S5 | `solvent.pcm.get_D_S` by blocks of rows over the threads | the same numbers | 15 s, 1.3% (measured alone: 18.2 -> 3.1 s) | 3.5 -> 0.8 s (caffeine) |
+| S6 | UKS: the fitted J of the total density, not of each spin density | the same numbers to 2e-11 | 13 to 16 s, 1.1 to 1.4% (measured alone: 0.75 s a build, 17 to 22 builds) | 0.83 of a J build |
+| S7 | the cheap SCF stops by its orbital gradient | cheap model only | 25 s, 3% (measured, B) | 0 and 4% (0 with S1) |
+| G1 | UKS: the RI-J gradient of the total density | the same numbers to 2e-11 | 16.0 s, 5.7% of the gradient (measured alone: 33.5 -> 17.5 s) | 2.1 -> 1.1 s (radical) |
+| G2 | the solvent's `grad_solver` (PCM and SMD) in one pass over the pairs of surface points | the same numbers to 1e-17 | 12.6 s, 4.5% (measured alone: 18.4 -> 5.8 s) | 3.4 -> 1.3 s (caffeine) |
+| G3 | no Fock term when the gradient has the solvent's charges made for its density | the same numbers | 3.2 s, 1.1% | 0.6 s (caffeine) |
+| G4 | the K gradient's derivative integrals with the pair symmetry (a grid integral of 6 components in qcint for the 3 without) | the same numbers; kernel work in the integral library | about 25 s, 9% (estimate, not prototyped) | |
+
+- S1 to S6 together: A measured at 845.3 s (-26.6%; S1 to S4, S2 unmerged), about 757 s (-34%) with S2 merged and
+  S5, S6 (estimate from the parts). G1 to G3: 248.6 s for 280.4 (-11%, from the parts). A step of the search 1432 ->
+  about 1006 s.
+- Decisions more than changes: **the confirming build** (the second reference) is 62 s of A's 845 s (fine-grid XC
+  and VV10, the model's solvent passes) and found the predicted energy within 4.4e-10 Eh; the GPU tree lets a
+  search skip it (`SEARCH_SCF_CONFIRM`), the CPU tree has no such switch. **`RIJCOSX = True` for the search** of a
+  molecule of 24 atoms already halves a step (439 -> 210 s on caffeine); the example's default is the exact model.
+- The exact model's second reference as an incremental build: 2.3% of its SCF (above).
+
+### Ruled out by measurement here
+A first reference at the start density; the Löwdin-orthonormalized start density and DIIS from the first Fock
+matrix; the cheap model's K on SGX level 0 throughout; no level-0 phase; DIIS emptied at the grid change; a looser
+pair or energy tolerance for the cheap model's K; incremental K builds near convergence; the cheap SCF to 1e-5 in
+the energy alone. Earlier and not tried again: an extrapolated start density, a larger DIIS space and a looser SCF in
+the search (GPU tree, not adopted); the exchange of the range-separated hybrid's two passes in one for the exact
+model (November: a tenth of the two); single precision for the SCF's XC or its VV10 sums (the energy of the model
+has to be exact, and the cheap model's XC is 9% of the SCF).
+
+### Not measured
+- Nothing is implemented in PySCF as of this section (the next one has the implementation and its measurements):
+  A and B are the tree's two-level kernel copied into a script with switches,
+  and the exact items are rearrangements timed beside the tree's routines.
+- The fitted solvent term merged into the J engine's passes (the 110 s is the 49 s measured and the 34 passes of
+  67.7 s it removes, less a guess of what the merged pass adds).
+- A whole search: whether gradients 2e-6 Eh/Bohr looser (S1) or energies on SGX level 1 (S4) change the number of
+  its steps. One step from one start geometry per molecule and displacement.
+- The exact model at production size; an RKS molecule at production size; 10 threads; the faster clock.
+- The step's peak memory beside `max_memory` is the tree's (the K gradient's block rule, above): traced and read
+  from the code, no change tried.
+
+- **Files:** `bench/diag/scf_step/` (the scripts; `step_variants.py` is the prototype kernel),
+  `bench/results/scf-step/` (the records).
+- **Commits:** none in PySCF for the review itself (`perf` at 3acb2a14b). In the workspace since 2026-12-24, in one
+  commit with the next section and its records (the two share scripts and READMEs).
+
+## The review's SCF and gradient items in the tree: a search step 24 to 30% faster (laptop), 2026-12-24
+The user, on the review above: "All those time savers you suggested sound great". Its items S1 to S6 and G1 to G3
+are implemented in the PySCF fork's working tree, with the fix of the K gradient's block rule that the review's
+question named, and `examples/wb97mv_ts.py` runs its search model without the energy on SGX's larger grid.
+Measured as the working tree of PySCF `perf` at 3acb2a14b (tag `perf-2026-12-23b`); the changes are its next five
+commits, tag `perf-2026-12-24` (Python only; "Commits" at the end of the section). Not done, as
+said then: S7 (the cheap SCF stopped by its gradient), G4 (the 6-component grid integral in qcint), `RIJCOSX = True`
+as the example's default and a switch to skip the confirming build. 8 threads, the laptop in the `balanced` profile,
+one job at a time, a clock log beside each chain of runs: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998 MHz in the logs of all chains) from
+2026-12-23 23:00 to 2026-12-24 06:48, when the cap lifted by itself ("The clock", below); every time in this section
+is at 2.0 GHz unless it says otherwise. "Old" is the tag's code, `perf-2026-12-23b`, in a comparison checkout
+(`scratch/base_3acb2a14b`: the fork's HEAD as a git worktree with the working tree's libraries, which this work does
+not change; `PYSCF_TREE` of `prun.sh`; removed when the measurements were done), and "new" the working tree. The tree changed three times while it was
+measured, and each number says which state it is of where that matters: the tree of 23:00, of 01:20 (the micro
+cycles' rule as it is now), of 04:00 (the J build's companion on the J-engine's data: memory only) and as it ended
+(06:06: smaller tasks for the surface matrices' thread pool and the fit's transforms a density at a time: memory
+only; the nine suites ran on this one). "Builds" are Fock builds of the model + of the cheap model after its SCF +
+the cycles of that SCF.
+
+### A search step, old against new
+The SCF of a geometry displaced by normal deviates of 0.02 Bohr from the converged orbitals of the undisplaced one,
+then the gradient (`audit_profile.py --steps scf,grad --model rijcosx --load ... --displace 0.02 --seed 0`; old as
+the example ran its search model at the tag, new with `--no-e2` as it runs it now); `max_memory` 12000, and 14000
+at 57 atoms. The 57-atom step is of the tree as it ended; the two test molecules' of the tree of 04:00, the last
+state they were run in at 2.0 GHz, and again as pairs, old and the tree as it ended alternating, on the faster clock
+(last row; step, s).
+
+| RIJCOSX model | radical (16 atoms, UKS, def2-TZVPD) | caffeine (24 atoms, RKS, def2-TZVPD) | 57 atoms (UKS, def2-TZVP) |
+|---|---|---|---|
+| SCF | 84.5 (2 + 7 + 10) -> **60.6 s** (2 + 5 + 10), -28.3% | 157.2 (2 + 5 + 8) -> **108.4 s** (2 + 4 + 8), -31.0% | 1151.8 (2 + 8 + 11) -> **769.6 s** (2 + 5 + 11), -33.2% |
+| gradient | 22.7 -> **20.7 s**, -8.8% | 52.2 -> **49.9 s**, -4.4% | 291.0 -> **248.1 s**, -14.7% |
+| step | 107.2 -> **81.3 s**, -24.2% | 209.4 -> **158.3 s**, -24.4% | 1442.8 -> **1017.7 s**, -29.5% |
+| the step again, the tree as it ended, two pairs on the faster clock | 69.6 -> 52.1 s, -25.1%; 71.6 -> 54.1 s, -24.4% | 138.9 -> 106.5 s, -23.3%; 141.2 -> 107.1 s, -24.2% | |
+
+The review's estimate for 57 atoms was 757 s for the SCF, 248.6 s for the gradient and 1006 s for the step. The
+gradient of the old code took 280.4 and 279.0 s in the review's two runs and 291.0 s in tonight's baseline (its K
+and XC parts, which no change touches, 10 s slower than in the other three runs of them): the changes are worth 31
+s of it by their parts, 11%.
+
+Other starts and the exact model (the times are of the SCF; where a gradient was run it is given with the step):
+
+| | old | new | the tree of |
+|---|---|---|---|
+| 57 atoms, the exact model, SCF of the step | 1562.0 s (2 + 8 + 11) | **1335.0 s** (2 + 6 + 11), -14.5% | 01:20 |
+| 57 atoms, a smaller step (0.005 Bohr, seed 1), RIJCOSX | 1026.4 s (2 + 9 + 7) | **737.4 s** (2 + 8 + 7), -28.2% | 01:20 |
+| 57 atoms, from scratch, RIJCOSX | 1253.4 s (2 + 8 + 14) | **850.1 s** (2 + 5 + 14), -32.2% | 01:20 |
+| radical, the exact model, SCF of the step | 96.9 s (2 + 7 + 10) | **82.4 s** (2 + 5 + 10), -15.0%; its gradient 52.2 -> 51.2 s, the step 149.1 -> 133.6 s (-10.4%) | 04:00 |
+| caffeine, the exact model, SCF of the step | 232.7 s (2 + 5 + 8) | **216.0 s** (2 + 5 + 8), -7.2%; its gradient 205.3 -> 202.4 s, the step 438.0 -> 418.4 s (-4.5%) | 23:00 |
+| radical from scratch, exact | 98.9 s (2 + 5 + 14) | **86.9 s** (2 + 4 + 14), -12.1% | 23:00 |
+| radical from scratch, RIJCOSX | 87.0 s (2 + 5 + 14) | **69.6 s** (2 + 4 + 14), -20.0% | 23:00 |
+| caffeine from scratch, exact | 251.3 s (2 + 5 + 11) | **231.1 s** (2 + 5 + 11), -8.0% | 23:00 |
+| caffeine from scratch, RIJCOSX | 175.8 s (2 + 5 + 11) | **135.8 s** (2 + 4 + 11), -22.8% | 23:00 |
+
+- By change, on the two test molecules (the tree of 23:00 with one item switched back, against its own 60.2 and
+  108.2 s; SCF of the step in s, radical and caffeine): with the energy on SGX level 2 65.1 and 122.7 (the level-2 K build: 4.9 and 14.5 s); with the
+  cheap model's exact solvent term (`--set solvent_fit=0`) 65.1 and 119.5 (the fit: 4.9 and 11.3 s); with the micro
+  cycles' thresholds of the tag (`MICRO_ETOL=0.1,MICRO_GTOL=0.3,MICRO_E2TOL=none`) 66.5 (2 + 7 + 10) and 115.4 (2 +
+  5 + 8): two and one cheap builds, 6.3 and 7.2 s. At 57 atoms the level-2 energy was 65.2 s of the old SCF.
+- Every SCF of these runs and of the examples' 16 searches took 2 builds of the model, old and new.
+
+### By part at 57 atoms
+The tag's code against the tree as it ended, both at 2.0 GHz (`big57_rij_old`, `big57_rij_final`); wall seconds
+that the profiler's wrappers give each part, without the parts wrapped inside it.
+
+| part of the SCF: s exclusive of the parts inside it (calls) | old | new |
+|---|---|---|
+| seminumerical K (`sgx_jk.get_k_only`) | 588.6 (23) | 397.4 (17) |
+| XC (`nr_uks`) | 179.6 (22) | 164.1 (19) |
+| the solvent's surface integrals (`_int1e_grids_dot`, a pass each) | 145.0 (44) | 13.2 (4) |
+| fitted J (`df_jk.get_j`; new: with the fitted solvent term's second potential) | 96.2 (22) | 73.5 (17) |
+| VV10 (`nr_nlc_vxc`) | 49.4 (22) | 47.6 (19) |
+| the solvent's `_make_K` | 20.3 (1) | 20.6 (1) |
+| the solvent's `get_D_S` | 18.1 (2) | 2.7 (2) |
+| the solvent's `_get_q` | 9.6 (22) | 2.4 (19) |
+| fitted solvent term: (P\|s) and its solver | - | 7.8 (17) |
+| fitted solvent term: charges within the J build | - | 2.4 (17) |
+| `eig` | 15.3 (20) | 13.3 (17) |
+| grids pruning | 9.3 (4) | 9.4 (4) |
+| `SGXData.build` | 6.7 (3) | 3.6 (2) |
+| `get_fock` (DIIS) | 5.6 (47) | 4.9 (41) |
+| everything else | 8.1 | 6.7 |
+| **total** | **1151.8** | **769.6** |
+
+| part of the gradient: s exclusive of the parts inside it (calls) | old | new |
+|---|---|---|
+| seminumerical K (`sgx grad K`) | 153.7 (1) | 146.4 (1) |
+| XC: `dot_terms_q` | 34.1 (28) | 30.1 (28) |
+| XC: the rest of `get_vxc_grad_q_uks` | 10.0 (1) | 9.3 (1) |
+| VV10 | 15.1 (1) | 15.0 (1) |
+| fitted J (G1: the total density) | 32.7 (1) | 17.5 (1) |
+| the solvent's derivative integrals (`_int1e_grids_deriv`) | 18.4 (1) | 18.4 (1) |
+| the solvent's solver term (G2) | 14.1 (1) | 5.3 (1) |
+| the solvent's `get_D_S` inside it | 3.6 (1) | - |
+| the solvent's surface integrals (G3: one pass for two) | 6.6 (2) | 3.3 (1) |
+| everything else | 2.7 | 2.8 |
+| **total** | **291.0** | **248.1** |
+
+- **SCF, 382 s:** the seminumerical K 191 s (23 builds -> 17: three micro cycles fewer, the two references' K
+  taken from the cheap build of their density, and none for the energy on SGX level 2, which was 64 s); the
+  solvent's surface integrals 132 s (44 passes -> 4, two at each reference); the fitted J 23 s (22 builds -> 17,
+  4.3 s each with the solvent term's second potential inside for the 4.4 s of the two spin densities fitted
+  apart); XC 16 s (three builds fewer); `get_D_S` over the threads 15 s; `_get_q` 7 s. The fitted solvent term
+  costs 10 s of its own (its integrals and solver once, its charges in each J build).
+- **Gradient, 43 s, of which the changes are 31 s:** the fitted J of the total density 15 s, the solver term in
+  one pass 12 s (with the `get_D_S` it no longer makes), one pass over the surface integrals 3 s. The K and XC
+  parts, which no change touches, were 12 s slower in this run of the old code than in the tree's run (and than
+  in the review's two runs of the old code, 280.4 and 279.0 s in all).
+
+### What is in the tree
+- **S3, a reference build takes J and K of the cheap build of its density** (`scf.two_level._veff_at_cheap_build`,
+  `_shares_jk`): where the model has the fitting or SGX object and the functional of its cheap model (a RIJCOSX
+  model: only the grids differ), `get_veff` is called with `dm_last` the density itself and `vhf_last` the cheap
+  model's potential of it, and `rks.get_veff`/`uks.get_veff` then take J and K from `vhf_last` and build the XC
+  terms only (`no_change`: an incremental build of a zero change, without the calls). The cheap potential is the last
+  micro build, and at the first reference the last build of the cheap SCF where that was a full one on SGX's final
+  grid (`_veff_full_build`), so no incremental drift enters. The solvent term comes along where the two models
+  share the solvent object (with `two_level_solvent_fit` off).
+- **S2, the cheap model's solvent term through its Coulomb fit** (`solvent.pcm.FittedSurfaceTerms`,
+  `fitted_surface_terms`; `mf.two_level_solvent_fit`, default True): the potential of the density at the surface
+  from the fitted density, rho_P (P|s), and the Fock term of the charges as -(ij|P) c_P with c = (P|Q)^-1 (Q|s) q,
+  the derivative of the first, so the cheap SCF stays variational. Within a Fock build the J build hands its
+  fitted density to the term and makes the Fock term in its second pass, beside J (`_RIJEngineData.get_j_with`,
+  `fit`, `solve`, `potentials`; a "companion" of the build, set on the J-engine's data for the build by
+  `FittedSurfaceTerms.in_j_build` from `SCFWithSolvent.get_veff`): no pass over the integrals of its own, where
+  the exact term makes two over the surface integrals per build. An incremental J build fits the change of the density and the term keeps the
+  coefficients of the last build. The model's own term stays exact (two passes per reference), and the micro
+  cycles shift the solvent potential like the rest of the potential (`vs_shift`), which the first trial of the
+  review had needed. Only where the cheap model has RI-J through the J-engine (spherical functions, full-range
+  operator), the solvent is a PCM or SMD model that responds to the density, the two-level kernel made the cheap
+  model itself (`mf.two_level_scf` unset), and (P|s) fits in 15% of `max_memory` (`pcm.FIT_MEMORY`; 655 MB at 57
+  atoms: 6388 fitting functions x 12,810 surface points); otherwise the exact term as before, with a line in the output for the memory case.
+- **S1, the micro cycles' stop**: `MICRO_ETOL` 1 (was 0.1) and `MICRO_GTOL` 0.6 (was 0.3), and beyond the
+  review's proposal a second-order test of their own, next section.
+- **S4** `examples/wb97mv_ts.py`: `mf_opt.with_df.grids_level_energy = None` for the RIJCOSX search model.
+- **S5** `solvent.pcm.get_D_S` by blocks of rows over the threads (`_row_blocks_over_threads`: numpy kernels of
+  large arrays in a thread pool, OpenMP at one thread inside; tasks of a 16th of a thread's share of a serial
+  block, `ROW_TASK_FRACTION`, for the reason under Memory).
+- **S6 and G1, UKS: the fitted J of the total density** (`j_total` of `get_jk_mixed_range` in `sgx.sgx` and
+  `sgx.grad.rhf`, asked for by `dft.uks.get_veff` and `df.grad.uks.get_veff`): one fit and one pass per term
+  instead of two.
+- **G2** the solvent gradient's solver term in one pass over the pairs of surface points
+  (`solvent.grad.pcm._grad_solver_ief`, `_d1_antisym_pair`; IEF-PCM and SMD), `S q` by blocks of rows
+  (`pcm._S_dot`). **G3** the charges of the gradient's density without the Fock term (`_charges_of`,
+  `PCM._get_vind(dms, with_vmat=False)`).
+- **The K gradient's memory** (`SGXData.get_loop_data(grad=True)`): 9 + 5 nset arrays of points x AOs per block
+  for 6 + 5 nset, and `sgx.grad.rhf.get_k_grad_only` releases a block's arrays before the next block makes its own.
+
+### The micro cycles' stopping rule: why more than the two thresholds
+The review's S1 was two numbers, `MICRO_ETOL` 1 and `MICRO_GTOL` 0.6. The tree has them and a third test, for
+what a reference build accepts. That test is unchanged: the model's orbital gradient under `conv_tol_grad`, and on
+the energy one of two, the second-order bound 2 |g|^2 / gap under `conv_tol`, or the model's energy within
+`conv_tol` of the predicted one.
+- **With the tag's thresholds every reference passed by the bound**, whatever the prediction: the micro cycles
+  ended at |g| of 1.7e-6 to 7.3e-6 (0.3 `conv_tol_grad` is 9.5e-6), where the bound is 1.8e-11 to 3.0e-10. With
+  0.6 they end at up to 1.9e-5, where it is 1e-9 to 2e-9 (57 atoms 1.12e-9 and 1.01e-9, caffeine 1.33e-9 to
+  1.84e-9): over `conv_tol`, and the reference passes by the prediction alone.
+- **The prediction's error is not the micro cycles' to control.** It is 1e-14 to 9e-10 Eh in the SCFs of this
+  work: 3.7e-10 to 4.7e-10 in every SCF at 57 atoms, old and new; 5.7e-10 (RIJCOSX) and 9.0e-10 (exact) for the
+  radical from scratch, old and new; 1.4e-14 to 3.6e-10 in the 368 SCFs of the examples' searches, up to 2099
+  times more in one SCF than in the one before. At 9.0e-10 a reference that had to pass by the prediction would
+  do so by 10% of `conv_tol`, on a number that no setting decides.
+- **A miss is a third build of the model and more micro cycles.** By the phases of the logs a reference of a
+  model with exact J and K costs 4.4 to 8.9 cheap builds (radical 20.3 and 13.9 s for 3.2 s a micro cycle,
+  caffeine 66.1 and 53.6 s for 7.5 s, 57 atoms 341.6 and 323.9 s for 38.9 s); one of a RIJCOSX model that takes J
+  and K from the cheap build (S3) 1.3 to 2.2 (57 atoms 69.0 and 58.9 s for 39.2 s).
+- **So a model with exact J and K runs its micro cycles to the bound** (`MICRO_E2TOL` 0.8: after the two
+  thresholds, until 2 |g|^2 / gap of their own gradient is under 0.8 `conv_tol`), and so do the micro cycles
+  after any reference that missed: the confirming build then passes by a test the micro cycles decide. It costs
+  at most one cheap build (caffeine's exact step 216.0 s with 2 + 5 + 8 for 208.2 s with 2 + 4 + 8 by the
+  thresholds alone, 3.7%; from scratch 231.1 for 223.9 s; the radical the same builds and time either way), an
+  eighth of what a miss would.
+- **A model that shares J and K stops on the two thresholds where the prediction can be trusted**: on its first
+  micro cycles, and if 5e-4 (`MICRO_PRED_REL`) of what they lowered the energy by is under `conv_tol`. The
+  prediction's error was 2.3e-6 to 4.2e-4 of that lowering in the SCFs of search steps with the RIJCOSX model
+  (57 atoms 3.0e-4 to 4.2e-4: the new tree's micro cycles lower the energy by 1.2e-6 Eh there, so the estimate
+  is 6e-10 for an error of 3.7e-10 to 4.5e-10); 4e-3 for the radical from scratch, whose micro cycles had met the
+  bound by the thresholds. Elsewhere (a larger lowering, or after a miss) these micro cycles run to the bound too. At 57
+  atoms: 763.4 s (2 + 5 + 11) trusted, 807.4 s (2 + 6 + 11) with the bound always asked
+  (`MICRO_PRED_REL = inf`): 44 s, 5.8%, against a miss that would cost a third reference (59 s) with the micro
+  cycles after it; none occurred at `conv_tol` 1e-9 in these runs (at 1e-11 it did without this test, below).
+- **Small molecules** (`bench/diag/scf_step/two_level_small.py`: water, NH2, HCN, NH4+, acetate and phenolate in
+  def2-TZVPD and SMD water, from scratch, both models). The variants: the tree's rule; the cheap model's exact
+  solvent term (`nofit`); the prediction always trusted (`trust`, `MICRO_PRED_REL = 0`) or never (`bound`, `inf`);
+  the two thresholds alone (`nobound`, `MICRO_E2TOL = None`); the tag's thresholds on the tree (`tag`); a plain SCF.
+  Builds of the tag's code and of the tree as it ended; the seconds are of the tag's code and of the tree of
+  04:00, both at 2.0 GHz (the same builds as the tree as it ended, whose runs were on the faster clock): 87.7 ->
+  76.2 s for the twelve.
+
+  | molecule, model | tag: builds | tree: builds | s at 2.0 GHz, tag -> tree | E(tree) - E(tag) | E(tree) - E(plain SCF) | variants that differ from the tree's rule |
+  |---|---|---|---|---|---|---|
+  | water, rijcosx | 2+3+7 | 2+2+7 | 1.0 -> 0.9 | +1.0e-11 | +1.0e-11 | `tag` 2+3+7 |
+  | water, exact | 2+3+7 | 2+2+7 | 0.9 -> 0.9 | +1.0e-11 | +1.0e-11 | `tag` 2+3+7 |
+  | nh2, rijcosx | 2+3+7 | 2+2+7 | 1.1 -> 1.0 | +6.0e-11 | +6.0e-11 | `tag` 2+3+7 |
+  | nh2, exact | 2+3+7 | 2+2+7 | 1.1 -> 1.0 | +6.0e-11 | +6.0e-11 | `tag` 2+3+7 |
+  | hcn, rijcosx | 2+4+7 | 2+3+7 | 1.4 -> 1.2 | +1.0e-11 | -2.0e-11 | `tag` 2+4+7 |
+  | hcn, exact | 2+4+7 | 2+3+7 | 1.4 -> 1.3 | +1.0e-11 | +0.0e+00 | `tag` 2+4+7 |
+  | nh4, rijcosx | 2+3+6 | 2+2+6 | 1.7 -> 1.5 | +1.0e-11 | +4.0e-11 | `tag` 2+3+6 |
+  | nh4, exact | 2+3+6 | 2+2+6 | 1.7 -> 1.5 | +1.0e-11 | +4.0e-11 | `tag` 2+3+6 |
+  | acetate, rijcosx | 2+4+8 | 2+4+8 | 7.1 -> 6.1 | +0.0e+00 | +5.0e-11 | none |
+  | acetate, exact | 2+4+8 | 2+4+8 | 7.6 -> 7.0 | +0.0e+00 | +5.0e-11 | none |
+  | phenolate, rijcosx | 2+5+10 | 2+4+10 | 28.6 -> 22.4 | +4.0e-11 | +7.0e-11 | `bound` 2+5+10; `tag` 2+5+10 |
+  | phenolate, exact | 2+5+10 | 2+5+10 | 34.1 -> 31.4 | +0.0e+00 | +5.0e-11 | `nofit` 2+4+10; `nobound` 2+4+10 |
+
+  At `conv_tol` 1e-9 all 72 SCFs of the tree took 2 builds of the model, in each of two chains of them (the tree
+  of 04:00 and the tree as it ended, the same builds in every one of the 72), and so did the 12 of the tag's
+  code. The tree takes one cheap build fewer than the tag's code for 9 of the 12 and the same number for the other
+  3; its energies are within 7e-11 Eh of a plain SCF's and within 6e-11 of the tag's. The variants differ from the
+  tree's rule in three places: `bound` adds a cheap build for phenolate with RIJCOSX (the rule trusted the
+  prediction with the bound at 1.27e-9, and the model's energy came 2.0e-11 and 3.0e-11 from it in the two
+  chains); `nobound` saves one for phenolate with the exact model (bound 1.31e-9, accepted by the prediction,
+  3.2e-11 and 4.5e-11 off); and `nofit` saves one there too (2 + 4 + 10 in 32.5 s for 2 + 5 + 10 in 31.4 s at 2.0
+  GHz, 20.9 for 20.3 s on the faster clock: the one case where the fitted solvent term cost a micro cycle, and
+  still the faster run).
+- **At `conv_tol` 1e-11** (acetate and phenolate; both chains, the second with three more runs of phenolate with
+  RIJCOSX): the tree's rule took 2 builds of the model in all 11 SCFs (phenolate 2 + 6 + 13 seven times, acetate
+  2 + 5 + 11 four times). Without the third test the micro cycles stop or go on by an energy change that is at what
+  their energy repeats to there (1e-12), and a reference is missed now and then: with the prediction always
+  trusted, phenolate with RIJCOSX took a third build of the model in 2 of 5 runs (3 + 8 + 13 and 3 + 6 + 13: the
+  second reference at a bound of 1.22e-11, and 2.1e-11 and 1.1e-11 from the prediction; 2 + 6 + 13 in the other
+  three); with the two thresholds alone, phenolate with the exact model in 1 of 2 (3 + 6 + 13: bound 1.65e-11,
+  2.2e-11 from the prediction). These three are the only misses in the runs of this work, and the case the third
+  test is for. The tag's thresholds on the tree took 2 + 15 + 13 (RIJCOSX) and 2 + 20 + 13 (exact) for phenolate
+  once each, and 2 + 6 + 13 the other time: an energy change of 0.1 `conv_tol` is 1e-12 there. The tag's own code:
+  2 + 7 + 11 and 2 + 6 + 11 for acetate, 2 + 8 + 13 and 2 + 6 + 13 for phenolate (RIJCOSX, exact).
+
+### What moves in the results
+The acceptance test of the SCF is the one of the tag; what changes is where inside it the SCF stops.
+- **Energies.** With the same settings on both sides old and new agree within 5e-10 Eh (`conv_tol` 1e-9): the
+  RIJCOSX step with the level-2 energy on both sides 5e-10 (radical) and 1e-10 (caffeine); the exact model 5e-10,
+  under 1e-10 and, at 57 atoms, 1e-10; from scratch 1e-10 or less. The search model's energy itself moves by what
+  S4 takes away, the evaluation on SGX's larger grid: 4.5e-5 Eh at 57 atoms, 1.3e-5 for caffeine, 4.8e-8 for the
+  radical. A search now follows the energy that its gradient is the derivative of; the examples' final energies
+  come from their final model as before.
+- **Gradients.** Old against final: 2.0e-6 (57 atoms), 2.2e-6 (radical), 2.7e-6 (caffeine) and, with the exact
+  model, 2.1e-6 (radical) and 1.6e-7 Eh/Bohr (caffeine, whose micro cycles the bound holds where the tag's
+  thresholds held them). It is where the micro cycles stop inside the same acceptance test (the second
+  reference's |g| 8.4e-6 to 1.5e-5 for 1.7e-6 to 7.3e-6): with the tag's thresholds the tree gives the old
+  gradients within 1.1e-7 and 1.7e-7. The tree's states agree within 1.2e-11.
+- **Whole Hessians** after an SCF of the tree (the radical and caffeine, `sgx_deriv` on) against the tag's
+  matrices: 2.0e-6 and 1.0e-7 Eh/Bohr^2, frequencies within 0.010 cm^-1 (the radical's mode at 396.5; rms 0.0024)
+  and 0.0004 cm^-1; two Hessians of the tag itself differ by 1.1e-9 and 1.7e-9. Peaks 12,133 and 12,345 MB, as
+  the tag's. These two ran on the tree of 01:20, before its three later changes (the J build's companion on the
+  J-engine's data, the smaller tasks of the thread pool, the fit's transforms a density at a time). None of
+  those moves a result beyond rounding: the steps' gradients of the trees of 01:20, of 04:00 and as it ended agree
+  within 1.2e-11 Eh/Bohr, and the examples' 16 searches print the same digits on the last two.
+- **The examples** (16 searches: HCN to HNC and H + H2, 8 variants each; old against final): 15 take the same
+  steps, with frequencies within 0.1 cm^-1, G within 3.8e-7 Eh and E within 1.1e-8. `hcn_rijcosx` takes 10 steps
+  for 12 and ends 1.0 cm^-1 away (E +7.9e-8 Eh, G +2.3e-6 Eh, 0.0015 kcal/mol): S4, the search on its own energy.
+  Every SCF took 2 builds of the model. `wb97mv_hessian.py` on water prints the same but two last digits (E
+  -76.4334439938 for ...39, 3953.9 for 3954.0 cm^-1).
+
+### Memory
+Resident memory in MB of 1e6 bytes, sampled every 0.25 s (`mem_trace.sh`); `max_memory` 14000 at 57 atoms.
+
+| 57 atoms, the RIJCOSX step | tag | tree, 01:20 | tree, 04:00 | tree as it ended |
+|---|---|---|---|---|
+| highest in the SCF | 12,604 (the energy on SGX level 2) | 10,242 | 10,272 | 9,995 |
+| when the SCF has returned | 5,318 | 6,599 | 5,820 | 5,463 |
+| the K gradient: at entry, highest | 5,374, 14,712 | 6,656, 13,225 | 5,875, 13,139 | 5,518, 13,072 |
+| above `max_memory` | 5 samples of 0.25 s | never | never | never |
+| at the end of the run | 5,617 | 6,841 | 5,761 | 5,730 |
+
+- **The step's peak is within `max_memory`**: 13,072 MB for 14,712, 928 MB under the limit where the tag's code was
+  712 over. The K gradient rises by 7,555 MB over its entry for 9,338: its blocks are sized for 19 arrays of points
+  x AOs where they were for 16 (UKS), and the first block's arrays go before the second block makes its own. (The
+  review's "1.1 and 0.7 GB over the limit, for about a minute" needs a correction, made there: the minute, 42 s,
+  and the 1.1 GB were the prototype's process, which entered the gradient at 6.9 GB; the tag's own run, traced
+  tonight, is over the limit in 5 samples of 0.25 s, with 14,535 MB the highest sampled and 14,712 its
+  high-water mark.)
+- **The SCF's own peak** is 9,995 MB for 12,604 with the RIJCOSX model (the energy on SGX level 2 set the old one)
+  and 10,076 MB for 9,280 with the exact model: the cheap model's builds now run beside the fitted term's integrals
+  (P|s), 655 MB, which go when the SCF returns. Both are far under the limit.
+- **A defect of the first implementation, found by comparing the memory at each stage and not the peak alone**:
+  the tree of 01:20 ended its SCF 1.3 GB above the tag's (6,599 for 5,318 MB; 6.5 for 4.5 GB with the exact
+  model). The J build's companion was an attribute of the fitting (SGX) object for the time of the build, and
+  with a range-separated functional that object makes a copy of itself for the second operator during the first
+  build, which stays on the model: the copy kept the fitted term, its (P|s) and its solver matrices alive after
+  the SCF, through a cyclic collection too. Now the companion is set on the J-engine's data for the time of the
+  build (`FittedSurfaceTerms.in_j_build`), nothing a Fock build leaves behind refers to the term, and
+  `test_released_after_scf` asserts that it is gone when the SCF returns, with the cyclic collector off. The two
+  whole Hessians of "What moves in the results" ran after an SCF with this defect and peaked as the tag's all the
+  same (12,133 and 12,345 MB): what is held when the Hessian starts comes out of its blocks, not on top.
+- **The rest of the difference was freed memory that the C library keeps, not arrays that are held.** After that
+  fix the tree still ended the SCF 0.5 GB above the tag's (5,820 for 5,318 MB). By the allocator's own account
+  (glibc 2.43: `mallinfo2`, `malloc_info`; `tracemalloc` and a walk over the arrays reachable from the SCF object
+  on the radical) the two trees have the same memory in use after the SCF, to the MB: 327 MB in the heaps and 3,719
+  MB mapped at 57 atoms, the same live allocations at the same sites on the radical. The difference is free memory
+  inside the heaps: an array under the allocator's mmap threshold, which slides up to 32 MB, comes from a heap, and
+  a heap gives pages back only from its top.
+  - **Heaps of the pool's threads**: 268 MB in 15 heaps for the tag's 81 MB in 7. `get_D_S` over the threads (S5)
+    freed arrays of 16 MB in each thread of its pool, into heaps that only the threads of a later pool take up
+    again. With tasks of a 16th of a thread's share (`pcm.ROW_TASK_FRACTION`) its arrays are 1 MB: 18 MB stay
+    after `get_D_S` for 161 MB (12,810 surface points, 8 threads), for 0.6 s (3.0 s for 2.4 s; the serial loop of
+    the tag 14.3 s), and the matrices are the same to the bit (SHA-256 of D and S at 57 atoms, the tag's serial loop
+    against the pool).
+  - **The main heap**: 1,698 MB for the tag's 1,468. The J build with a companion made its Cartesian-to-spherical
+    transforms of all densities in one `einsum` each way, 30 MB temporaries under the threshold; it now goes a
+    density at a time through `lib.ddot`, as the tag's loop does (the same 4.3 s a build at 57 atoms).
+  - **As it ended** (the 57-atom step's SCF under the census, tag, tree of 04:00, final): resident 5,428, 5,847,
+    **5,366 MB**; main heap 1,468, 1,698, 1,355 MB (free in it 1,141, 1,371, 1,028); heaps of other threads 81, 268,
+    115 MB; highest during the SCF 9,246, 10,289, 9,984 MB. The radical (from scratch, RIJCOSX): 1,600, 1,788,
+    1,643 MB. In the traced step the SCF returns at 5,463 MB for the tag's 5,318, and the exact model's at 4.8 for
+    4.5 GB: what is left is 0.1 to 0.3 GB of the same kind (the heaps' state differs by that much between two
+    orders of the same allocations), and nothing held.
+- **In both trees a GB of the memory after an SCF is free memory in the heaps** (the tag's 1,141 MB of 5,428 at 57
+  atoms; `malloc_trim(0)` gives it back: 5,428 to 4,284 MB, and 5,366 to 4,332 in the tree), and PySCF's block
+  rules count it as in use (`lib.current_memory()` is the resident memory): the gradient and the Hessian after an
+  SCF size their blocks for 1 GB less than there is. Not changed: it is the tag's behaviour and was not in the
+  question. A setting that does it from outside, for information: with
+  `MALLOC_MMAP_THRESHOLD_=4194304` in the environment (the C library then maps every allocation of 4 MB or more,
+  and returns it when freed) the 57-atom step has 4,284 MB when the SCF returns, for 5,463, and 4,464 MB at its
+  end, for 5,730; its peak is the same (13,162 for 13,072 MB: the K gradient's blocks take what is free). What it
+  costs in time: on the two test molecules, in the chain of the pairs: the radical's
+  step 55.8 s for 52.1, 54.1 and 54.3 s without it, caffeine's 108.7 s for 106.5, 107.1 and 107.3 s: 4% and 2%
+  over their means, on a clock that resolves a few percent, with the same gradients (within 1.7e-11 Eh/Bohr). At 57 atoms
+  the run with it was on the faster clock and has no run to pair with. Nothing in the tree or in
+  `scripts/pyscf-env.sh` sets it.
+
+### The clock
+- **It changed during the last chain, by itself.** Between 06:48:26 and 06:48:56 on 2026-12-24 the busy cores
+  went from 2.0 GHz (the 8th fastest core at 1982 to 1997 MHz in that chain, the hottest zone at most 63 C; the
+  package drew 17 to 18 W at this clock under an 8-thread load on 2026-12-23) to 1.8 to 4.2 GHz for the 8th
+  fastest core (2.9 GHz on average, over the 43 minutes left of that chain and over the next one), 80 to 101 C,
+  and 30 to 34 W in 15 of the 16 readings taken under load (45 W in one, at 100 C). The profile read `balanced`
+  at 22:45 and 03:08 before it and at every reading from 06:53 on (`platform_profile` and `powerprofilesctl`),
+  `scaling_max_freq` reads 2 GHz as always, the part of the journal that I can read has nothing about power,
+  profile or thermal state around that time, and no command of mine sets any of them. It is the state of
+  2026-12-23 10:40 again, which also came by itself. The battery read full, with 0.0 W in or out, at each of the
+  36 readings of the 70 minutes of runs that followed, where the `performance` profile had drained it on
+  2026-12-23 (42 W then).
+- **What the last chain measured before it**: the nine suites, the solvent's fixed-density comparisons, the
+  57-atom step of the tree as it ended (769.6 + 248.1 s), and the first 1100 s of the exact model's SCF at 57 atoms,
+  whose last 140 to 170 s ran on the faster clock: its 1272.5 s is not used (the 1335.0 s of the tree of 01:20 stands; the
+  same builds, 2 + 6 + 11, and the same energy to the last digit printed).
+- **After it**: the two test molecules' steps of the tree as it ended, the examples, the small molecules, the
+  censuses and the run with the mmap threshold. Their builds, energies, gradients and memory are used above;
+  their times are not compared with anything at 2.0 GHz.
+- **Pairs under the faster clock** (`chain_k.sh`: a run to warm the processor up, then the tag's code and the tree
+  as it ended alternating, twice, the clock logged every 15 s; a step in s): the radical
+  69.6 -> 52.1 and 71.6 -> 54.1 s (-25.1 and -24.4%; a third run of the tree 54.3 s), caffeine 138.9 -> 106.5 and
+  141.2 -> 107.1 s (-23.3 and -24.2%; a third 107.3 s), where 2.0 GHz gave -24.2 and -24.4%; the radical's step
+  with the exact model 99.5 -> 88.9 s (-10.7%, for -10.4% at 2.0 GHz; its SCF 64.2 -> 54.3 s, -15.4%, for -15.0%). The clock of
+  those runs: the 8th fastest core at 2.5 to 3.2 GHz on average over a run and 1.8 to 4.2 GHz between samples, so a
+  pair is good to a few percent, where two runs agree within 0.5% at 2.0 GHz. Their gradients are those of the
+  runs at 2.0 GHz within 1.0e-11 Eh/Bohr. The small molecules were run as a pair too, but the tag's side met 2.5
+  GHz and the tree's 3.1: not used.
+
+### Tests and lint
+- **New tests** (10): `df/test/test_df_jk.py` `test_get_j_engine_companion` (a companion of a J build is given
+  the fitted densities, and the potential of what it returns comes out of the pass that makes J); `scf/test/
+  test_rhf.py` `test_two_level_micro_stop` (what stops the micro cycles under each setting, and the builds that
+  follow) and `test_two_level_rijcosx` changed (the builds with and without the reuse); `sgx/test/test_sgx.py`
+  `test_uks_total_density_j` (Fock build and gradient), `test_veff_no_change` (the J and K of `vhf_last` for its
+  own density, none built), `test_grad_k_blocks` (the K gradient in several blocks as in one);
+  `solvent/test/test_pcm.py` `FittedSurfaceTerms`: `test_terms` (the exact terms within the fitting error; the
+  same numbers from the J build of a Fock build, from an incremental one and from passes of their own; the Fock
+  term is the derivative of the energy), `test_where_not`, `test_two_level_scf` (the surface integrals are
+  evaluated in the model's own builds only, and the solution is the model's with its exact terms) and
+  `test_released_after_scf` (below); `solvent/test/test_pcm_grad.py` `test_solver_passes` (the one-pass kernel
+  against two passes of the tag's, `S q` without S, the surface matrices from the pool of threads bitwise those
+  of the serial loop with more than 10 tasks run, how a block splits into tasks, an exception in a task raised,
+  the charges of a density without their Fock term). An earlier form of that test compared "1 and 3 threads" on
+  a surface that fits in one block, where both sides run the serial loop: found when the tasks were made smaller,
+  and the reason the pool is now forced in the test and compared at production size below.
+- **The nine suites** (dft, scf, df, grad, hessian, tdscf, sgx, solvent, eph; 8 workers) on the tree as it ended
+  (2026-12-24 06:06, the first stage of the last chain): 1204 passed, 5 failed, the known five (four of
+  `tdscf/test/test_tdrks.py` need XCFun; `solvent/test/test_smd_grad.py::test_grad_solvent` misses its reference
+  by 1.17e-4 for 1e-4, on unmodified PySCF too); 358 s. The working tree's diff had the same checksum at their
+  start and end (27719ae75c935365) and has it now: no source file changed afterwards.
+- **Lint**: the CI's ruff and flake8 on the 18 changed files of the tree as it ended give the findings of the
+  committed versions, one for one (7 and 14).
+- **The solvent's routines at a fixed density** (`bench/diag/scf_step/solvent_terms_ab.py`: (H2O)2/def2-SVPD, SMD
+  and the four PCM methods, the tag's code against the tree as it ended): the matrices D and S and the Fock term
+  to the bit; the gradient's solver term and the gradient of a second density within 7e-18 Eh/Bohr for SMD and
+  IEF-PCM (1.6e-15 of the array's largest element), to the bit for C-PCM, SS(V)PE and COSMO; the charges' and the
+  nuclei's terms to the bit. Those surfaces (1022 and 2096 points) fit in one block, so both sides ran the serial
+  loop there. The pool of threads against the serial loop at production size: D and S of the 57-atom molecule's
+  SMD surface (12,810 points) have the same SHA-256 from the tag's code (14.2 s) and from the tree (2.9 s).
+
+### Not measured, and limits
+- **A whole search at production size**: steps only (two displacements and a start from scratch at 57 atoms). The
+  16 searches of the examples on HCN and H3 are the only whole ones.
+- **The exact model's gradient at 57 atoms**, an RKS molecule at production size, 10 threads. On the faster
+  clock only the pairs of "The clock" on the two test molecules.
+- **The fitted solvent term** is installed only where the cheap model has RI-J through the J-engine (an SGX
+  object with `dfj`, spherical functions), the solvent is a PCM or SMD model that responds to the density, the
+  kernel made the cheap model itself, and (P|s) is within 15% of `max_memory`; a plain density-fitted model
+  (`mf.density_fit()`), a Cartesian basis and a cheap model given as `mf.two_level_scf` keep the exact term.
+  Its error is the fit's: 1.4e-5 to 1.5e-4 Eh in the solvent energy of the three molecules here, 2.5e-3 Eh for
+  an anion in def2-SVP (OH2.F-), all of it in the cheap model, whose energy enters only as differences between
+  two densities; what it can cost is micro cycles: one, once, among the six small molecules (phenolate with
+  the exact model, above).
+- **A small gap** makes the second-order bound ask for more micro cycles (2 |g|^2 / gap), up to
+  `conv_tol_grad`'s own test; no such molecule is among those measured.
+- **Left out**, as said in the review: S7 (0 to 3%), G4 (an estimate of 9% of the gradient, kernel work in
+  qcint), `RIJCOSX = True` as the example's default, a switch to skip the confirming build (61 s of the 57-atom
+  step's SCF of 770 s with the RIJCOSX model, 324 of 1335 s with the exact one).
+- **Not tried**: J and the solvent's fit vector contracted as one matrix in the J build's second pass (the
+  second pass now makes two potentials; a J build is 4.3 s at 57 atoms with the solvent's term inside and one
+  density's fit fewer, for 4.4 s).
+
+- **Files:** PySCF: `scf/two_level.py`, `scf/hf.py`, `dft/rks.py`, `dft/uks.py`, `df/df_jk.py`,
+  `df/grad/uks.py`, `sgx/sgx.py`, `sgx/sgx_jk.py`, `sgx/grad/rhf.py`, `solvent/pcm.py`,
+  `solvent/_attach_solvent.py`, `solvent/grad/pcm.py`, `solvent/grad/smd.py` and five test files (Python only: no
+  library changes). Workspace: `examples/wb97mv_ts.py`, `bench/diag/cpu_audit/audit_profile.py` (`--displace`,
+  `--no-e2`, `--set`), `prun.sh` and `ts_example_variants.sh` (`PYSCF_TREE`), `bench/diag/scf_step/two_level_small.py`,
+  `bench/results/scf-step-impl/` (the records).
+- **Commits:** pushed 2026-12-24 (the user, asked whether to commit to the fork's `perf` and to the workspace's
+  `main` with the records of the two sections above, tag the fork, move the pin and push both: "Yes"): PySCF
+  `perf` 3acb2a14b..8a1bf8e7e, five commits (`08e874fe9` the solvent's surface matrices over the threads, the
+  gradient's solver term in one pass and its charges without their Fock term: S5, G2, G3; `bee1d95ea` UKS, the
+  fitted J of the total density: S6, G1; `cc3c46b04` the K gradient's blocks within `max_memory`; `8fc3f7801` the
+  solvent's surface terms from a model's Coulomb fit and the J build's companion: what S2 needs outside the
+  two-level kernel; `8a1bf8e7e` the two-level kernel: S3, S2's use and S1 with the stopping rule); annotated tag
+  `perf-2026-12-24`, pinned in `scripts/pins.txt`. Python only: no rebuild. The five commits together are the
+  working tree that was measured and tested, file for file (the diff 3acb2a14b..8a1bf8e7e has the working tree's
+  checksum, 27719ae75c935365). Before the push the 18 files of each commit's tree were compiled and linted (ruff
+  and flake8: the 21 findings of the files at 3acb2a14b at each of the five, none new), and each commit was
+  checked out in a temporary worktree with the working tree's libraries and ran the nine suites with 8 workers:
+  `08e874fe9` 1195 passed, 5 failed (224 s); `bee1d95ea` 1196 passed, 5 failed (220 s); `cc3c46b04` 1197 passed, 5
+  failed (232 s); `8fc3f7801` 1200 passed, 5 failed (225 s); `8a1bf8e7e` 1204 passed, 5 failed (224 s): each has
+  the tests it adds (1, 1, 1, 3 and 4 over the 1194 of 3acb2a14b)
+  (the five failures are the known ones at each; `tests_and_solvent_routines.txt`). A first attempt of that check
+  ran nothing and was discarded: the checkout lacked `pyscf/lib/deps`, from which the copied libraries load
+  libcint, libxc and OpenBLAS, so no test could import PySCF (909 errors and no test run, in under 15 s at each
+  commit); the script now links it and stops if a checkout cannot run a small calculation. In the workspace: the
+  57-atom Hessian's record in a commit of its own; the review, this section, their scripts and records and
+  `examples/wb97mv_ts.py` (its search model's energy setting, and the 57-atom timings of its header: comments)
+  in a second; the README paragraph and the pin in a third.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

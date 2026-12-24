@@ -1,0 +1,104 @@
+The tree as it ended (PySCF 3acb2a14b + the working tree; the checksum of its diff before and after the suites):
+the nine suites (scripts/run_tests.sh pyscf dft scf df grad hessian tdscf sgx solvent eph, 8 workers), the solvent's
+routines at a fixed density against the tag's (bench/diag/scf_step/solvent_terms_ab.py, (H2O)2/def2-SVPD), and the
+surface matrices D and S of the 57-atom molecule's SMD surface (12,810 points) by the tag's serial loop and by the
+tree's pool of threads (SHA-256 of their bytes). The five failures are those of the tag: four of test_tdrks.py need
+XCFun, which is not built here, and test_smd_grad.py::test_grad_solvent misses its reference by 1.17e-4 for 1e-4.
+
+"old": PySCF perf-2026-12-23b (3acb2a14b), in a comparison checkout with the working tree's libraries (which this work
+does not change; PYSCF_TREE of prun.sh). The other names are states of the fork's working tree on 3acb2a14b,
+uncommitted: "new" the tree of 2026-12-23 23:00 (the test molecules' runs: the micro cycles of a model that shares J
+and K with its cheap model stopped on the two thresholds alone, which is what the later rule chooses in each of those
+runs) and of 2026-12-24 01:20 with that rule (MICRO_PRED_REL; the 57-atom runs and the Hessians); "e" (04:00) with the
+J build's companion on the J-engine's data; "final" (06:06) with the tasks of the surface matrices' thread pool at a
+16th and the fit's transforms a density at a time: the tree as it ended, on which the nine suites ran. 8 threads, one
+job at a time, laptop in the balanced profile. THE CLOCK: every busy core at 2.0 GHz (the 8th fastest at 1982 to 1998
+MHz in the clock logs of all chains) until 2026-12-24 06:48, when the cap lifted by itself: 2.9 GHz on average from
+then on (1.8 to 4.2 GHz between samples). Runs from 06:48 on are marked; their times compare only with each other.
+wB97M-V, grids (99,590), VV10 grids (50,194), small_rho_cutoff 1e-7, SMD water, the two-level SCF, conv_tol 1e-9.
+"Builds": Fock builds of the model + of the cheap model after its SCF + the cycles of that SCF. Memory in MB of 1e6
+bytes.
+
+== the nine suites 06:06:23; tree 3acb2a14b + diff 27719ae75c935365
+solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+5 failed, 1204 passed, 66 skipped, 130 warnings, 155 subtests passed in 358.23s (0:05:58)
+real	5m58.633s
+tree hash before and after: 27719ae75c935365 27719ae75c935365
+
+== solvent_ab_old 06:12:22
+SMD      E -0.019295724985  2096 surface points  |solver term| 0.002335154354  |second| 0.012925674610  gradient terms 0.79 s
+IEF-PCM  E -0.014023561447  1022 surface points  |solver term| 0.001384224201  |second| 0.010328032598  gradient terms 0.40 s
+C-PCM    E -0.014114550763  1022 surface points  |solver term| 0.001408915609  |second| 0.010351011199  gradient terms 0.08 s
+SS(V)PE  E -0.013921530170  1022 surface points  |solver term| 0.001192848795  |second| 0.010220736006  gradient terms 0.58 s
+COSMO    E -0.014025054237  1022 surface points  |solver term| 0.001399982058  |second| 0.010285378254  gradient terms 0.08 s
+guard: peak RSS about 721 MB of 1e6 bytes, exit status 0
+
+== solvent_ab_new 06:12:30
+SMD      E -0.019295724985  2096 surface points  |solver term| 0.002335154354  |second| 0.012925674610  gradient terms 0.38 s
+IEF-PCM  E -0.014023561447  1022 surface points  |solver term| 0.001384224201  |second| 0.010328032598  gradient terms 0.18 s
+C-PCM    E -0.014114550763  1022 surface points  |solver term| 0.001408915609  |second| 0.010351011199  gradient terms 0.08 s
+SS(V)PE  E -0.013921530170  1022 surface points  |solver term| 0.001192848795  |second| 0.010220736006  gradient terms 0.59 s
+COSMO    E -0.014025054237  1022 surface points  |solver term| 0.001399982058  |second| 0.010285378254  gradient terms 0.08 s
+guard: peak RSS about 675 MB of 1e6 bytes, exit status 0
+SMD      D                                      (2096, 2096)   largest 3.647e+01  largest difference 0.00e+00  (bitwise)
+SMD      S                                      (2096, 2096)   largest 4.404e+08  largest difference 0.00e+00  (bitwise)
+SMD      Fock term                              (78, 78)       largest 3.037e-02  largest difference 0.00e+00  (bitwise)
+SMD      gradient: solver term                  (6, 3)         largest 1.295e-03  largest difference 2.02e-18
+SMD      gradient: charges with the potential   (6, 3)         largest 1.248e-01  largest difference 0.00e+00  (bitwise)
+SMD      gradient: nuclei                       (6, 3)         largest 1.165e-01  largest difference 0.00e+00  (bitwise)
+SMD      gradient of a second density           (6, 3)         largest 6.145e-03  largest difference 6.94e-18
+IEF-PCM  D                                      (1022, 1022)   largest 2.001e+01  largest difference 0.00e+00  (bitwise)
+IEF-PCM  S                                      (1022, 1022)   largest 3.428e+09  largest difference 0.00e+00  (bitwise)
+IEF-PCM  Fock term                              (78, 78)       largest 2.377e-02  largest difference 0.00e+00  (bitwise)
+IEF-PCM  gradient: solver term                  (6, 3)         largest 8.908e-04  largest difference 1.30e-18
+IEF-PCM  gradient: charges with the potential   (6, 3)         largest 9.488e-02  largest difference 0.00e+00  (bitwise)
+IEF-PCM  gradient: nuclei                       (6, 3)         largest 8.816e-02  largest difference 0.00e+00  (bitwise)
+IEF-PCM  gradient of a second density           (6, 3)         largest 5.026e-03  largest difference 1.73e-18
+C-PCM    D                                      (1022, 1022)   largest 2.001e+01  largest difference 0.00e+00  (bitwise)
+C-PCM    S                                      (1022, 1022)   largest 3.428e+09  largest difference 0.00e+00  (bitwise)
+C-PCM    Fock term                              (78, 78)       largest 2.391e-02  largest difference 0.00e+00  (bitwise)
+C-PCM    gradient: solver term                  (6, 3)         largest 9.050e-04  largest difference 0.00e+00  (bitwise)
+C-PCM    gradient: charges with the potential   (6, 3)         largest 9.542e-02  largest difference 0.00e+00  (bitwise)
+C-PCM    gradient: nuclei                       (6, 3)         largest 8.868e-02  largest difference 0.00e+00  (bitwise)
+C-PCM    gradient of a second density           (6, 3)         largest 5.038e-03  largest difference 0.00e+00  (bitwise)
+SS(V)PE  D                                      (1022, 1022)   largest 2.001e+01  largest difference 0.00e+00  (bitwise)
+SS(V)PE  S                                      (1022, 1022)   largest 3.428e+09  largest difference 0.00e+00  (bitwise)
+SS(V)PE  Fock term                              (78, 78)       largest 2.389e-02  largest difference 0.00e+00  (bitwise)
+SS(V)PE  gradient: solver term                  (6, 3)         largest 7.970e-04  largest difference 0.00e+00  (bitwise)
+SS(V)PE  gradient: charges with the potential   (6, 3)         largest 9.446e-02  largest difference 0.00e+00  (bitwise)
+SS(V)PE  gradient: nuclei                       (6, 3)         largest 8.790e-02  largest difference 0.00e+00  (bitwise)
+SS(V)PE  gradient of a second density           (6, 3)         largest 4.991e-03  largest difference 0.00e+00  (bitwise)
+COSMO    D                                      (1022, 1022)   largest 2.001e+01  largest difference 0.00e+00  (bitwise)
+COSMO    S                                      (1022, 1022)   largest 3.428e+09  largest difference 0.00e+00  (bitwise)
+COSMO    Fock term                              (78, 78)       largest 2.375e-02  largest difference 0.00e+00  (bitwise)
+COSMO    gradient: solver term                  (6, 3)         largest 8.993e-04  largest difference 0.00e+00  (bitwise)
+COSMO    gradient: charges with the potential   (6, 3)         largest 9.482e-02  largest difference 0.00e+00  (bitwise)
+COSMO    gradient: nuclei                       (6, 3)         largest 8.812e-02  largest difference 0.00e+00  (bitwise)
+COSMO    gradient of a second density           (6, 3)         largest 5.006e-03  largest difference 0.00e+00  (bitwise)
+largest difference relative to the largest element of its array: 1.6e-15
+
+== solvent_hash_old 06:12:36
+scratch/base_3acb2a14b/pyscf/__init__.py 8 threads; 12810 surface points; get_D_S 14.23 s
+D af5ea972aa39483118865702d31333cff23fb683fdaf397b8d8459c4e6aca7cf
+S f0d34ef5555bbfbbfa516b584b4d578ba81bb3d1aeb05e2cfd3265158d3a5b78
+guard: peak RSS about 3141 MB of 1e6 bytes, exit status 0
+
+== solvent_hash_new 06:12:54
+pyscf/pyscf/__init__.py 8 threads; 12810 surface points; get_D_S 2.92 s
+D af5ea972aa39483118865702d31333cff23fb683fdaf397b8d8459c4e6aca7cf
+S f0d34ef5555bbfbbfa516b584b4d578ba81bb3d1aeb05e2cfd3265158d3a5b78
+guard: peak RSS about 2770 MB of 1e6 bytes, exit status 0
+
+== each commit on its own, before the push (2026-12-24; a temporary worktree of the fork with the working tree's
+== libraries; the nine suites dft scf df grad hessian tdscf sgx solvent eph, 8 workers; 1194 passed at 3acb2a14b)
+08e874fe9  solvent: D and S over the threads, the gradient's solver term in one pass, no unused Fock term: 1195 passed, 5 failed (224 s)
+bee1d95ea  sgx, dft, df.grad: an unrestricted model fits the J of the sum of its two densities: 1196 passed, 5 failed (220 s)
+cc3c46b04  sgx: the blocks of the K gradient within max_memory: 1197 passed, 5 failed (232 s)
+8fc3f7801  df, solvent: the surface terms of a PCM or SMD model from the model's Coulomb fit, in its J build: 1200 passed, 5 failed (225 s)
+8a1bf8e7e  scf.two_level: references on the J and K of the cheap build, fitted solvent terms, the micro stop: 1204 passed, 5 failed (224 s)
+The failures of each are the known five: four of tdscf/test/test_tdrks.py that need XCFun, and
+solvent/test/test_smd_grad.py::test_grad_solvent (its reference, on unmodified PySCF too).
