@@ -5,6 +5,8 @@ wall times.
 Usage: hess_sgx_deriv.py XYZ|NAME [--spin N] [--solvent water|none] [--variants exact,sgx2,...] [--out DIR]
            [--ref HESSIAN_NPY]   (a stored Hessian of the same settings as the one to compare with, in place
                                   of a first variant: separate runs reproduce an exact Hessian to 4e-11)
+           [--save-cphf]         (for deriv_error.py: the orbitals in OUT/orb.npz and the first-order orbitals of
+                                  each variant with the option in OUT/cphf_VARIANT_mo1[a|b].npy)
 variants: exact; sgxL: sgx_deriv on grid level L with exact J; sgxLj: the same with RI-J (aug_etb) for the J terms'''
 import argparse, os, time
 import numpy
@@ -17,7 +19,7 @@ p.add_argument('mol'); p.add_argument('--charge', type=int, default=0); p.add_ar
 p.add_argument('--basis', default='def2-tzvpd'); p.add_argument('--solvent', default='water')
 p.add_argument('--xc', default='wb97m-v'); p.add_argument('--variants', default='exact,sgx2'); p.add_argument('--out', default='.')
 p.add_argument('--conv-tol', type=float, default=None)
-p.add_argument('--ref')
+p.add_argument('--ref'); p.add_argument('--save-cphf', action='store_true')
 a = p.parse_args()
 atom = getattr(molecules, a.mol.upper(), None) or a.mol
 os.makedirs(a.out, exist_ok=True)
@@ -39,6 +41,8 @@ mf.kernel()
 print(f'{mol.natm} atoms, {mol.nao} AOs, {"UKS" if a.spin else "RKS"} {a.xc}/{a.basis}, solvent {a.solvent}, '
       f'{lib.num_threads()} threads; SCF {time.perf_counter() - t:.1f} s, E = {mf.e_tot:.10f}, converged {mf.converged}',
       flush=True)
+if a.save_cphf:
+    numpy.savez(os.path.join(a.out, 'orb.npz'), mo_coeff=mf.mo_coeff, mo_occ=mf.mo_occ, mo_energy=mf.mo_energy)
 res = {}
 if a.ref:
     h = numpy.load(a.ref)
@@ -55,6 +59,13 @@ for v in a.variants.split(','):
         hobj.sgx_deriv_level = int(v[3])
         if v.endswith('j'):
             hobj.sgx_deriv_auxbasis = 'aug_etb'
+    if a.save_cphf and v != 'exact':
+        def solve_and_save(*args, _solve=hobj.solve_mo1, _v=v, **kwargs):
+            out = _solve(*args, **kwargs)
+            for tag, m in zip('ab' if a.spin else [''], out[0] if a.spin else [out[0]]):
+                numpy.save(os.path.join(a.out, f'cphf_{_v}_mo1{tag}.npy'), numpy.asarray([m[ia] for ia in range(mol.natm)]))
+            return out
+        hobj.solve_mo1 = solve_and_save
     t = time.perf_counter()
     h = hobj.kernel()
     t = time.perf_counter() - t

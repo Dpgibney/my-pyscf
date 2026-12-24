@@ -1,0 +1,75 @@
+# The error of sgx_deriv (level 2, 'aug_etb') in the 57-atom doublet's Hessian of 2026-12-23 (bench/results/big57-hessian/),
+# from the exact J and K terms at fixed orbitals and that run's stored first-order orbitals: no second Hessian.
+# bash bench/diag/cpu_audit/prun.sh scratch/deriv_error/big57 8 14000 20 bench/diag/sgx_deriv/deriv_error.py \
+#     bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz scratch/big57/e2e/scf.npz scratch/big57/e2e/cphf scratch/big57/e2e/hessian.npy \
+#     --spin 1 --basis def2-tzvp --out scratch/deriv_error/big57
+# 2026-12-24 10:33 to 13:24 by the wall clock, 4397 s by the process's: the laptop was suspended three times with the
+# job in it (the lid closed at 10:42:15 for three and a half minutes, at about 11:28 for one, and from about 11:30 to
+# 13:04; the job went on each time); 8 threads, max_memory 14000, PySCF perf-2026-12-24. Not a timing run: the 8th
+# fastest core ran at about 3 GHz to 10:50 (the option's terms: 3.1, then 2.8), 2.15 to 2.35 GHz from 10:50 to 11:28 (the exact second
+# derivatives and the first Fock derivatives) and about 3.0 GHz after the long suspension (clock log below; from the
+# first resumption on scaling_max_freq reads 5.09 GHz in place of 2.0).
+
+[    0.1 s,  0.2 GB] 57 atoms, 1198 AOs, UKS/def2-tzvp, occupied orbitals [131, 130], 8 threads, max_memory 14000 MB; exchange 0.15/r12 + 0.85 erf(0.3 r12)/r12; the stored orbitals in this molecule's overlap: max |C^T S C - 1| 2.9e-12
+[  145.5 s,  0.8 GB] the option: RI-J Coulomb terms (aug_etb) 145.4 s
+[  867.9 s,  1.5 GB] the option: seminumerical exchange terms on grid level 2 722.3 s
+[ 1935.7 s,  1.6 GB] exact: second derivatives, J and full-range K 1067.3 s
+[ 2536.3 s,  1.6 GB] exact: second derivatives, long-range K 600.6 s
+[ 2796.7 s,  1.9 GB] exact: J and K Fock matrix derivatives, 5 of 57 atoms, 260 s
+[ 3082.3 s,  2.0 GB] exact: J and K Fock matrix derivatives, 10 of 57 atoms, 545 s
+[ 3360.0 s,  2.1 GB] exact: J and K Fock matrix derivatives, 15 of 57 atoms, 823 s
+[ 3571.1 s,  2.2 GB] exact: J and K Fock matrix derivatives, 20 of 57 atoms, 1034 s
+[ 3797.4 s,  2.2 GB] exact: J and K Fock matrix derivatives, 25 of 57 atoms, 1260 s
+[ 4008.7 s,  2.3 GB] exact: J and K Fock matrix derivatives, 30 of 57 atoms, 1472 s
+[ 4095.0 s,  2.4 GB] exact: J and K Fock matrix derivatives, 35 of 57 atoms, 1558 s
+[ 4144.0 s,  2.4 GB] exact: J and K Fock matrix derivatives, 40 of 57 atoms, 1607 s
+[ 4201.3 s,  2.5 GB] exact: J and K Fock matrix derivatives, 45 of 57 atoms, 1664 s
+[ 4259.7 s,  2.6 GB] exact: J and K Fock matrix derivatives, 50 of 57 atoms, 1723 s
+[ 4358.3 s,  2.7 GB] exact: J and K Fock matrix derivatives, 55 of 57 atoms, 1821 s
+[ 4393.7 s,  2.7 GB] exact: J and K Fock matrix derivatives, 57 of 57 atoms, 1857 s
+[ 4394.8 s,  4.0 GB] times: the option 867.7 s (RI-J 145.4, exchange 722.3); exact 3525.3 s (second derivatives 1067.3 + 600.6, Fock derivatives 1857.4)
+
+The option: sgx_deriv_level 2, sgx_deriv_auxbasis aug_etb
+The Fock derivatives, option - exact, between the orbitals (largest element, rms):
+  Coulomb fit    virtual-occupied 1.03e-06, 1.50e-08; occupied-occupied 1.33e-07, 1.77e-09
+  exchange grid  virtual-occupied 1.53e-05, 1.27e-07; occupied-occupied 1.35e-05, 3.44e-08
+  both           virtual-occupied 1.52e-05, 1.28e-07; occupied-occupied 1.35e-05, 3.45e-08
+
+The Hessian, option - exact, in Eh/Bohr^2 (largest element, rms; max |H| 1.672):
+  Coulomb fit    2.76e-06, 1.04e-07   (fixed orbitals 2.73e-06, 9.65e-08; orbital response 1.33e-06, 3.91e-08)
+  exchange grid  1.84e-05, 9.05e-07   (fixed orbitals 1.86e-05, 9.17e-07; orbital response 3.70e-06, 1.38e-07)
+  both           1.84e-05, 9.08e-07   (fixed orbitals 1.86e-05, 9.20e-07; orbital response 3.16e-06, 1.37e-07)
+  left out, of second order in the Fock derivatives' differences (uncoupled): 2.68e-08, 8.17e-10
+  the largest blocks: H46-C15 1.8e-05; C15-C15 1.8e-05; N31-C29 1.6e-05; C10-C10 1.5e-05; H44-C13 1.4e-05; H40-C10 1.4e-05
+  rms over the rows of an atom, by element: C 1.2e-06, H 6.2e-07, N 1.1e-06, O 6.2e-07, P 7.2e-07
+
+Translational sum rule, max |sum_B H[A,B]|: the option's Hessian 1.36e-05, with the exact terms 2.39e-08 (Coulomb terms alone exact 1.36e-05, exchange terms alone 2.39e-08); asymmetry max |H - H^T| 2.1e-08, 2.1e-08
+
+Frequencies in cm^-1, option - exact (165 modes, 4 imaginary with the exact terms, 4 with the option):
+  Coulomb fit    largest -0.009 (the mode at 264.2), rms 0.002; 0-100: 0.004 (10); 100-500: 0.009 (40); 500-: 0.006 (115)
+  exchange grid  largest -0.091 (the mode at 208.7), rms 0.019; 0-100: 0.065 (10); 100-500: 0.091 (40); 500-: 0.064 (115)
+  both           largest -0.099 (the mode at 264.3), rms 0.019; 0-100: 0.061 (10); 100-500: 0.099 (40); 500-: 0.063 (115)
+  the lowest modes, exact:        -208.47   -204.97    -68.19    -41.42     21.72     27.49     32.49     52.43     74.31     84.62     88.67     95.68
+  the lowest modes, the option:   -208.47   -204.97    -68.13    -41.43     21.72     27.50     32.49     52.43     74.32     84.62     88.67     95.68
+  option - exact:                  -0.002    -0.001    +0.061    -0.008    +0.001    +0.017    -0.001    -0.001    +0.008    +0.002    -0.001    +0.005
+  the largest errors: -0.099 at 264.3; -0.093 at 208.7; +0.063 at 1246.5; +0.061 at -68.2; +0.053 at 1355.9; +0.051 at 1452.2; +0.044 at 1479.5; +0.042 at 1376.2
+Harmonic vibrational free energy of the real modes at 298.15 K: option - exact +0.0011 kcal/mol (of 253.31; modes real in both: +0.0011)
+[ 4397.0 s,  4.4 GB] done
+guard: peak RSS about 5568 MB of 1e6 bytes, exit status 0
+
+## the clock by ten-minute window (clock_log.sh every 30 s: the fastest and the 8th fastest core in MHz, the hottest zone)
+10:30  fastest 3533  8th 3117  hottest 94 C  (13 samples)
+10:40  fastest 3435  8th 2821  hottest 100 C  (14 samples)
+10:50  fastest 3107  8th 2350  hottest 77 C  (20 samples)
+11:00  fastest 3056  8th 2349  hottest 75 C  (20 samples)
+11:10  fastest 3054  8th 2155  hottest 75 C  (20 samples)
+11:20  fastest 3008  8th 2151  hottest 78 C  (18 samples)
+13:00  fastest 3452  8th 3088  hottest 100 C  (12 samples)
+13:10  fastest 3552  8th 2890  hottest 95 C  (20 samples)
+13:20  fastest 3678  8th 3014  hottest 96 C  (9 samples)
+gaps of the 30 s log: 219 s before 10:45:53, 89 s before 11:29:55, 5669 s before 13:04:24
+
+## the battery (every 60 s; the lines where the state changed)
+10:33:43 Full 100% 0.0 W profile balanced
+11:29:55 Discharging 100% 29.4 W profile balanced
+13:04:54 Full 100% 0.0 W profile balanced

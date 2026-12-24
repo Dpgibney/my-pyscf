@@ -67,7 +67,8 @@ hobj.grid_response = True
 # def2-universal-jfit 1 to 5). In SMD water with the two response options below (8 cores): caffeine's Hessian
 # 2213 -> 1209 s and a 16-atom radical's 769 -> 558 s, their frequencies within 0.10 and 0.11 cm^-1 of those with
 # the exact terms; two saddle points of 9 and 11 atoms within 0.15 and 0.11 cm^-1 (their imaginary modes 0.09
-# cm^-1), with no time saved at that size. Level 1 is too coarse (3 cm^-1). For RKS and UKS with exact J and K in
+# cm^-1), with no time saved at that size; a 57-atom doublet in def2-TZVP within 0.10 cm^-1 (0.02 in its modes
+# below 100 cm^-1). Level 1 is too coarse (3 cm^-1). For RKS and UKS with exact J and K in
 # the SCF; without these two lines the integrals are exact. (Since perf-2026-12-23, whose XC terms and CPHF are
 # faster, the two Hessians with these lines take 991 and 424 s, and since perf-2026-12-23b 9 to 12% less.)
 hobj.sgx_deriv = True

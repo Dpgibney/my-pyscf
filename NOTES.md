@@ -13526,7 +13526,8 @@ change of a frequency against the exact one.
   kernel 960 s and the two RI-J calls 68 s and 83 s, 1111 s in all, where the exact terms took about 3350 s in
   November on 10 threads (943 s and 506 s for the two second-derivative passes, about 1900 s for the J/K of the
   Fock derivatives). Their error at that size is not measured: there is no exact Hessian of that molecule to compare
-  with, and the largest one compared is caffeine's.
+  with, and the largest one compared is caffeine's. (Measured on 2026-12-24 without one: 0.10 cm^-1 at most; "The error of
+  `sgx_deriv` at 57 atoms".)
 - **The kernel's contractions at that size** are what its second form reduced (1165 s to 960 s); what is left of
   them was not profiled. The integrals with both derivatives on the analytic pair are more than half of the kernel
   on the radical.
@@ -14549,7 +14550,8 @@ rows in double precision). 12:39:22 to 17:22:27, exit status 0; E = -2067.480091
     its XC response on level 2 is 4e-5 from level 3, in the measure in which the solver stops at 1e-4.
 - **Not run:** the exact J/K terms at this size, so the error of `sgx_deriv` at 57 atoms is still not measured
   (their parts took about 3370 s on 10 threads in November, and the right-hand sides of the CPHF change with
-  them); a whole Hessian on one clock; 10 threads; def2-TZVPD at this size; the GPU tree.
+  them; it was measured on 2026-12-24 from this run's first-order orbitals, 0.10 cm^-1 at most: "The error of
+  `sgx_deriv` at 57 atoms"); a whole Hessian on one clock; 10 threads; def2-TZVPD at this size; the GPU tree.
 - **Files:** `bench/results/big57-hessian/` (`run.log`, `memory_by_part.txt`, `over_limit.txt`, `clock_log.txt`,
   `pyscf_out_lines.txt`, `sum_rule.txt`, `response_grids.txt`; its README); `--xc-level` and `--k-level` of
   `bench/diag/hess_cphf/response_parts.py`; new in `bench/diag/cpu_audit/`: `mem_over_limit.py` (the
@@ -15319,6 +15321,119 @@ Resident memory in MB of 1e6 bytes, sampled every 0.25 s (`mem_trace.sh`); `max_
   57-atom Hessian's record in a commit of its own; the review, this section, their scripts and records and
   `examples/wb97mv_ts.py` (its search model's energy setting, and the 57-atom timings of its header: comments)
   in a second; the README paragraph and the pin in a third.
+
+## The error of `sgx_deriv` at 57 atoms, from the exact terms and the stored CPHF solution (laptop), 2026-12-24
+
+The examples have taken their Hessians' J/K terms at fixed orbitals from `sgx_deriv` since 2026-12-23, and the
+option's error was measured on molecules of 9 to 24 atoms only (0.10 to 0.15 cm^-1). The 57-atom doublet's Hessian
+of 2026-12-23 had no reference: its one check was the translational sum rule, 1.36e-5 Eh/Bohr^2 against 3.6e-6
+and 7.4e-6 at 16 and 24 atoms. Asked (2026-12-24, after a discussion of the two questions that Hessian left open):
+"Let's work on the sgx_deriv error first". **At 57 atoms the error is that of the small molecules: 0.10 cm^-1 at
+most in a frequency, 0.02 rms, 0.02 at most in the eight real modes below 100 cm^-1.** Nothing was changed in
+PySCF.
+
+- **The method** (`bench/diag/sgx_deriv/deriv_error.py`, for an unrestricted reference): no second Hessian. The
+  option replaces two things, the second derivatives of the J and K energies at fixed orbitals and the J/K part of
+  the Fock derivatives, the right-hand sides of the CPHF equations. With D[A] the difference of the two Fock
+  derivatives of atom A (exact - option), to first order in D
+
+      H(exact) = H(option) + dE2 + 2 (T + T^T),     T[A,B] = sum_spins tr(C^T D[A]^T mo1[B])
+
+  with `mo1` the first-order orbitals that the Hessian with the option solved for: T[A,B] is what `hess_elec` does
+  with the Fock derivative of A, and T[B,A] is the change of B's first-order orbitals with B's right-hand side,
+  which by the symmetry of the CPHF equations is D[B] with the first-order orbitals of A. The term left out is
+  of second order in D (a CPHF solve with D as right-hand side); the script prints it without the orbitals'
+  coupling, -2 sum D_ai[A] D_ai[B] / (e_a - e_i). So the exact terms are made once (the two passes of
+  `_partial_hess_2e` and the `_get_jk` loop of `uks.make_h1`, each atom's result kept as its products with the
+  occupied orbitals), the option's again by the functions the Hessian calls (`_rij_deriv_j`, `_sgx_deriv_k`), and
+  the first-order orbitals are read from the run with the option (`audit_profile.py --save-cphf`,
+  `hess_sgx_deriv.py --save-cphf`, new). The error comes apart by its source (Coulomb fit, exchange grid) and by
+  where it enters (fixed orbitals, orbital response). The terms are kept in the output directory as they are made:
+  a stopped run goes on, and another `--level` or `--aux` of the option needs the option's terms only (its Hessian
+  follows from the stored one by the same form, `--hessian-level`).
+- **The method against whole exact Hessians of the same orbitals** (`deriv_error_checks.txt`; def2-TZVPD in SMD
+  water, the examples' settings, one SCF and both Hessians in one process):
+
+  | | the option's error itself (largest element; largest frequency) | what the first-order form leaves | with the uncoupled second-order term |
+  |---|---|---|---|
+  | H + H2 saddle point | 1.42e-7 Eh/Bohr^2; 0.003 cm^-1 | 1.1e-9 | 1.1e-9 |
+  | CH3 + CH4 saddle point (9 atoms) | 1.25e-5; 0.146 | 5.9e-9; below 0.0001 cm^-1 | 1.7e-9 |
+  | the radical (16 atoms) | 6.17e-6; 0.111 | 2.75e-8; 0.0001 cm^-1 | 2.6e-9 |
+
+  The uncoupled estimate of the term left out was 5.1e-9 and 2.5e-8 for the last two: it is what is left. The
+  Hessian of level 3 derived from the level-2 one for CH3 + CH4 is within 8.5e-9 of the level-3 Hessian itself
+  (the two levels differ by 1.8e-5), and its error, 5.78e-6 and 0.140 cm^-1, is the one the two whole Hessians
+  give.
+- **At 57 atoms** (`deriv_error_big57.txt`: FMNH radical + HNCO, UKS wB97M-V/def2-TZVP, 1198 AOs, the orbitals,
+  first-order orbitals and Hessian of the run of 2026-12-23; level 2, `'aug_etb'`; option - exact):
+
+  | | largest element, rms (Eh/Bohr^2) | largest frequency change, rms (cm^-1) |
+  |---|---|---|
+  | Coulomb fit | 2.76e-6, 1.04e-7 | 0.009, 0.002 |
+  | exchange grid | 1.84e-5, 9.05e-7 | 0.091, 0.019 |
+  | both | 1.84e-5, 9.08e-7 | 0.099, 0.019 |
+
+  - Of the 165 modes 104 are within 0.01 cm^-1, 140 within 0.02 and 159 within 0.05; the six beyond are at 264.3
+    (-0.099), 208.7 (-0.093), 1246.5 (+0.063), -68.2 (+0.061), 1355.9 (+0.053) and 1452.2 (+0.051).
+  - **The soft modes are the least affected:** the eight real modes below 100 cm^-1 (21.72, 27.49, 32.49, 52.43,
+    74.31, 84.62, 88.67, 95.68) change by +0.001, +0.017, -0.001, -0.001, +0.008, +0.002, -0.001 and +0.005. The
+    four imaginary modes of this force-field geometry (-208.47, -204.97, -68.19, -41.42) by -0.002, -0.001,
+    +0.061 and -0.008: the same four with either Hessian.
+  - The harmonic vibrational free energy of the real modes at 298.15 K: +0.0011 kcal/mol of 253.31.
+  - By where it enters: the second derivatives at fixed orbitals 1.86e-5 (rms 9.2e-7), the orbital response
+    3.2e-6 (1.4e-7). The Fock derivatives themselves are off by 1.5e-5 at most between a virtual and an occupied
+    orbital (rms 1.3e-7).
+  - By where it sits: 41 of the 29,241 elements are off by more than 1e-5 and 1474 by more than 1e-6; the largest
+    blocks are C-H, C-C and N-C ones (H46-C15, C15-C15, N31-C29); the rms over an atom's rows is 1.2e-6 for C,
+    1.1e-6 for N, 7.2e-7 for P and 6.2e-7 for O and H. Nothing stands out at the phosphate.
+  - The term left out: 2.7e-8 at most in its uncoupled form, 0.0001 cm^-1 in a frequency when added.
+  - **The sum rule is the grid's.** max |sum_B H[A,B]| is 1.36e-5 with the option and 2.4e-8 with the exact
+    terms; with the exact Coulomb terms alone it stays 1.36e-5, with the exact exchange terms alone it is 2.4e-8
+    (the radical: 3.60e-6, 2.0e-9; CH3 + CH4: 1.62e-6, 9.2e-10). The RI-J terms are invariant to a translation,
+    the quadrature is not. That the 57-atom Hessian's sum rule is restored by terms computed from nothing but the
+    orbitals is the check of this run on itself.
+- **By size** (option - exact, level 2, `'aug_etb'`; the first two def2-TZVPD, the last def2-TZVP; caffeine from
+  its two whole Hessians of 2026-12-22):
+
+  | | atoms | largest element, rms | largest frequency, rms | of which the Coulomb fit | sum rule |
+  |---|---|---|---|---|---|
+  | CH3 + CH4 saddle point | 9 | 1.25e-5, 1.06e-6 | 0.146, 0.043 | 0.010 | 1.6e-6 |
+  | the radical | 16 | 6.2e-6, 7.9e-7 | 0.111, 0.019 | 0.004 | 3.6e-6 |
+  | caffeine | 24 | | 0.10 | | 7.4e-6 |
+  | FMNH radical + HNCO | 57 | 1.84e-5, 9.1e-7 | 0.099, 0.019 | 0.009 | 1.36e-5 |
+
+  The rms of an element and the frequency errors do not grow from 9 to 57 atoms; the largest element follows the
+  number of elements, and the sum rule the number of atoms summed over, which is all its growth meant. The error
+  is the exchange quadrature's, nearly all of it in the second derivatives at fixed orbitals (at 57 atoms rms
+  9.2e-7 there against 1.4e-7 through the orbital response); the fitting basis gives a tenth of it.
+- **What it decides:** `sgx_deriv_level = 2` with `'aug_etb'` stays the examples' setting at this size as well. The
+  case for level 3 for large molecules is not there: the soft modes, where a given error in the Hessian moves a
+  frequency most, are the ones that move least here. (Level 3 has twice the points and took the kernel 2.1 times
+  as long on the radical, 155.9 s against 73.0 s in `radical_ek_levels.txt`: 5 to 6% of this Hessian, where the
+  discussion before this measurement had said about 4%.)
+- **The run:** 4397 s of process time, 73 min, with 5.6 GB at its peak: the option's terms 868 s (RI-J 145 s,
+  exchange 722 s), the exact ones 3525 s (second derivatives 1067 s and 601 s, Fock derivatives 1857 s). These are
+  not timings to compare: the clock was about 3 GHz for the option's terms (3.1, then 2.8), 2.15 to 2.35 GHz for the
+  exact second derivatives and the first Fock derivatives, and 3.0 GHz for the rest. The laptop was suspended three
+  times with the job in it (the lid closed at 10:42 for three and a half minutes, at 11:28 for one, and from 11:30
+  to 13:04; the wall clock says 10:33 to 13:24): the job went on each time, and from the first resumption on
+  `scaling_max_freq` reads 5.09 GHz where it had read 2.0 in both of the clock's states. On the radical, one clock
+  of about 3.3 GHz: the exact terms 193 s (59 + 49 + 85) against the option's 48 s, and its whole Hessians 406 s and
+  265 s.
+- **Not measured:** def2-TZVPD at this size (the stored 57-atom data are def2-TZVP; the two small molecules are
+  def2-TZVPD); a saddle point of this size (the geometry is a force-field one, so the numbers are those of the
+  approximation at this size, not of a stationary point's modes); a closed-shell molecule by this script (it takes
+  UKS; caffeine's whole Hessians stand for RKS); level 3 at this size. The last is 15 to 25 min from here: the
+  exact terms are kept.
+- **Kept outside git:** `scratch/deriv_error/big57/` (the exact terms `exact_e2.npz`, `exact_e2lr.npz`,
+  `exact_h1.npz` and the option's `option_2_aug_etb.npz`, 1.7 GB), and
+  `scratch/audit-keep/big57_deriv_error_2_aug_etb.npz` (the parts of the difference, the option's Hessian and
+  the Hessian with the exact terms to first order: the reference Hessian of this molecule for later runs).
+- **Files:** `bench/diag/sgx_deriv/deriv_error.py` (new), `hess_sgx_deriv.py` (`--save-cphf`), their README;
+  `bench/results/sgx-deriv/deriv_error_checks.txt`, `deriv_error_big57.txt`.
+- **Commits:** none in PySCF. Workspace: committed and pushed 2026-12-24 (the user, asked whether to commit these
+  records to `main` and push them: "yes"), in one commit with the lines on the 57-atom figure in the README and
+  in the comments of the two CPU Hessian examples.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are

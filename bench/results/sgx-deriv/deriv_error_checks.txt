@@ -1,0 +1,188 @@
+# deriv_error.py against whole exact Hessians of the same orbitals (hess_sgx_deriv.py --variants exact,sgx2j[,sgx3j] --save-cphf, then
+# deriv_error.py XYZ OUT/orb.npz OUT/cphf_sgx2j OUT/hessian_sgx2j.npy --spin 1 --out OUT/err --ref-hessian OUT/hessian_exact.npy).
+# 2026-12-24, laptop, 8 threads, max_memory 12000, PySCF perf-2026-12-24; the clock about 3.3 GHz under load (balanced profile).
+# wB97M-V/def2-TZVPD in SMD water, the examples' Hessian settings; the option: sgx_deriv_level 2, sgx_deriv_auxbasis 'aug_etb'.
+
+## H + H2 saddle point (bench/results/sgx-deriv/h3_ts.xyz)
+3 atoms, 27 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 0.6 s, E = -1.6378298416, converged True
+exact: Hessian 2.8 s; lowest frequencies -1085.13 870.66 870.66 2057.30
+sgx2j: Hessian 2.1 s; lowest frequencies -1085.13 870.66 870.66 2057.30
+    against the first: max |dH| 1.42e-07 Eh/Bohr^2 (max |H| 0.088), max |d freq| 0.003 cm-1 (mode at 871 cm-1; of 4 modes), rms 0.002; below 500 cm-1: max 0.000
+guard: peak RSS about 1310 MB of 1e6 bytes, exit status 0
+
+[    0.0 s,  0.1 GB] 3 atoms, 27 AOs, UKS/def2-tzvpd, occupied orbitals [2, 1], 8 threads, max_memory 12000 MB; exchange 0.15/r12 + 0.85 erf(0.3 r12)/r12
+[    0.0 s,  0.1 GB] the option: RI-J Coulomb terms (aug_etb) 0.0 s
+[    0.1 s,  0.2 GB] the option: seminumerical exchange terms on grid level 2 0.1 s
+[    0.1 s,  0.2 GB] exact: second derivatives, J and full-range K 0.0 s
+[    0.1 s,  0.2 GB] exact: second derivatives, long-range K 0.0 s
+[    0.1 s,  0.2 GB] exact: J and K Fock matrix derivatives, 3 of 3 atoms, 0 s
+[    0.1 s,  0.2 GB] times: the option 0.1 s (RI-J 0.0, exchange 0.1); exact 0.0 s (second derivatives 0.0 + 0.0, Fock derivatives 0.0)
+
+The Fock derivatives, option - exact, between the orbitals (largest element, rms):
+  Coulomb fit    virtual-occupied 3.52e-07, 3.15e-08; occupied-occupied 3.50e-08, 1.02e-08
+  exchange grid  virtual-occupied 2.02e-07, 2.68e-08; occupied-occupied 1.44e-08, 3.69e-09
+  both           virtual-occupied 3.68e-07, 4.47e-08; occupied-occupied 3.13e-08, 9.96e-09
+
+The Hessian, option - exact, in Eh/Bohr^2 (largest element, rms; max |H| 0.088):
+  Coulomb fit    1.48e-07, 3.82e-08   (fixed orbitals 1.61e-07, 4.52e-08; orbital response 9.25e-08, 1.77e-08)
+  exchange grid  2.92e-08, 9.99e-09   (fixed orbitals 2.77e-08, 7.00e-09; orbital response 2.98e-08, 9.53e-09)
+  both           1.42e-07, 3.37e-08   (fixed orbitals 1.50e-07, 4.07e-08; orbital response 1.22e-07, 2.51e-08)
+  left out, of second order in the Fock derivatives' differences (uncoupled): 6.68e-13, 1.19e-13
+
+Translational sum rule, max |sum_B H[A,B]|: the option's Hessian 2.70e-08, with the exact terms 6.30e-10 (Coulomb terms alone exact 2.70e-08, exchange terms alone 6.30e-10); asymmetry max |H - H^T| 6.3e-11, 6.3e-11
+
+Frequencies in cm^-1, option - exact (4 modes, 1 imaginary with the exact terms, 1 with the option):
+  Coulomb fit    largest -0.003 (the mode at 870.7), rms 0.002; 500-: 0.003 (4)
+  exchange grid  largest -0.001 (the mode at -1085.1), rms 0.000; 500-: 0.001 (4)
+  both           largest -0.003 (the mode at 870.7), rms 0.002; 500-: 0.003 (4)
+  the lowest modes, exact:       -1085.13    870.66    870.66   2057.30
+  the lowest modes, the option:  -1085.13    870.66    870.66   2057.30
+  option - exact:                  +0.000    -0.003    -0.003    +0.001
+Harmonic vibrational free energy of the real modes at 298.15 K: option - exact -0.0000 kcal/mol (of 5.41)
+
+Against the exact Hessian scratch/deriv_error/h3/hessian_exact.npy:
+  the option's error itself, option - exact: elements 1.42e-07, 3.36e-08; frequencies largest 0.003, rms 0.002
+  what the first-order form leaves, (option + corrections) - exact: elements 1.07e-09, 1.97e-10; frequencies largest 0.0000
+  with the uncoupled second-order term as well: elements 1.07e-09, 1.97e-10
+[    0.1 s,  0.2 GB] done
+guard: peak RSS about 3 MB of 1e6 bytes, exit status 0
+
+## CH3 + CH4 saddle point (bench/results/prune/ch3_ch4_ts.xyz): exact, level 2 and level 3 Hessians of one SCF
+9 atoms, 137 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 5.1 s, E = -80.2756383047, converged True
+exact: Hessian 29.6 s; lowest frequencies -1758.44 55.04 308.58 310.73 513.43 682.65
+sgx2j: Hessian 26.6 s; lowest frequencies -1758.54 54.89 308.61 310.69 513.43 682.65
+    against the first: max |dH| 1.25e-05 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.146 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.043; below 500 cm-1: max 0.146
+sgx3j: Hessian 29.1 s; lowest frequencies -1758.40 54.90 308.57 310.69 513.43 682.64
+    against the first: max |dH| 5.77e-06 Eh/Bohr^2 (max |H| 0.567), max |d freq| 0.140 cm-1 (mode at 55 cm-1; of 21 modes), rms 0.033; below 500 cm-1: max 0.140
+guard: peak RSS about 5340 MB of 1e6 bytes, exit status 0
+
+### level 2 (the level of the stored Hessian and first-order orbitals)
+[    0.0 s,  0.1 GB] 9 atoms, 137 AOs, UKS/def2-tzvpd, occupied orbitals [10, 9], 8 threads, max_memory 12000 MB; exchange 0.15/r12 + 0.85 erf(0.3 r12)/r12; the stored orbitals in this molecule's overlap: max |C^T S C - 1| 2.1e-11
+[    0.4 s,  0.2 GB] the option: RI-J Coulomb terms (aug_etb) 0.4 s
+[    3.0 s,  0.2 GB] the option: seminumerical exchange terms on grid level 2 2.6 s
+[    3.9 s,  0.3 GB] exact: second derivatives, J and full-range K 0.9 s
+[    4.7 s,  0.3 GB] exact: second derivatives, long-range K 0.8 s
+[    6.4 s,  0.4 GB] exact: J and K Fock matrix derivatives, 9 of 9 atoms, 2 s
+[    6.4 s,  0.4 GB] times: the option 3.0 s (RI-J 0.4, exchange 2.6); exact 3.4 s (second derivatives 0.9 + 0.8, Fock derivatives 1.7)
+
+The option: sgx_deriv_level 2, sgx_deriv_auxbasis aug_etb
+The Fock derivatives, option - exact, between the orbitals (largest element, rms):
+  Coulomb fit    virtual-occupied 7.26e-07, 3.70e-08; occupied-occupied 6.40e-08, 8.42e-09
+  exchange grid  virtual-occupied 1.94e-05, 5.09e-07; occupied-occupied 4.35e-07, 4.39e-08
+  both           virtual-occupied 1.97e-05, 5.14e-07; occupied-occupied 4.35e-07, 4.38e-08
+
+The Hessian, option - exact, in Eh/Bohr^2 (largest element, rms; max |H| 0.567):
+  Coulomb fit    6.66e-07, 9.16e-08   (fixed orbitals 3.19e-07, 5.88e-08; orbital response 3.47e-07, 4.71e-08)
+  exchange grid  1.24e-05, 1.03e-06   (fixed orbitals 1.28e-05, 1.07e-06; orbital response 1.04e-06, 1.25e-07)
+  both           1.25e-05, 1.06e-06   (fixed orbitals 1.30e-05, 1.10e-06; orbital response 1.13e-06, 1.29e-07)
+  left out, of second order in the Fock derivatives' differences (uncoupled): 5.09e-09, 3.50e-10
+  the largest blocks: H1-H1 1.2e-05; C2-H1 6.8e-06; C3-H1 6.8e-06; C3-C3 6.2e-06; C2-C2 6.2e-06; C3-C2 3.3e-06
+  rms over the rows of an atom, by element: C 1.5e-06, H 9.0e-07
+
+Translational sum rule, max |sum_B H[A,B]|: the option's Hessian 1.62e-06, with the exact terms 9.23e-10 (Coulomb terms alone exact 1.62e-06, exchange terms alone 9.23e-10); asymmetry max |H - H^T| 1.0e-09, 1.0e-09
+
+Frequencies in cm^-1, option - exact (21 modes, 1 imaginary with the exact terms, 1 with the option):
+  Coulomb fit    largest -0.010 (the mode at 54.9), rms 0.003; 0-100: 0.010 (1); 100-500: 0.002 (2); 500-: 0.002 (18)
+  exchange grid  largest -0.136 (the mode at 55.0), rms 0.041; 0-100: 0.136 (1); 100-500: 0.042 (2); 500-: 0.095 (18)
+  both           largest -0.146 (the mode at 55.0), rms 0.043; 0-100: 0.146 (1); 100-500: 0.044 (2); 500-: 0.096 (18)
+  the lowest modes, exact:       -1758.44     55.04    308.58    310.73    513.43    682.65    683.75   1117.88   1162.95   1315.43   1315.58   1400.14
+  the lowest modes, the option:  -1758.54     54.89    308.61    310.69    513.43    682.65    683.72   1117.87   1162.94   1315.45   1315.63   1400.14
+  option - exact:                  -0.096    -0.146    +0.030    -0.044    -0.000    +0.003    -0.026    -0.011    -0.015    +0.025    +0.052    +0.002
+  the largest errors: -0.146 at 55.0; -0.096 at -1758.4; +0.052 at 1315.6; -0.044 at 310.7; +0.030 at 308.6; -0.026 at 683.7; +0.025 at 1315.4; -0.015 at 1163.0
+Harmonic vibrational free energy of the real modes at 298.15 K: option - exact -0.0016 kcal/mol (of 44.61; modes real in both: -0.0016)
+
+Against the exact Hessian scratch/deriv_error/ch3ch4_v2/hessian_exact.npy:
+  the option's error itself, option - exact: elements 1.25e-05, 1.06e-06; frequencies largest 0.146, rms 0.043
+  what the first-order form leaves, (option + corrections) - exact: elements 5.92e-09, 3.96e-10; frequencies largest 0.0000
+  with the uncoupled second-order term as well: elements 1.68e-09, 1.86e-10
+[    6.4 s,  0.4 GB] done
+guard: peak RSS about 462 MB of 1e6 bytes, exit status 0
+
+### level 3 from the stored terms and the level-2 Hessian (--level 3 --hessian-level 2)
+[    0.0 s,  0.1 GB] 9 atoms, 137 AOs, UKS/def2-tzvpd, occupied orbitals [10, 9], 8 threads, max_memory 12000 MB; exchange 0.15/r12 + 0.85 erf(0.3 r12)/r12; the stored orbitals in this molecule's overlap: max |C^T S C - 1| 2.1e-11
+[    0.4 s,  0.2 GB] the option: RI-J Coulomb terms (aug_etb) 0.4 s
+[    5.6 s,  0.3 GB] the option: seminumerical exchange terms on grid level 3 5.2 s
+[    5.6 s,  0.3 GB] exact: second derivatives, J and full-range K, from scratch/deriv_error/ch3ch4_v2/err/exact_e2.npz: made in 0.9 s
+[    5.6 s,  0.3 GB] exact: second derivatives, long-range K, from scratch/deriv_error/ch3ch4_v2/err/exact_e2lr.npz: made in 0.8 s
+[    5.6 s,  0.3 GB] exact: J and K Fock matrix derivatives of 9 of 9 atoms from scratch/deriv_error/ch3ch4_v2/err/exact_h1.npz: made in 1.7 s
+[    5.6 s,  0.3 GB] the option's terms (level 2, aug_etb) from scratch/deriv_error/ch3ch4_v2/err/option_2_aug_etb.npz: made in 0.4 s (RI-J) + 2.6 s (exchange)
+[    5.6 s,  0.3 GB] the Hessian of level 3, aug_etb from that of level 2, aug_etb to first order
+[    5.6 s,  0.3 GB] times: the option 5.6 s (RI-J 0.4, exchange 5.2); exact 3.4 s (second derivatives 0.9 + 0.8, Fock derivatives 1.7)
+
+The option: sgx_deriv_level 3, sgx_deriv_auxbasis aug_etb
+The Fock derivatives, option - exact, between the orbitals (largest element, rms):
+  Coulomb fit    virtual-occupied 7.26e-07, 3.70e-08; occupied-occupied 6.40e-08, 8.42e-09
+  exchange grid  virtual-occupied 2.78e-06, 8.33e-08; occupied-occupied 1.25e-07, 8.52e-09
+  both           virtual-occupied 2.79e-06, 9.09e-08; occupied-occupied 1.64e-07, 1.38e-08
+
+The Hessian, option - exact, in Eh/Bohr^2 (largest element, rms; max |H| 0.567):
+  Coulomb fit    6.66e-07, 9.16e-08   (fixed orbitals 3.19e-07, 5.88e-08; orbital response 3.47e-07, 4.71e-08)
+  exchange grid  5.85e-06, 4.74e-07   (fixed orbitals 4.93e-06, 4.32e-07; orbital response 9.18e-07, 6.30e-08)
+  both           5.77e-06, 5.04e-07   (fixed orbitals 4.71e-06, 4.41e-07; orbital response 1.06e-06, 9.59e-08)
+  left out, of second order in the Fock derivatives' differences (uncoupled): 1.04e-10, 9.10e-12
+  the largest blocks: H1-H1 5.8e-06; C2-C2 3.3e-06; C3-C3 3.3e-06; C3-H1 3.1e-06; C2-H1 3.1e-06; C3-C2 2.6e-06
+  rms over the rows of an atom, by element: C 8.1e-07, H 3.7e-07
+
+Translational sum rule, max |sum_B H[A,B]|: the option's Hessian 6.16e-07, with the exact terms 9.23e-10 (Coulomb terms alone exact 6.16e-07, exchange terms alone 9.23e-10); asymmetry max |H - H^T| 1.0e-09, 1.0e-09
+
+Frequencies in cm^-1, option - exact (21 modes, 1 imaginary with the exact terms, 1 with the option):
+  Coulomb fit    largest -0.010 (the mode at 54.9), rms 0.003; 0-100: 0.010 (1); 100-500: 0.002 (2); 500-: 0.002 (18)
+  exchange grid  largest -0.130 (the mode at 55.0), rms 0.031; 0-100: 0.130 (1); 100-500: 0.036 (2); 500-: 0.043 (18)
+  both           largest -0.140 (the mode at 55.0), rms 0.033; 0-100: 0.140 (1); 100-500: 0.038 (2); 500-: 0.042 (18)
+  the lowest modes, exact:       -1758.44     55.04    308.58    310.73    513.43    682.65    683.75   1117.88   1162.95   1315.43   1315.58   1400.14
+  the lowest modes, the option:  -1758.40     54.90    308.57    310.69    513.43    682.64    683.74   1117.87   1162.95   1315.43   1315.58   1400.13
+  option - exact:                  +0.042    -0.140    -0.014    -0.038    +0.002    -0.004    -0.012    -0.008    -0.003    +0.003    +0.003    -0.006
+  the largest errors: -0.140 at 55.0; +0.042 at -1758.4; -0.038 at 310.7; -0.014 at 308.6; -0.012 at 683.7; -0.008 at 1401.2; -0.008 at 1117.9; -0.006 at 1400.1
+Harmonic vibrational free energy of the real modes at 298.15 K: option - exact -0.0017 kcal/mol (of 44.61; modes real in both: -0.0017)
+
+Against the exact Hessian scratch/deriv_error/ch3ch4_v2/hessian_exact.npy:
+  the option's error itself, option - exact: elements 5.78e-06, 5.04e-07; frequencies largest 0.140, rms 0.033
+  what the first-order form leaves, (option + corrections) - exact: elements 5.92e-09, 3.96e-10; frequencies largest 0.0000
+  with the uncoupled second-order term as well: elements 5.87e-09, 3.92e-10
+[    5.6 s,  0.3 GB] done
+guard: peak RSS about 345 MB of 1e6 bytes, exit status 0
+the level-3 Hessian derived from the level-2 one against the true level-3 Hessian (hessian_sgx3j.npy): max |d| 8.54e-09 Eh/Bohr^2 (the two levels differ by 1.82e-05)
+
+## The radical (bench/results/prune/meophenoxyl_opt.xyz, 16 atoms, 402 AOs)
+16 atoms, 402 AOs, UKS wb97m-v/def2-tzvpd, solvent water, 8 threads; SCF 59.3 s, E = -421.3778788822, converged True
+exact: Hessian 405.7 s; lowest frequencies 88.84 153.03 242.73 245.56 331.82 396.51
+sgx2j: Hessian 265.4 s; lowest frequencies 88.82 153.01 242.62 245.55 331.81 396.52
+    against the first: max |dH| 6.17e-06 Eh/Bohr^2 (max |H| 0.778), max |d freq| 0.111 cm-1 (mode at 243 cm-1; of 42 modes), rms 0.019; below 500 cm-1: max 0.111
+guard: peak RSS about 12122 MB of 1e6 bytes, exit status 0
+
+[    0.0 s,  0.1 GB] 16 atoms, 402 AOs, UKS/def2-tzvpd, occupied orbitals [33, 32], 8 threads, max_memory 12000 MB; exchange 0.15/r12 + 0.85 erf(0.3 r12)/r12
+[    7.4 s,  0.2 GB] the option: RI-J Coulomb terms (aug_etb) 7.4 s
+[   48.0 s,  0.5 GB] the option: seminumerical exchange terms on grid level 2 40.6 s
+[  106.7 s,  0.5 GB] exact: second derivatives, J and full-range K 58.8 s
+[  155.9 s,  0.5 GB] exact: second derivatives, long-range K 49.1 s
+[  241.2 s,  0.5 GB] exact: J and K Fock matrix derivatives, 16 of 16 atoms, 85 s
+[  241.2 s,  0.6 GB] times: the option 48.0 s (RI-J 7.4, exchange 40.6); exact 193.2 s (second derivatives 58.8 + 49.1, Fock derivatives 85.3)
+
+The Fock derivatives, option - exact, between the orbitals (largest element, rms):
+  Coulomb fit    virtual-occupied 2.03e-06, 5.18e-08; occupied-occupied 1.42e-07, 5.15e-09
+  exchange grid  virtual-occupied 1.88e-05, 6.27e-07; occupied-occupied 5.46e-06, 6.32e-08
+  both           virtual-occupied 1.86e-05, 6.28e-07; occupied-occupied 5.46e-06, 6.34e-08
+
+The Hessian, option - exact, in Eh/Bohr^2 (largest element, rms; max |H| 0.778):
+  Coulomb fit    2.43e-06, 2.13e-07   (fixed orbitals 2.58e-06, 1.97e-07; orbital response 5.82e-07, 5.02e-08)
+  exchange grid  5.47e-06, 7.19e-07   (fixed orbitals 4.69e-06, 7.14e-07; orbital response 1.46e-06, 1.66e-07)
+  both           6.16e-06, 7.88e-07   (fixed orbitals 5.94e-06, 7.72e-07; orbital response 1.55e-06, 1.74e-07)
+  left out, of second order in the Fock derivatives' differences (uncoupled): 2.49e-08, 2.31e-09
+
+Translational sum rule, max |sum_B H[A,B]|: the option's Hessian 3.60e-06, with the exact terms 1.97e-09 (Coulomb terms alone exact 3.60e-06, exchange terms alone 1.97e-09); asymmetry max |H - H^T| 2.9e-09, 2.9e-09
+
+Frequencies in cm^-1, option - exact (42 modes, 0 imaginary with the exact terms, 0 with the option):
+  Coulomb fit    largest -0.004 (the mode at 242.6), rms 0.002; 0-100: 0.003 (1); 100-500: 0.004 (7); 500-: 0.004 (34)
+  exchange grid  largest -0.106 (the mode at 242.7), rms 0.018; 0-100: 0.019 (1); 100-500: 0.106 (7); 500-: 0.016 (34)
+  both           largest -0.111 (the mode at 242.7), rms 0.019; 0-100: 0.022 (1); 100-500: 0.111 (7); 500-: 0.017 (34)
+  the lowest modes, exact:          88.84    153.03    242.73    245.56    331.82    396.51    406.21    450.82    524.45    528.97    624.87    756.10
+  the lowest modes, the option:     88.82    153.01    242.62    245.55    331.81    396.52    406.21    450.82    524.44    528.97    624.87    756.10
+  option - exact:                  -0.022    -0.021    -0.111    -0.008    -0.012    +0.006    +0.001    +0.003    -0.008    -0.001    +0.002    +0.002
+Harmonic vibrational free energy of the real modes at 298.15 K: option - exact -0.0006 kcal/mol (of 76.56)
+
+Against the exact Hessian scratch/deriv_error/radical/hessian_exact.npy:
+  the option's error itself, option - exact: elements 6.17e-06, 7.89e-07; frequencies largest 0.111, rms 0.019
+  what the first-order form leaves, (option + corrections) - exact: elements 2.75e-08, 2.53e-09; frequencies largest 0.0001
+  with the uncoupled second-order term as well: elements 2.62e-09, 2.55e-10
+[  241.2 s,  0.6 GB] done
+guard: peak RSS about 694 MB of 1e6 bytes, exit status 0

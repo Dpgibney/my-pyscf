@@ -30,8 +30,9 @@ temperature, standard state and treatment of the soft modes.
 
 The Hessians take their J/K terms at fixed orbitals from seminumerical exchange and RI-J in place of the exact
 derivative integrals (SGX_DERIV below, on): 0.15 cm^-1 or less in the frequencies of the four molecules of 9 to 24
-atoms it was compared on, and 27 to 45% off the Hessian of a molecule of 16 to 24 atoms in def2-TZVPD with
-SGX_RESPONSE.
+atoms it was compared on and 0.10 cm^-1 or less in those of a 57-atom doublet (0.02 in its modes below 100 cm^-1;
+NOTES.md, "The error of `sgx_deriv` at 57 atoms"), and 27 to 45% off the Hessian of a molecule of 16 to 24 atoms
+in def2-TZVPD with SGX_RESPONSE.
 
 Larger molecules: the three switches below it, all off. Measured on a 57-atom doublet (1198 basis functions, SMD
 water; 8 cores of a laptop at 2 GHz; NOTES.md, "The review's SCF and gradient items in the tree" and "The 57-atom

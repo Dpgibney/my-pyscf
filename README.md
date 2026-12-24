@@ -178,7 +178,10 @@ points by at most 0.09 cm^-1. The error is that of the quadrature and falls with
 0.001 cm^-1 on levels 2 to 5 for a 9-atom saddle point); level 1 is too coarse (3.3 cm^-1). For the Coulomb part
 use `aug_etb` or a fitting basis made for the orbital basis: `def2-universal-jfit` moves frequencies by 1.3 to 4.9
 cm^-1. RHF and UHF Hessians and density-fitted SCF objects refuse the option; a Hessian of production size was
-not run with it (its terms alone at 57 atoms: 1111 s).
+not run with it (its terms alone at 57 atoms: 1111 s). It was on 2026-12-23, and the option's error in it was
+measured on 2026-12-24 from the exact terms and that run's first-order orbitals: 0.10 cm^-1 at most in the
+57-atom doublet's frequencies (rms 0.02, 0.02 at most below 100 cm^-1), the size it has at 9 to 24 atoms
+(`NOTES.md`, "The error of `sgx_deriv` at 57 atoms").
 
 Since `perf-2026-12-22c` (`NOTES.md`, "The Hessian's memory against `max_memory`, by its steps" and "The examples take the
 Hessian's J/K terms at fixed orbitals from `sgx_deriv`"; Python only, nothing to rebuild):
