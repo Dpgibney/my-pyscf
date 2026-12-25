@@ -1,0 +1,10 @@
+The three new tests fail on perf-2026-12-24c and pass with the fix.
+Nine suites with the fix (2 x 4 workers):
+half a: 483 passed, 36 skipped, 10 warnings, 130 subtests passed in 266.77s (0:04:26)
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+half b: 5 failed, 730 passed, 30 skipped, 116 warnings, 29 subtests passed in 240.07s (0:04:00)
+After the guess change (nstates + 4 gaps) on top: see NOTES.md, "TDA/TDDFT starting guess".

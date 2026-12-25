@@ -1,0 +1,105 @@
+tree: wt-master-pf6; BN sheet, k mesh [3, 3, 1], SCF converged True, 6 s
+  TDA  exact: 7.6700 7.6700 13.7553 14.0080 14.0080 14.7081 eV   (not Hermitian/symmetric by, imaginary parts: 4e-09 2e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 7.6700                                         ok      0.8 s
+  TDA  nstates = 1, 5 gaps ( 8 vectors): 7.6700                                         ok      1.2 s
+  TDA  nstates = 3, 3 gaps ( 8 vectors): 7.6700 7.6700 13.7553                          ok      1.5 s
+  TDA  nstates = 3, 5 gaps ( 8 vectors): 7.6700 7.6700 13.7553                          ok      1.4 s
+  TDA  nstates = 5, 5 gaps ( 8 vectors): 7.6700 7.6700 13.7553 14.7081 14.7081          WRONG   1.4 s
+  TDA  nstates = 6, 6 gaps ( 8 vectors): 7.6700 7.6700 13.7553 14.7081 14.7081 15.7380  WRONG   1.4 s
+  TDHF exact: 7.6617 7.6617 13.5522 13.9253 13.9253 14.7008 eV   (not Hermitian/symmetric by, imaginary parts: 4e-09 2e-17 3e-15)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 7.6617                                         ok      1.3 s
+  TDHF nstates = 1, 5 gaps ( 8 vectors): 7.6617                                         ok      1.5 s
+  TDHF nstates = 3, 3 gaps ( 8 vectors): 7.6617 7.6617 13.5522                          ok      1.7 s
+  TDHF nstates = 3, 5 gaps ( 8 vectors): 7.6617 7.6617 13.5522                          ok      1.6 s
+  TDHF nstates = 5, 5 gaps ( 8 vectors): 7.6617 7.6617 13.5522 14.7008 14.7008          WRONG   1.7 s
+  TDHF nstates = 6, 6 gaps ( 8 vectors): 7.6617 7.6617 13.5522 14.7008 14.7008 15.7330  WRONG   1.6 s
+tree: wt-master-pf6; diamond, k mesh [2, 2, 1], SCF converged True, 1 s
+  TDA  exact: 11.9376 12.3124 12.5165 13.9020 13.9383 14.1601 eV   (not Hermitian/symmetric by, imaginary parts: 4e-17 3e-17)
+  TDA  nstates = 1, 1 gaps ( 1 vectors): 12.3124                                        WRONG   0.2 s
+  TDA  nstates = 1, 5 gaps ( 5 vectors): 11.9376                                        ok      0.3 s
+  TDA  nstates = 3, 3 gaps ( 3 vectors): 11.9376 12.3124 12.5165                        ok      0.3 s
+  TDA  nstates = 3, 5 gaps ( 5 vectors): 11.9376 12.3124 12.5165                        ok      0.3 s
+  TDA  nstates = 5, 5 gaps ( 5 vectors): 11.9376 12.3124 12.5165 13.9020 13.9383        ok      0.3 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 11.9376 12.3124 12.5165 13.9020 13.9383 14.1601 ok      0.3 s
+  TDHF exact: 11.7747 12.2456 12.4357 13.7869 13.8890 14.1158 eV   (not Hermitian/symmetric by, imaginary parts: 4e-17 3e-17 3e-16)
+  TDHF nstates = 1, 1 gaps ( 1 vectors): 12.2456                                        WRONG   0.2 s
+  TDHF nstates = 1, 5 gaps ( 5 vectors): 11.7747                                        ok      0.3 s
+  TDHF nstates = 3, 3 gaps ( 3 vectors): 11.7747 12.2456 12.4357                        ok      0.3 s
+  TDHF nstates = 3, 5 gaps ( 5 vectors): 11.7747 12.2456 12.4357                        ok      0.3 s
+  TDHF nstates = 5, 5 gaps ( 5 vectors): 11.7747 12.2456 12.4357 13.7869 13.8890        ok      0.3 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 11.7747 12.2456 12.4357 13.7869 13.8890 14.1158 ok      0.3 s
+tree: wt-master-pf6; formaldehyde, k mesh [2, 1, 1], SCF converged True, 1 s
+  TDA  exact: 3.6881 8.4757 11.4616 11.6743 14.6584 17.3458 eV   (not Hermitian/symmetric by, imaginary parts: 2e-16 6e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 3.6881                                         ok      0.2 s
+  TDA  nstates = 1, 5 gaps ( 6 vectors): 3.6881                                         ok      0.2 s
+  TDA  nstates = 3, 3 gaps ( 4 vectors): 3.6881 11.4616 11.6743                         WRONG   0.2 s
+  TDA  nstates = 3, 5 gaps ( 6 vectors): 3.6881 8.4757 11.4616                          ok      0.2 s
+  TDA  nstates = 5, 5 gaps ( 6 vectors): 3.6881 8.4757 11.4616 11.6743 14.6584          ok      0.2 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 3.6881 8.4757 11.4616 11.6743 14.6584 17.3458  ok      0.3 s
+  TDHF exact: 3.5817 8.2595 10.7632 11.6543 14.6584 17.3458 eV   (not Hermitian/symmetric by, imaginary parts: 2e-16 6e-17 3e-16)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 3.5817                                         ok      0.2 s
+  TDHF nstates = 1, 5 gaps ( 6 vectors): 3.5817                                         ok      0.2 s
+  TDHF nstates = 3, 3 gaps ( 4 vectors): 3.5817 10.7632 11.6543                         WRONG   0.3 s
+  TDHF nstates = 3, 5 gaps ( 6 vectors): 3.5817 8.2595 10.7632                          ok      0.3 s
+  TDHF nstates = 5, 5 gaps ( 6 vectors): 3.5817 8.2595 10.7632 11.6543 14.6584          ok      0.3 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 3.5817 8.2595 10.7632 11.6543 14.6584 17.3458  ok      0.3 s
+tree: wt-master-pf6; formamide, k mesh [2, 1, 1], SCF converged True, 2 s
+  TDA  exact: 5.2337 9.5501 9.8249 13.3838 13.6552 14.6226 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 4e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 9.8249                                         WRONG   0.5 s
+  TDA  nstates = 1, 5 gaps ( 6 vectors): 5.2337                                         ok      0.5 s
+  TDA  nstates = 3, 3 gaps ( 4 vectors): 5.2337 9.5501 9.8249                           ok      0.6 s
+  TDA  nstates = 3, 5 gaps ( 6 vectors): 5.2337 9.5501 9.8249                           ok      0.5 s
+  TDA  nstates = 5, 5 gaps ( 6 vectors): 5.2337 9.5501 9.8249 13.3838 13.6552           ok      0.5 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 5.2337 9.5501 9.8249 13.3838 13.6552 14.6226   ok      0.5 s
+  TDHF exact: 5.1075 9.2929 9.3389 13.0915 13.6067 14.5853 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 4e-17 3e-16)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 9.2929                                         WRONG   0.6 s
+  TDHF nstates = 1, 5 gaps ( 6 vectors): 5.1075                                         ok      0.6 s
+  TDHF nstates = 3, 3 gaps ( 4 vectors): 5.1075 9.2929 9.3389                           ok      0.8 s
+  TDHF nstates = 3, 5 gaps ( 6 vectors): 5.1075 9.2929 9.3389                           ok      0.6 s
+  TDHF nstates = 5, 5 gaps ( 6 vectors): 7.2285 9.0245 10.4753 12.5215 13.3136          WRONG (not converged)  8.7 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 7.2285 9.0245 10.4753 12.5215 13.3136 13.7789  WRONG (not converged)  8.6 s
+tree: wt-master-pf6; formic acid, k mesh [2, 1, 1], SCF converged True, 1 s
+  TDA  exact: 5.3006 8.9978 10.1698 13.2694 13.6312 13.8443 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 6e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 5.3006                                         ok      0.3 s
+  TDA  nstates = 1, 5 gaps ( 6 vectors): 5.3006                                         ok      0.3 s
+  TDA  nstates = 3, 3 gaps ( 4 vectors): 5.3006 8.9978 10.1698                          ok      0.5 s
+  TDA  nstates = 3, 5 gaps ( 6 vectors): 5.3006 8.9978 10.1698                          ok      0.4 s
+  TDA  nstates = 5, 5 gaps ( 6 vectors): 5.3006 8.9978 10.1698 13.2694 13.6312          ok      0.4 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 5.3006 8.9978 10.1698 13.2694 13.6312 13.8443  ok      0.4 s
+  TDHF exact: 5.1392 8.7960 9.6587 13.2042 13.5836 13.5941 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 6e-17 7e-16)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 5.1392                                         ok      0.4 s
+  TDHF nstates = 1, 5 gaps ( 6 vectors): 5.1392                                         ok      0.5 s
+  TDHF nstates = 3, 3 gaps ( 4 vectors): 5.1392 8.7960 9.6587                           ok      0.6 s
+  TDHF nstates = 3, 5 gaps ( 6 vectors): 5.1392 8.7960 9.6587                           ok      0.7 s
+  TDHF nstates = 5, 5 gaps ( 6 vectors): 5.1392 8.7960 9.6587 13.2042 13.5836           ok      0.6 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 5.1392 8.7960 9.6587 13.2042 13.5836 13.5941   ok      0.6 s
+tree: wt-master-pf6; glyoxal, k mesh [2, 1, 1], SCF converged True, 2 s
+  TDA  exact: 2.9704 4.2040 7.9012 8.4094 9.7962 10.3911 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 5e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 2.9704                                         ok      0.5 s
+  TDA  nstates = 1, 5 gaps ( 6 vectors): 2.9704                                         ok      0.6 s
+  TDA  nstates = 3, 3 gaps ( 4 vectors): 2.9704 4.2040 7.9012                           ok      0.7 s
+  TDA  nstates = 3, 5 gaps ( 6 vectors): 2.9704 4.2040 7.9012                           ok      0.7 s
+  TDA  nstates = 5, 5 gaps ( 6 vectors): 2.9704 4.2040 7.9012 8.4094 9.7962             ok      0.7 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 2.9704 4.2040 7.9012 8.4094 9.7962 10.3911     ok      0.7 s
+  TDHF exact: 2.8414 4.0929 7.6682 8.2161 9.1998 10.3688 eV   (not Hermitian/symmetric by, imaginary parts: 1e-16 5e-17 4e-16)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 2.8414                                         ok      0.5 s
+  TDHF nstates = 1, 5 gaps ( 6 vectors): 2.8414                                         ok      0.7 s
+  TDHF nstates = 3, 3 gaps ( 4 vectors): 2.8414 7.6682 9.1998                           WRONG   0.7 s
+  TDHF nstates = 3, 5 gaps ( 6 vectors): 2.8414 4.0929 7.6682                           ok      0.8 s
+  TDHF nstates = 5, 5 gaps ( 6 vectors): 2.8414 4.0929 7.6682 8.2161 9.1998             ok      0.8 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 2.8414 4.0929 7.6682 8.2161 9.1998 10.3688     ok      0.8 s
+tree: wt-master-pf6; ketene, k mesh [2, 1, 1], SCF converged True, 2 s
+  TDA  exact: 4.0711 8.6740 9.7251 10.6322 11.0774 11.8730 eV   (not Hermitian/symmetric by, imaginary parts: 9e-17 4e-17)
+  TDA  nstates = 1, 1 gaps ( 2 vectors): 4.0711                                         ok      0.4 s
+  TDA  nstates = 1, 5 gaps ( 6 vectors): 4.0711                                         ok      0.5 s
+  TDA  nstates = 3, 3 gaps ( 4 vectors): 4.0711 8.6740 9.7251                           ok      0.5 s
+  TDA  nstates = 3, 5 gaps ( 6 vectors): 4.0711 8.6740 9.7251                           ok      0.5 s
+  TDA  nstates = 5, 5 gaps ( 6 vectors): 4.0711 8.6740 9.7251 11.0774 11.8730           WRONG   0.5 s
+  TDA  nstates = 6, 6 gaps ( 6 vectors): 4.0711 8.6740 9.7251 11.0774 11.8730 12.5528   WRONG   0.4 s
+  TDHF exact: 3.8840 8.3819 9.6014 10.4684 10.8589 11.2993 eV   (not Hermitian/symmetric by, imaginary parts: 9e-17 4e-17 6e-16)
+  TDHF nstates = 1, 1 gaps ( 2 vectors): 3.8840                                         ok      0.3 s
+  TDHF nstates = 1, 5 gaps ( 6 vectors): 3.8840                                         ok      0.4 s
+  TDHF nstates = 3, 3 gaps ( 4 vectors): 3.8840 9.6014 10.8589                          WRONG   0.4 s
+  TDHF nstates = 3, 5 gaps ( 6 vectors): 3.8840 8.3819 9.6014                           ok      0.5 s
+  TDHF nstates = 5, 5 gaps ( 6 vectors): 3.8840 8.3819 9.6014 10.8589 11.2993           WRONG   0.4 s
+  TDHF nstates = 6, 6 gaps ( 6 vectors): 3.8840 8.3819 9.6014 10.8589 11.2993 12.5528   WRONG   0.5 s

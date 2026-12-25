@@ -1,0 +1,47 @@
+# bench/diag/vv10_scale/derivatives_check.py, 2026-12-25, laptop, 1 thread each
+# before: PySCF perf-2026-12-24c (b659e42a3)
+tree: perf-2026-12-24c
+functional   system   factor | gradient   Hessian    TDA grad.    (analytic minus differences; Eh/Bohr, Eh/Bohr^2)
+wb97m-v      H2O           1 |    3.4e-08    3.4e-07    5.6e-08
+wb97m-v      H2O+          1 |   -1.2e-07    2.7e-07   -2.5e-07
+wb97x-v      H2O           1 |    3.4e-08    3.4e-07    4.8e-08
+wb97x-v      H2O+          1 |    3.5e-08    3.6e-07    6.3e-08
+0.5*wb97x-v  H2O         0.5 |   -3.6e-04    8.4e-04   -5.1e-05
+0.5*wb97x-v  H2O+        0.5 |   -5.9e-04    6.8e-04   -9.6e-04
+0.5*wb97m-v  H2O         0.5 |   -3.5e-04    8.4e-04   -8.1e-05
+0.5*wb97m-v  H2O+        0.5 |   -5.9e-04    6.8e-04   -9.4e-04
+
+# after: the same with the factor of the VV10 term in the derivatives
+tree: the fix
+functional   system   factor | gradient   Hessian    TDA grad.    (analytic minus differences; Eh/Bohr, Eh/Bohr^2)
+wb97m-v      H2O           1 |    3.4e-08    3.4e-07    5.6e-08
+wb97m-v      H2O+          1 |   -1.2e-07    2.7e-07   -2.5e-07
+wb97x-v      H2O           1 |    3.4e-08    3.4e-07    4.8e-08
+wb97x-v      H2O+          1 |    3.5e-08    3.6e-07    6.3e-08
+0.5*wb97x-v  H2O         0.5 |   -1.2e-08    3.7e-07    2.1e-08
+0.5*wb97x-v  H2O+        0.5 |   -3.6e-09    3.9e-07    3.3e-08
+0.5*wb97m-v  H2O         0.5 |   -1.2e-08    3.7e-07    2.3e-08
+0.5*wb97m-v  H2O+        0.5 |   -3.5e-09    3.9e-07    3.3e-08
+
+# the results of the two trees (--save), max |before - after|: energy e, gradient g, Hessian with (h) and
+# without (h_fixed_grids) the grid response, gradient of the first TDA state td; 0 neutral, 1 cation
+wb97m-v 0 e                  0.0e+00  (bitwise equal)
+wb97m-v 0 g                  0.0e+00  (bitwise equal)
+wb97m-v 0 h                  0.0e+00  (bitwise equal)
+wb97m-v 0 h_fixed_grids      0.0e+00  (bitwise equal)
+wb97m-v 0 td                 0.0e+00  (bitwise equal)
+wb97m-v 1 e                  0.0e+00  (bitwise equal)
+wb97m-v 1 g                  0.0e+00  (bitwise equal)
+wb97m-v 1 h                  0.0e+00  (bitwise equal)
+wb97m-v 1 h_fixed_grids      0.0e+00  (bitwise equal)
+wb97m-v 1 td                 0.0e+00  (bitwise equal)
+0.5*wb97x-v 0 e              0.0e+00  (bitwise equal)
+0.5*wb97x-v 0 g              3.6e-04
+0.5*wb97x-v 0 h              8.9e-04
+0.5*wb97x-v 0 h_fixed_grids  6.2e-03
+0.5*wb97x-v 0 td             5.4e-05
+0.5*wb97x-v 1 e              0.0e+00  (bitwise equal)
+0.5*wb97x-v 1 g              5.9e-04
+0.5*wb97x-v 1 h              6.9e-04
+0.5*wb97x-v 1 h_fixed_grids  6.1e-03
+0.5*wb97x-v 1 td             9.6e-04

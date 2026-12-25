@@ -1,0 +1,54 @@
+tree: pyscf-pr  PySCF 2.15.0
+48 cases (molecule, basis, method), 121 s, largest process 0.4 GB
+wrong runs of 48 for each number of states n (flagged as not converged), and products of all runs
+rule           n = 1     n = 2     n = 3     n = 4     n = 5     n = 6     n = 7     n = 8         all
+n             14 (0)    15 (0)    10 (0)    14 (0)     7 (0)     4 (0)     4 (0)     0 (0)          68
+                1709      3666      4697      5071      5764      6064      6450      6679       40100
+max(n, 5)      0 (0)     2 (0)     4 (0)     6 (0)     7 (0)     4 (0)     4 (0)     0 (0)          27
+                3300      4088      4786      5118      5764      6064      6450      6679       42249
+n + 4          0 (0)     2 (0)     0 (0)     0 (0)     0 (0)     0 (0)     0 (0)     0 (0)           2
+                3300      4215      4735      5143      5509      5912      6243      6374       41431
+2 n            5 (0)     5 (0)     3 (0)     0 (0)     0 (0)     0 (0)     0 (0)     0 (0)          13
+                2330      3976      4761      5143      5575      6016      6193      6377       40371
+4 n            2 (0)     0 (0)     0 (0)     0 (0)     0 (0)     0 (0)     0 (0)     3 (0)           5
+                2949      4305      5010      5451      5824      6634      7119      7361       44653
+wrong runs of the first rule, n <= 3: energies found / exact, eV
+  acrolein      6-31g   hf     n = 1: 7.284 / 4.353
+  acrolein      sto-3g  hf     n = 1: 9.131 / 3.893
+  benzene       6-31g   b3lyp  n = 3: 5.690 6.793 8.236 / 5.690 6.793 8.007
+  benzene       sto-3g  b3lyp  n = 3: 6.505 8.216 9.857 / 6.505 8.216 9.081
+  benzene       sto-3g  hf     n = 3: 7.744 8.315 10.623 / 7.744 8.315 10.404
+  formaldehyde  6-31g   b3lyp  n = 2: 3.978 10.325 / 3.978 9.149
+  formaldehyde  6-31g   b3lyp  n = 3: 3.978 9.149 10.325 / 3.978 9.149 9.181
+  formaldehyde  6-31g   hf     n = 2: 4.346 10.379 / 4.346 9.562
+  formaldehyde  6-31g   hf     n = 3: 4.346 10.379 11.691 / 4.346 9.562 10.379
+  formaldehyde  sto-3g  b3lyp  n = 2: 4.137 11.957 / 4.137 9.619
+  formaldehyde  sto-3g  hf     n = 2: 4.369 12.519 / 4.369 9.622
+  formamide     6-31g   hf     n = 1: 9.109 / 6.183
+  formamide     sto-3g  hf     n = 1: 10.557 / 5.553
+  glyoxal       6-31g   hf     n = 2: 3.340 8.668 / 3.340 4.757
+  glyoxal       sto-3g  hf     n = 2: 3.294 8.658 / 3.294 4.558
+  imidazole     6-31g   b3lyp  n = 1: 7.194 / 6.446
+  imidazole     sto-3g  hf     n = 1: 9.072 / 8.125
+  imidazole     sto-3g  hf     n = 2: 9.072 9.832 / 8.125 9.072
+  imidazole     sto-3g  hf     n = 3: 9.072 9.832 11.671 / 8.125 9.072 9.832
+  pyrazine      6-31g   hf     n = 1: 6.537 / 4.649
+  pyrazine      6-31g   hf     n = 2: 4.649 6.537 / 4.649 5.941
+  pyrazine      6-31g   hf     n = 3: 4.649 6.537 7.045 / 4.649 5.941 6.537
+  pyrazine      sto-3g  hf     n = 2: 4.929 7.795 / 4.929 6.117
+  pyrazine      sto-3g  hf     n = 3: 4.929 7.795 8.415 / 4.929 6.117 7.258
+  pyridine      6-31g   hf     n = 1: 6.558 / 6.004
+  pyridine      6-31g   hf     n = 2: 6.558 6.897 / 6.004 6.558
+  pyridine      6-31g   hf     n = 3: 6.558 6.897 8.904 / 6.004 6.558 6.897
+  pyridine      sto-3g  hf     n = 1: 7.786 / 6.255
+  pyridine      sto-3g  hf     n = 2: 7.786 8.389 / 6.255 7.786
+  pyridine      sto-3g  hf     n = 3: 7.786 8.389 10.559 / 6.255 7.786 8.104
+  pyrrole       6-31g   b3lyp  n = 1: 7.360 / 6.647
+  pyrrole       6-31g   b3lyp  n = 2: 6.647 7.360 / 6.647 6.987
+  pyrrole       6-31g   hf     n = 2: 7.358 8.396 / 7.358 8.152
+  pyrrole       sto-3g  b3lyp  n = 1: 8.842 / 8.035
+  uracil        6-31g   b3lyp  n = 1: 5.288 / 4.195
+  uracil        6-31g   hf     n = 1: 6.345 / 5.809
+  uracil        6-31g   hf     n = 2: 6.345 8.422 / 5.809 6.345
+  uracil        sto-3g  hf     n = 1: 7.365 / 4.850
+  uracil        sto-3g  hf     n = 2: 7.365 8.977 / 4.850 6.044

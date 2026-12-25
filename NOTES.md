@@ -15607,6 +15607,58 @@ gradient has the same bits before and after the fix. The fix, that of upstream's
   `scripts/pins.txt`. `libsolvent` changed, so a build made before needs a rebuild. In the workspace: this section, its
   scripts and records in one commit; the README paragraph and the pin in a second.
 
+## The derivatives of a scaled VV10 term ignored its factor (laptop), 2026-12-25
+
+For a functional with a fraction of VV10, such as `0.5*wb97x-v`, the SCF multiplies the VV10 energy and potential by the
+factor (`numint.nr_nlc_vxc`). The gradients, the Hessian, the response (CPHF, TDDFT with the VV10 kernel) and the TDDFT
+gradients read the factor and never used it: they took the whole VV10 term. Upstream has the same error; found through its
+pull request #3753 (open, approved 2026-12-25), which fixes it there along with VV10 Hessians for UKS. **Not affected:**
+functionals with the factor 1, that is wB97M-V, wB97X-V, B97M-V, VV10 and LC-VV10 as they are, so none of the runs here.
+
+- **The fix.** `grad/rks.py`: the factor in the three functions of the VV10 gradient (`get_nlc_vxc`, `get_nlc_vxc_dm`,
+  `get_nlc_vxc_full_response`), as in #3753. All other terms take the second-derivative data of `hessian.rks._VV10HessData`:
+  it now holds the factor, and the first derivatives (`f_w`, new: with respect to a point's weight; `f_rho`, `f_gamma`) and
+  the results of its pair kernels include it. So the Hessian, the response functions and the TDDFT gradients needed no
+  change but one line each where they took the weight's term apart. The factor is part of the key of the data kept on the
+  grids: two functionals that differ in the factor alone share a density and a grid (a copy of the SCF object with another
+  `xc`).
+- **Measured** (`bench/diag/vv10_scale/derivatives_check.py`, `bench/results/vv10-scale/`): water and its cation, 6-31G,
+  analytic derivatives minus finite differences on grids that move with the atoms.
+
+  | functional | gradient, Eh/Bohr | Hessian, Eh/Bohr^2 | gradient of the first TDA state |
+  |---|---|---|---|
+  | wB97M-V, wB97X-V (before and after) | up to 1.2e-7 | up to 3.6e-7 | up to 2.5e-7 |
+  | half of either, before | 3.5e-4 to 5.9e-4 | 6.8e-4 to 8.4e-4 | 5.1e-5 to 9.6e-4 |
+  | half of either, after | up to 1.2e-8 | up to 3.9e-7 | up to 3.3e-8 |
+
+  With the factor 1 the two trees give the same energies, gradients, Hessians (with and without the grid response) and TDA
+  gradients bit for bit, for both spins.
+- **Tests:** `grad/test/test_rks.py::test_scaled_nlc`, `hessian/test/test_vv10_hessian.py::test_scaled_vv10`,
+  `grad/test/test_tdrks_grad.py::test_grid_response_scaled_vv10`; all three fail on the code before. The nine suites: 1213
+  passed and the five known failures.
+- **Not changed:** GPU4PySCF, the fork and upstream's master, has the same error (by reading: `grad/rks.py`,
+  `hessian/rks.py`). It is GF9 of the upstream list and waits for #3753.
+- **Commits:** PySCF `perf` 187663a0b, tag `perf-2026-12-25`.
+
+## TDA/TDDFT starting guess: nstates + 4 gaps, not max(nstates, 5) (laptop), 2026-12-25
+
+Prepared for upstream (PF6; branch `tdscf-missing-states` of `pyscf-pr`, uncommitted; issue draft in `upstream/`).
+- **Rules measured** (`bench/diag/tda/guess_rules.py`, `bench/results/tda-guess/`): 12 molecules, 48 cases, 1 to 8 states,
+  TDA with upstream's solver against the full matrix. Runs that miss a state, of 384: n gaps 68, max(n, 5) (the fork's
+  `min_guess`) 27, n + 4 2, 2 n 13, 4 n 2 (5 before the solver fix); products 40100, 42249, 41431, 40371, 42713. Every miss is reported converged.
+- **The k-point classes** miss states the same way (diamond 2x2x1, formamide in a box); covered in the branch.
+- **Upstream's `eigh` cuts the guess** to `space_inc` vectors in the first cycle: a larger guess lost the lowest states
+  of HF/STO-3G and of water in a box. The branch keeps the whole guess, as the fork already does.
+- **In the fork** (tag `perf-2026-12-25`): `td.extra_guess = 4` replaces `td.min_guess`, k-point classes included. Of 384
+  runs 2 miss a state, 28 with max(n, 5). Its solver adds as many vectors per cycle as the guess holds, so the cost is
+  higher than upstream's: 26144 products against 21667 (+21%; none for one state, +36% for five). Suites (the nine,
+  `pbc/tdscf`, `x2c`): the five known failures, and two UKS gradient tests that followed the loose default `conv_tol`
+  (1e-7 there now; the same gradient to 1e-9 with either guess at tight convergence).
+- **Upstream:** issue #3757 and PR #3758 (the solver), issue #3755 (the guess; its PR waits for #3758).
+- **Open:** GPU4PySCF still uses max(n, 5). K-point TDHF of formamide
+  in a box does not converge on master for 5 or 6 states (reported as such); not looked into.
+- The first version of the scan ran the machine out of memory: `td.get_ab` for DFT, 6.5 GB for one process, 8 at once.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

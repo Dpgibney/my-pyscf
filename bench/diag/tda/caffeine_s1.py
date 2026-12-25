@@ -133,8 +133,8 @@ for block in args.blocks.split(','):
     lr.MAX_SPACE_INC = None if block == 'none' else int(block)
     for k in args.guess.split(','):
         td, calls, nvec = counted_td()
-        if k == 'default':  # the kernel's own guess (td.min_guess, where the tree has it)
-            ng = max(1, getattr(td, 'min_guess', 1))
+        if k == 'default':  # the kernel's own guess (td.min_guess or td.extra_guess, where the tree has it)
+            ng = max(1, getattr(td, 'min_guess', 1), td.nstates + getattr(td, 'extra_guess', 0))
             x0 = None
         else:
             ng = int(k)
