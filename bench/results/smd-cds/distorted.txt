@@ -1,0 +1,35 @@
+# Random distortions of the same systems; cds_distorted.py
+system                      natm  sigma  geometries  most vertices  above natm+1  differing  (sphere inside)  max|old-new|
+HCN saddle point               3   0.05       3000          2              0            0            0          0.0e+00
+HCN saddle point               3   0.10       3000          2              0            0            0          0.0e+00
+HCN saddle point               3   0.20       3000          2              0            0            0          0.0e+00
+H + H2 saddle point            3   0.05       3000          2              0            0            0          0.0e+00
+H + H2 saddle point            3   0.10       3000          2              0            0            0          0.0e+00
+H + H2 saddle point            3   0.20       3000          2              0            0            0          0.0e+00
+CH3 + CH4 saddle point         9   0.05       3000          6              0            0            0          0.0e+00
+CH3 + CH4 saddle point         9   0.10       3000         10              0            0            0          0.0e+00
+CH3 + CH4 saddle point         9   0.20       3000          8              0            0            0          0.0e+00
+CH3 + CH4 search end           9   0.05       3000          8              0            0            0          0.0e+00
+CH3 + CH4 search end           9   0.10       3000         10              0            0            0          0.0e+00
+CH3 + CH4 search end           9   0.20       3000         10              0            2            2          2.5e-05
+CH3O + CH3OH guess            11   0.05       3000          6              0            0            0          0.0e+00
+CH3O + CH3OH guess            11   0.10       3000          8              0            0            0          0.0e+00
+CH3O + CH3OH guess            11   0.20       3000          8              0            0            0          0.0e+00
+CH3O + CH3OH saddle point     11   0.05       3000          8              0            0            0          0.0e+00
+CH3O + CH3OH saddle point     11   0.10       3000          8              0            0            0          0.0e+00
+CH3O + CH3OH saddle point     11   0.20       3000         10              0            0            0          0.0e+00
+ArO + CH4 guess               21   0.05       3000          8              0            0            0          0.0e+00
+ArO + CH4 guess               21   0.10       3000          8              0            0            0          0.0e+00
+ArO + CH4 guess               21   0.20       3000          8              0            0            0          0.0e+00
+16-atom radical               16   0.05       3000          6              0            0            0          0.0e+00
+16-atom radical               16   0.10       3000          8              0            0            0          0.0e+00
+16-atom radical               16   0.20       3000          8              0            0            0          0.0e+00
+caffeine                      24   0.05       3000          8              0            0            0          0.0e+00
+caffeine                      24   0.10       3000         10              0            0            0          0.0e+00
+caffeine                      24   0.20       3000         10              0            0            0          0.0e+00
+57-atom doublet               57   0.05        600         12              0            0            0          0.0e+00
+57-atom doublet               57   0.10        600         10              0            0            0          0.0e+00
+57-atom doublet               57   0.20        600         10              0            0            0          0.0e+00
+ethane (affected)              8   0.05       3000         12           2147         2147            0          5.5e-02
+ethane (affected)              8   0.10       3000         12            399          399            0          2.4e-02
+ethane (affected)              8   0.20       3000         10             29           29            0          8.1e-03

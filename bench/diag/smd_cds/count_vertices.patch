@@ -1,0 +1,18 @@
+--- a/mnsol.F
++++ b/mnsol.F
+@@ -1362,6 +1362,7 @@
+      D               ,DJWIJ(3,3),DIAIJ(3),DJAIJ(3),DIBIJ(3),DJBIJ(3)
+      E               ,DICIJ(3),DJCIJ(3),CNIJ(3),DICNIJ(3,3),DJCNIJ(3,3)
+      F               ,CNIK(3),DICNIK(3,3)
++      COMMON /DBGPHI/ MAXPHI
+       DATA EPSI /1.D-11/
+ C
+       MXSS=2*NAT+1
+@@ -1791,6 +1792,7 @@
+       IF (LGRX) CALL SCOPYMN (3*(NCROSS+1),0D0,0,DCAODD(1,0),1)
+       LI=LAB(I)
+       NPHI=NCNCT(MXSS,LI)
++      IF (NPHI.GT.MAXPHI) MAXPHI=NPHI
+       IF (NPHI.EQ.0) GOTO 130
+       LJ=NCNCT(1,LI)
+       IF (LJ.GT.0) THEN

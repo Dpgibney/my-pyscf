@@ -1,0 +1,12 @@
+# The solvent suite on the fork's working tree (perf-2026-12-24b with the fix and its test), 4 workers
+E       AssertionError: assert np.float64(0.00011691125492098685) < 0.0001
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+1 failed, 187 passed, 9 skipped, 4 warnings, 4 subtests passed in 40.86s
+# test_grad_solvent is the known failure: 1.17e-4 from its reference against 1e-4, the same on unmodified PySCF
+
+# The new test on the library before the fix: its four cases (ethane and CH3SH in water and toluene) fail; after the rebuild they pass
+
+# The nine suites on the commit (b659e42a3) in a temporary checkout, libraries built from scratch, two halves of 4 workers side by side
+dft grad sgx: 481 passed, 36 skipped (254 s)
+scf df tdscf hessian solvent eph: 729 passed, 30 skipped, 5 failed (232 s)
+# the five known failures: test_grad_solvent (above) and four of tdscf/test/test_tdrks.py that need XCFun

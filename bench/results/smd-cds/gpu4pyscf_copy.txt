@@ -1,0 +1,16 @@
+# GPU4PySCF's own copy of the routine (gpu4pyscf/lib/solvent/), compiled on the laptop (gfortran -O2 -std=legacy), no GPU
+# old: upstream master b104d7d3 (2026-12-24); new: the staging branch smd-cds-gradient-workspace on it (the change of PySCF's #3658)
+
+solvent water; old libsolvent of master, new libsolvent of branch
+geometry                                   natm nphi  max|g_CDS|  err old   err new   |sum old|  max|old-new|  max|dH|
+ethane_issue3618                              8   12  1.58e-03  1.1e-03  8.0e-14   8.9e-04    1.1e-03     6.2e-03  <== wrong
+ch3sh_issue3618                               6    8  1.50e-03  1.3e-03  5.0e-14   1.1e-03    1.3e-03     2.9e-03  <== wrong
+ch3_ch4_ts                                    9    0  1.52e-03  2.7e-14  2.7e-14   2.8e-19    0.0e+00     0.0e+00
+meo_meoh_ts                                  11    4  2.31e-03  2.0e-13  2.0e-13   9.1e-19    0.0e+00     0.0e+00
+meophenoxyl_opt                              16    4  3.24e-03  6.6e-14  6.6e-14   3.2e-18    0.0e+00     0.0e+00
+CAFFEINE                                     24    4  1.97e-03  9.6e-12  9.6e-12   7.3e-18    0.0e+00     0.0e+00
+
+# The branch's gpu4pyscf/solvent/tests/test_smd_grad.py with GPU4PySCF's modules replaced by PySCF's of the same names, on both libraries
+master: FAILED test_many_vertices;FAILED test_to_gpu;2 failed, 13 passed, 7 warnings in 3.95s;
+branch: FAILED test_to_gpu;1 failed, 14 passed, 7 warnings in 4.02s;
+# (test_to_gpu converts to the GPU classes: it needs a GPU and fails here with both)

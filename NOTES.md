@@ -15550,6 +15550,63 @@ still above the limit by its last measurement: the XC Fock derivative, 14,473 MB
   each. In the workspace: this section, its scripts and records in one commit; the README paragraph, the pin and the
   memory figure in the header of `examples/wb97mv_ts.py` (a comment) in a second.
 
+## SMD gradients of a few small molecules were wrong (upstream's issue #3618), fixed in the fork (laptop), 2026-12-24
+
+Found while the upstream list was gone through: the gradient of SMD's non-electrostatic (CDS) term is wrong for some
+molecules, in the fork as on upstream's master. Asked (2026-12-24): how much it affects the systems of this work, from
+single-point gradients, and then bring the fix in. **None of them is affected**: for every geometry stored here the
+gradient has the same bits before and after the fix. The fix, that of upstream's open pull request #3658, is in PySCF
+`perf-2026-12-24c`.
+
+- **The bug.** `DAREAL` (`lib/solvent/mnsol.F`) gets the exposed area of each atom's sphere from the circles in which
+  other spheres cut it. The derivatives of a circle's vertices go into arrays of 3 natm numbers, but one circle can have
+  up to 2 (natm - 2) vertices. With more than natm + 1 the arrays run into each other inside the routine's workspace:
+  the result is reproducible and wrong. The energy does not use these arrays and is right.
+- **Which molecules.** Up to five atoms never (2 (natm - 2) is then at most natm + 1). From six on it takes a small
+  molecule with many spheres cutting one circle: of 29 idealized small molecules with 500 distortions of 0.02 A each, in
+  water, staggered ethane is wrong at all of them, CH3SH at 69%, CH3NH2 at 18%, CH3OH at 10%, C2H5F and CH3PH2 at less
+  than 1%, and the other 23 never, among them all with nine atoms or more. The largest errors are 2e-3 to 2.3e-2 Eh/Bohr
+  (geomeTRIC's default threshold for the largest component is 4.5e-4). Toluene as the solvent: the same geometries, a
+  bit less.
+- **Our systems.** Eight systems of 3 to 57 atoms in 14 geometries, and the 42 other stored geometries: 0 to 8 vertices
+  on a circle, and the gradients and the CDS Hessian terms (differences of this gradient) before and after are
+  identical.
+  - Whole single-point gradients (wB97M-V/def2-TZVPD, RIJCOSX, SMD water) of the HCN, H + H2, CH3 + CH4 and CH3O + CH3OH
+    saddle points, an end of a CH3 + CH4 search, the 16-atom radical and caffeine: change 0. The 57-atom doublet was
+    checked by the term alone, the only one that calls the routine.
+  - Controls, same model: ethane, CH3SH and CH3OH change by 1.1e-3, 1.3e-3 and 3.2e-3 Eh/Bohr. The component that
+    changes most differs from the difference of two total energies by that much before the fix and by at most 1.5e-6
+    after.
+  - Geometries along a search: up to 3000 random distortions of each system (0.05, 0.1 and 0.2 A per coordinate) never
+    gave more than natm + 1 vertices. For ethane every geometry with more was wrong and no other.
+- **December's finding on a bridging hydrogen stands.** The CDS term's large curvature near the C-C axis of CH3 + CH4 is
+  not this bug: the gradient there is the derivative of the energy to 3.4e-11 Eh/Bohr, before and after.
+- **The change.** The sizes of five arrays in `mnsol.F` and the same in `mnsol_mem.F` (2 natm + 1 vertices, enough by
+  the bound above), as in #3658, with its test (`test_cds_many_surface_intersections`): it fails on the old library and
+  passes on the new one. Only `libsolvent` had to be rebuilt; other checkouts need that too. The nine suites on the
+  commit, libraries built from scratch: 1210 passed and the five known failures.
+- **GPU4PySCF** has its own copy of the routine, the same but for comments and blanks, with the same errors for
+  ethane and CH3SH when compiled on the laptop; on 2026-12-24 there was no issue or pull request on it. Asked next
+  (2026-12-24): the same fix in the GPU fork and a pull request to GPU4PySCF. Both are prepared and not committed: in
+  `gpu4pyscf` (on `perf-2026-12-15`) and in the staging checkout `gpu4pyscf-pr`, on the new local branch
+  `smd-cds-gradient-workspace` from upstream's master b104d7d3. Each has the two Fortran files as in #3658 and a test of
+  its own (`test_many_vertices`, ethane and CH3SH in water and toluene against differences of the energy). Checked
+  without a GPU: with the library compiled from master the test fails, with the branch's it passes, and four of our
+  systems keep their bits. **Not run:** GPU4PySCF's own suite on a GPU (node1 was not reachable from the laptop's
+  network).
+- **Not changed.**
+  - A second flaw in the routine, in both trees and upstream: when one sphere lies inside another (a hydrogen within 0.5
+    A of a carbon, no real geometry) a counter (`NCROSS`) keeps its value and the gradient reads memory that was never
+    set. Clearing it at that exit removed the dependence in all 2615 such test geometries.
+  - Upstream's #3666: the CDS term of an atom with an ECP looks up the wrong element (`mol.atom_charges()`). The fork
+    does not have it; none of the systems here has an ECP.
+- **Records:** `bench/results/smd-cds/`; scripts in `bench/diag/smd_cds/`.
+- **Commits** (2026-12-24, at the user's word: commit the fix to the fork's `perf` and the records to the workspace's
+  `main`, tag, move the pin, push both: "Yes"): PySCF `perf` ac6b0f4a6..b659e42a3, one commit with upstream's author, as
+  cherry-picked from #3658, its test placed among the fork's; annotated tag `perf-2026-12-24c`, pinned in
+  `scripts/pins.txt`. `libsolvent` changed, so a build made before needs a rebuild. In the workspace: this section, its
+  scripts and records in one commit; the README paragraph and the pin in a second.
+
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are
 background.

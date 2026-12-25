@@ -1,0 +1,65 @@
+# Idealized small molecules and 500 distortions of 0.02 A of each, SMD water and toluene; cds_small_molecules.py
+solvent water, 500 distortions of 0.02 A each
+molecule          natm  geometries wrong  idealized geometry  worst geometry  there against the energy: old, new
+CH4                 5          0.0 %      0.0e+00         0.0e+00         2.6e-14   2.6e-14
+CH3 radical         4          0.0 %      0.0e+00         0.0e+00         1.4e-14   1.4e-14
+CH3F                5          0.0 %      0.0e+00         0.0e+00         8.4e-14   8.4e-14
+CH3Cl               5          0.0 %      0.0e+00         0.0e+00         8.3e-14   8.3e-14
+CH3Br               5          0.0 %      0.0e+00         0.0e+00         1.4e-14   1.4e-14
+CH3OH               6          9.8 %      3.2e-03         2.3e-02         2.3e-02   5.3e-07
+CH3O radical        5          0.0 %      0.0e+00         0.0e+00         4.5e-14   4.5e-14
+CH3SH               6         68.8 %      1.1e-03         2.1e-03         2.1e-03   4.4e-14
+CH3NH2              7         18.2 %      1.3e-03         8.7e-03         8.7e-03   2.3e-08
+CH3PH2              7          0.4 %      0.0e+00         3.3e-03         3.3e-03   6.6e-13
+CH3SiH3             8          0.0 %      0.0e+00         0.0e+00         4.0e-14   4.0e-14
+CH3CN               6          0.0 %      0.0e+00         0.0e+00         6.1e-12   6.1e-12
+CH3CHO              7          0.0 %      0.0e+00         0.0e+00         5.1e-14   5.1e-14
+CH3NO2              7          0.0 %      0.0e+00         0.0e+00         1.0e-11   1.0e-11
+C2H6 staggered      8        100.0 %      1.1e-03         9.3e-03         9.3e-03   1.5e-13
+C2H6 eclipsed       8          0.0 %      0.0e+00         0.0e+00         2.5e-13   2.5e-13
+C2H5 radical        7          0.0 %      0.0e+00         0.0e+00         5.9e-14   5.9e-14
+C2H5F               8          0.6 %      0.0e+00         2.5e-03         2.5e-03   1.0e-13
+C2H5OH              9          0.0 %      0.0e+00         0.0e+00         3.4e-11   3.4e-11
+CH3OCH3             9          0.0 %      0.0e+00         0.0e+00         6.2e-13   6.2e-13
+CH3SCH3             9          0.0 %      0.0e+00         0.0e+00         1.8e-13   1.8e-13
+C3H8               11          0.0 %      0.0e+00         0.0e+00         2.4e-13   2.4e-13
+N2H4                6          0.0 %      0.0e+00         0.0e+00         2.8e-14   2.8e-14
+H2O2                4          0.0 %      0.0e+00         0.0e+00         5.8e-15   5.8e-15
+NH3                 4          0.0 %      0.0e+00         0.0e+00         1.1e-14   1.1e-14
+H2O dimer           6          0.0 %      0.0e+00         0.0e+00         8.9e-15   8.9e-15
+C2H4                6          0.0 %      0.0e+00         0.0e+00         9.6e-15   9.6e-15
+CF4                 5          0.0 %      0.0e+00         0.0e+00         1.4e-13   1.4e-13
+C2F6                8          0.0 %      0.0e+00         0.0e+00         1.4e-13   1.4e-13
+
+solvent toluene, 500 distortions of 0.02 A each
+molecule          natm  geometries wrong  idealized geometry  worst geometry  there against the energy: old, new
+CH4                 5          0.0 %      0.0e+00         0.0e+00         1.9e-14   1.9e-14
+CH3 radical         4          0.0 %      0.0e+00         0.0e+00         1.2e-14   1.2e-14
+CH3F                5          0.0 %      0.0e+00         0.0e+00         5.5e-14   5.5e-14
+CH3Cl               5          0.0 %      0.0e+00         0.0e+00         3.8e-14   3.8e-14
+CH3Br               5          0.0 %      0.0e+00         0.0e+00         2.9e-14   2.9e-14
+CH3OH               6          9.8 %      2.4e-03         1.8e-02         1.8e-02   5.7e-07
+CH3O radical        5          0.0 %      0.0e+00         0.0e+00         3.1e-14   3.1e-14
+CH3SH               6         68.8 %      8.8e-04         1.4e-03         1.4e-03   4.1e-14
+CH3NH2              7         18.2 %      1.1e-03         9.0e-03         9.0e-03   3.6e-09
+CH3PH2              7          0.4 %      0.0e+00         2.5e-03         2.5e-03   6.0e-13
+CH3SiH3             8          0.0 %      0.0e+00         0.0e+00         4.3e-14   4.3e-14
+CH3CN               6          0.0 %      0.0e+00         0.0e+00         1.7e-14   1.7e-14
+CH3CHO              7          0.0 %      0.0e+00         0.0e+00         3.7e-14   3.7e-14
+CH3NO2              7          0.0 %      0.0e+00         0.0e+00         6.9e-14   6.9e-14
+C2H6 staggered      8        100.0 %      5.8e-04         5.0e-03         5.0e-03   1.4e-13
+C2H6 eclipsed       8          0.0 %      0.0e+00         0.0e+00         3.0e-13   3.0e-13
+C2H5 radical        7          0.0 %      0.0e+00         0.0e+00         3.2e-14   3.2e-14
+C2H5F               8          0.6 %      0.0e+00         1.3e-03         1.3e-03   5.2e-14
+C2H5OH              9          0.0 %      0.0e+00         0.0e+00         4.7e-11   4.7e-11
+CH3OCH3             9          0.0 %      0.0e+00         0.0e+00         4.1e-13   4.1e-13
+CH3SCH3             9          0.0 %      0.0e+00         0.0e+00         1.9e-13   1.9e-13
+C3H8               11          0.0 %      0.0e+00         0.0e+00         1.6e-13   1.6e-13
+N2H4                6          0.0 %      0.0e+00         0.0e+00         2.8e-14   2.8e-14
+H2O2                4          0.0 %      0.0e+00         0.0e+00         1.1e-14   1.1e-14
+NH3                 4          0.0 %      0.0e+00         0.0e+00         2.0e-14   2.0e-14
+H2O dimer           6          0.0 %      0.0e+00         0.0e+00         6.9e-15   6.9e-15
+C2H4                6          0.0 %      0.0e+00         0.0e+00         6.9e-15   6.9e-15
+CF4                 5          0.0 %      0.0e+00         0.0e+00         1.3e-13   1.3e-13
+C2F6                8          0.0 %      0.0e+00         0.0e+00         7.2e-14   7.2e-14
+

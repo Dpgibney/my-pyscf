@@ -1,0 +1,18 @@
+# Single-point gradients with the fix, and what the library before it changes in them; smd_total_grad.py, laptop, 4 threads
+# The model of the search in examples/wb97mv_ts.py with RIJCOSX; one SCF per molecule, the solvent's part of the gradient with both libraries.
+# 'difference of the total energies': two more SCFs, 1e-3 Bohr to either side, at the component that changes most
+wB97M-V/def2-tzvpd, RIJCOSX, SMD water; gradients in Eh/Bohr
+molecule                  natm   E (Eh)            max|g|     rms g      max|change|  rms change   seconds
+ethane                      8   -79.78931030   2.62e-03   1.57e-03   1.1e-03      5.8e-04      8
+      atom 1 x: difference of the total energies 0.0000000; before the fix 0.0010887 (+1.1e-03), with it 0.0000000 (-1.6e-08)
+CH3SH                       6   -438.67337690   7.39e-03   3.32e-03   1.3e-03      4.1e-04      6
+      atom 2 y: difference of the total energies -0.0073867; before the fix -0.0061156 (+1.3e-03), with it -0.0073852 (+1.5e-06)
+CH3OH                       6   -115.72315274   9.05e-03   3.57e-03   3.2e-03      1.3e-03      5
+      atom 0 z: difference of the total energies 0.0063904; before the fix 0.0032124 (-3.2e-03), with it 0.0063896 (-7.9e-07)
+HCN_saddle_point            3   -93.36056623   1.47e-04   6.38e-05   0.0e+00      0.0e+00      2
+H+H2_saddle_point           3   -1.63783268   1.92e-05   9.00e-06   0.0e+00      0.0e+00      1
+CH3+CH4_saddle_point        9   -80.27563532   6.45e-05   3.37e-05   0.0e+00      0.0e+00      10
+CH3+CH4_search_end          9   -80.27562956   2.27e-04   5.62e-05   0.0e+00      0.0e+00      10
+CH3O+CH3OH_saddle_point    11   -230.75628247   3.51e-04   1.41e-04   0.0e+00      0.0e+00      23
+methoxyphenoxyl            16   -421.37788905   1.56e-03   2.89e-04   0.0e+00      0.0e+00      97
+caffeine                   24   -680.37163567   1.52e-01   2.68e-02   0.0e+00      0.0e+00      181
