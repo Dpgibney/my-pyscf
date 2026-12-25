@@ -1,0 +1,81 @@
+# The blocks of atoms that the rule takes for the 57-atom doublet by max_memory, with 5564 MB resident (as in the whole
+# Hessian of 2026-12-23) and the matrices of make_h1 on disk, 8 threads: bench/diag/hess_cphf/block_rule.py. A starred line is
+# the choice; the last columns are the count in MB: the solver's arrays, the perturbations solved before, the largest
+# term of a response evaluation.
+max_memory 4000: CPHF equations of 57 atoms in 8 blocks of up to 8: about 3680 MB beside the 5564 MB resident, max_memory 4000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 22   936, K  4228, VV10  1146); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  2592 (XC in passes of 22   936, K  2592, VV10   813); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2146 (XC in passes of 19   808, K  2146, VV10   651); in all   5856 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1848 (XC in passes of 23   978, K  1848, VV10   561); in all   5038 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 15   638, K  1551, VV10   544); in all   4089 + 5564 MB resident
+      8 atoms at a time *: solver   1215, solved before  1063; a response  1402 (XC in passes of 12   510, K  1402, VV10   435); in all   3680 + 5564 MB resident
+max_memory 8000: CPHF equations of 57 atoms in 8 blocks of up to 8: about 3680 MB beside the 5564 MB resident, max_memory 8000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 22   936, K  4228, VV10  1146); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  2592 (XC in passes of 22   936, K  2592, VV10   813); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2146 (XC in passes of 19   808, K  2146, VV10   651); in all   5856 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1848 (XC in passes of 23   978, K  1848, VV10   561); in all   5038 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 15   638, K  1551, VV10   544); in all   4089 + 5564 MB resident
+      8 atoms at a time *: solver   1215, solved before  1063; a response  1402 (XC in passes of 12   510, K  1402, VV10   435); in all   3680 + 5564 MB resident
+max_memory 10000: CPHF equations of 57 atoms in 8 blocks of up to 8: about 3680 MB beside the 5564 MB resident, max_memory 10000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 29  1233, K  4228, VV10  1358); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  2592 (XC in passes of 29  1233, K  2592, VV10   983); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2146 (XC in passes of 29  1233, K  2146, VV10   864); in all   5856 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1848 (XC in passes of 23   978, K  1848, VV10   816); in all   5038 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10   757); in all   4089 + 5564 MB resident
+      8 atoms at a time *: solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10   605); in all   3680 + 5564 MB resident
+max_memory 10667: CPHF equations of 57 atoms in 5 blocks of up to 12: about 4498 MB beside the 5564 MB resident, max_memory 10667 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 35  1488, K  4228, VV10  1486); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  2592 (XC in passes of 29  1233, K  2592, VV10  1110); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2146 (XC in passes of 29  1233, K  2146, VV10  1034); in all   5856 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1848 (XC in passes of 23   978, K  1848, VV10   816); in all   5038 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10   757); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10   605); in all   3680 + 5564 MB resident
+max_memory 12000: CPHF equations of 57 atoms in 4 blocks of up to 15: about 5102 MB beside the 5564 MB resident, max_memory 12000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 43  1829, K  4228, VV10  1741); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  2592 (XC in passes of 44  1871, K  2592, VV10  1281); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2146 (XC in passes of 29  1233, K  2146, VV10  1034); in all   5856 + 5564 MB resident
+     15 atoms at a time *: solver   2278, solved before   911; a response  1914 (XC in passes of 45  1914, K  1848, VV10  1156); in all   5103 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10   757); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 14000: CPHF equations of 57 atoms in 2 blocks of up to 29: about 7603 MB beside the 5564 MB resident, max_memory 14000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 57  2424, K  4228, VV10  2166); in all  12885 + 5564 MB resident
+     29 atoms at a time *: solver   4404, solved before   607; a response  2592 (XC in passes of 44  1871, K  2592, VV10  1578); in all   7604 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2424 (XC in passes of 57  2424, K  2146, VV10  1459); in all   6134 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1914 (XC in passes of 45  1914, K  1848, VV10  1156); in all   5103 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 16000: CPHF equations of 57 atoms in 2 blocks of up to 29: about 8711 MB beside the 5564 MB resident, max_memory 16000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 86  3657, K  4228, VV10  2507); in all  12885 + 5564 MB resident
+     29 atoms at a time *: solver   4404, solved before   607; a response  3700 (XC in passes of 87  3700, K  2592, VV10  2216); in all   8711 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2424 (XC in passes of 57  2424, K  2146, VV10  1459); in all   6134 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  1914 (XC in passes of 45  1914, K  1848, VV10  1156); in all   5103 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 18000: CPHF equations of 57 atoms in 2 blocks of up to 29: about 8711 MB beside the 5564 MB resident, max_memory 18000 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 86  3657, K  4228, VV10  2507); in all  12885 + 5564 MB resident
+     29 atoms at a time *: solver   4404, solved before   607; a response  3700 (XC in passes of 87  3700, K  2592, VV10  2216); in all   8711 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2424 (XC in passes of 57  2424, K  2146, VV10  1459); in all   6134 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  2092 (XC in passes of 45  1914, K  1848, VV10  2092); in all   5281 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 19333: CPHF equations of 57 atoms in 2 blocks of up to 29: about 8711 MB beside the 5564 MB resident, max_memory 19333 MB (all together from 19419 MB)
+     57 atoms at a time  : solver   8656, solved before     0; a response  4228 (XC in passes of 86  3657, K  4228, VV10  3102); in all  12885 + 5564 MB resident
+     29 atoms at a time *: solver   4404, solved before   607; a response  3700 (XC in passes of 87  3700, K  2592, VV10  2216); in all   8711 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2650 (XC in passes of 57  2424, K  2146, VV10  2650); in all   6360 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  2092 (XC in passes of 45  1914, K  1848, VV10  2092); in all   5281 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 20000: CPHF equations of all 57 atoms together: about 12884 MB beside the 5564 MB resident, max_memory 20000 MB
+     57 atoms at a time *: solver   8656, solved before     0; a response  4228 (XC in passes of 86  3657, K  4228, VV10  3102); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  3700 (XC in passes of 87  3700, K  2592, VV10  2216); in all   8711 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2650 (XC in passes of 57  2424, K  2146, VV10  2650); in all   6360 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  2092 (XC in passes of 45  1914, K  1848, VV10  2092); in all   5281 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident
+max_memory 24000: CPHF equations of all 57 atoms together: about 12884 MB beside the 5564 MB resident, max_memory 24000 MB
+     57 atoms at a time *: solver   8656, solved before     0; a response  4228 (XC in passes of 86  3657, K  4228, VV10  3102); in all  12885 + 5564 MB resident
+     29 atoms at a time  : solver   4404, solved before   607; a response  3700 (XC in passes of 87  3700, K  2592, VV10  2216); in all   8711 + 5564 MB resident
+     19 atoms at a time  : solver   2885, solved before   824; a response  2650 (XC in passes of 57  2424, K  2146, VV10  2650); in all   6360 + 5564 MB resident
+     15 atoms at a time  : solver   2278, solved before   911; a response  2092 (XC in passes of 45  1914, K  1848, VV10  2092); in all   5281 + 5564 MB resident
+     10 atoms at a time  : solver   1519, solved before  1020; a response  1551 (XC in passes of 30  1276, K  1551, VV10  1395); in all   4089 + 5564 MB resident
+      8 atoms at a time  : solver   1215, solved before  1063; a response  1402 (XC in passes of 24  1021, K  1402, VV10  1116); in all   3680 + 5564 MB resident

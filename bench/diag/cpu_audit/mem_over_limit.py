@@ -8,15 +8,16 @@ wrapped parts with their monotonic start and end), as mem_trace.sh leaves them. 
 the unit of max_memory. Prints the seconds above the limit by the innermost wrapped part that was running, with
 the highest resident memory seen there, and the same by the outermost part.'''
 import json
+import os
 import sys
 import numpy
 
 d = sys.argv[1]
 limit = float(sys.argv[2])
-tr = numpy.loadtxt(d + 'trace.txt', usecols=(0, 1))
+tr = numpy.loadtxt(os.path.join(d, 'trace.txt'), usecols=(0, 1))
 t, rss = tr[:, 0], tr[:, 1] * 1.024e-3          # kB of 1024 bytes -> MB of 1e6 bytes
 dt = numpy.diff(t, append=t[-1])
-ev = [json.loads(line) for line in open(d + 'events.jsonl')]
+ev = [json.loads(line) for line in open(os.path.join(d, 'events.jsonl'))]
 over = rss > limit
 print(f'{len(t)} samples; above {limit:.0f} MB for {dt[over].sum():.0f} s; peak {rss.max():.0f} MB')
 

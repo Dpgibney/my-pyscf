@@ -1,0 +1,24 @@
+# The seminumerical K of the 72 perturbations of caffeine, called directly under three limits (kmany_peak.py CAFFEINE
+# ORB --max-memory M), the tag against the changed tree. The times are of cores at 93 to 100 C: the K of the whole
+# Hessians (hessians.txt) is the comparison of time.
+limit 8700 MB, tag: call 1: 19.4 s; resident before 170 MB, peak during 9009 MB (+8839); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 8700 MB, tag: call 2: 21.0 s; resident before 258 MB, peak during 9009 MB (+8751); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 8700 MB, changed: call 1: 23.3 s; resident before 182 MB, peak during 4495 MB (+4313); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 8700 MB, changed: call 2: 23.5 s; resident before 250 MB, peak during 4496 MB (+4246); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 3000 MB, tag: call 1: 22.6 s; resident before 170 MB, peak during 3346 MB (+3176); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 3000 MB, tag: call 2: 22.6 s; resident before 233 MB, peak during 3346 MB (+3113); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 3000 MB, changed: call 1: 21.9 s; resident before 170 MB, peak during 2876 MB (+2706); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 3000 MB, changed: call 2: 21.2 s; resident before 230 MB, peak during 2876 MB (+2646); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 1500 MB, tag: call 1: 21.6 s; resident before 170 MB, peak during 1750 MB (+1580); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 1500 MB, tag: call 2: 22.1 s; resident before 226 MB, peak during 1749 MB (+1524); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 1500 MB, changed: call 1: 22.3 s; resident before 170 MB, peak during 1443 MB (+1273); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+limit 1500 MB, changed: call 2: 21.9 s; resident before 224 MB, peak during 1443 MB (+1219); sum |K| 4.123483058075e+03, K[0,3,2] 3.205867304983e-05
+
+# The radical's CPHF alone, changed tree, max_memory 6000 with 3410 MB resident where the blocks are chosen
+# (audit_profile.py --steps cphf --load ORB --load-cphf PREFIX --resident 3000,3400)
+>>> [    1.6 s, mono 288926.341,   3.0 GB] 2550 MB held beside the CPHF: 3002 MB resident
+>>> [    1.9 s, mono 288926.656,   3.4 GB] 2500 MB held beside the CPHF: 3410 MB resident
+>>> [  117.4 s, mono 289042.147,   3.5 GB] CPHF alone: 115.7 s (two-level True, XC response in single precision True with amplification 16, tol 0.0001, cheap-model tolerance factor 0.9 and floor 0.0001); against the stored solution: max |d mo1| 1.71e-04, the Hessian terms of the orbitals max |d| 5.51e-06 without and 1.80e-08 with the second-order term (largest element of that term 5.53e-06)
+guard: peak RSS about 5971 MB of 1e6 bytes, exit status 0
+CPHF equations of all 16 atoms together: about 535 MB beside the 3410 MB resident, max_memory 6000 MB
+472 samples over 118 s; peak 5972 MB, -28 MB against max_memory 6000; above the limit for 0 s

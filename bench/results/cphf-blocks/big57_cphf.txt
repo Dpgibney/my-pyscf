@@ -1,0 +1,83 @@
+# The CPHF of the 57-atom doublet alone (wB97M-V/def2-TZVP, SMD water, 1198 AOs, 171 perturbations) from the stored
+# orbitals and right-hand sides of the whole Hessian of 2026-12-23, max_memory 14000 MB, 8 threads, changed tree:
+# mem_trace.sh OUT 8 14000 17 bench/diag/wb97mv/uks_ts_audit/fmnh_hnco.xyz --spin 1 --basis def2-tzvp --steps cphf
+# --load scratch/big57/e2e/scf --load-cphf scratch/big57/e2e/cphf --sgx-response --response-auxbasis aug_etb
+# --resident 5160,5564 (arrays held so that as much is resident at the start of the CPHF, and where its blocks are
+# chosen, as in the whole Hessian). 2026-12-24, 16:25 to 18:39; the 8th fastest core at 2.92 GHz on average (1.64 to 4.46).
+
+>>> [   23.4 s, mono 289107.876,   5.2 GB] 1350 MB held beside the CPHF: 5173 MB resident
+>>> [   26.5 s, mono 289111.001,   5.5 GB] 1050 MB held beside the CPHF: 5550 MB resident
+>>> [ 8006.6 s, mono 297091.087,   6.7 GB] CPHF alone: 7978.0 s (two-level True, XC response in single precision True with amplification 16, tol 0.0001, cheap-model tolerance factor 0.9 and floor 0.0001); against the stored solution: max |d mo1| 7.77e-05, the Hessian terms of the orbitals max |d| 1.13e-05 without and 6.52e-06 with the second-order term (largest element of that term 6.52e-06)
+guard: peak RSS about 13808 MB of 1e6 bytes, exit status 0
+CPHF equations of 57 atoms in 2 blocks of up to 29: about 7603 MB beside the 5549 MB resident, max_memory 14000 MB (all together from 19404 MB)
+    CPHF cycle 0 after 555 s: max residual 0.636126, 87 of 87 perturbations left
+    CPHF cycle 1 after 1110 s: max residual 0.123483, 87 of 87 perturbations left
+    CPHF cycle 2 after 1675 s: max residual 0.0429445, 87 of 87 perturbations left
+    CPHF cycle 3 after 2242 s: max residual 0.0125313, 87 of 87 perturbations left
+    CPHF cycle 4 after 2827 s: max residual 0.00332268, 82 of 87 perturbations left
+    CPHF cycle 5 after 3384 s: max residual 0.000597292, 41 of 87 perturbations left
+    CPHF cycle 6 after 3696 s: max residual 9.55239e-05, 1 of 87 perturbations left
+    CPHF cycle 7 after 3737 s: max residual 7.60436e-05, 0 of 87 perturbations left
+CPHF: 7 cycles, 472 trial vectors, max residual 7.6e-05
+    CPHF cycle 1 after 177 s: max residual 9.08492e-05, 0 of 87 perturbations left
+CPHF: 1 cycles, 13 trial vectors, max residual 9.08e-05
+    CPHF cycle 0 after 584 s: max residual 0.790812, 84 of 84 perturbations left
+    CPHF cycle 1 after 1141 s: max residual 0.129137, 84 of 84 perturbations left
+    CPHF cycle 2 after 1710 s: max residual 0.0457685, 84 of 84 perturbations left
+    CPHF cycle 3 after 2291 s: max residual 0.0176974, 84 of 84 perturbations left
+    CPHF cycle 4 after 2873 s: max residual 0.00451242, 54 of 84 perturbations left
+    CPHF cycle 5 after 3268 s: max residual 0.000923275, 11 of 84 perturbations left
+    CPHF cycle 6 after 3395 s: max residual 0.000225882, 3 of 84 perturbations left
+    CPHF cycle 7 after 3484 s: max residual 6.10633e-05, 0 of 84 perturbations left
+CPHF: 7 cycles, 404 trial vectors, max residual 6.11e-05
+    CPHF cycle 1 after 103 s: max residual 9.68057e-05, 0 of 84 perturbations left
+CPHF: 1 cycles, 4 trial vectors, max residual 9.68e-05
+
+31794 samples over 8007 s; peak 13809 MB, -191 MB against max_memory 14000; above the limit for 0 s
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    1   7978.0    13809     9943     3866  solve_mo1
+    2   7949.1    13809     7652     6006  CPHF solve_two_level
+    4   7505.8    13809     7652     6006  CPHF solve_residual
+   34    552.2    13809     3509     9824  response get_jk
+   36    600.3    13809     3509     9824  SGX.get_jk (object)
+    4     95.1    13809     3465     9868  sgx_jk.get_k_only
+    2     48.1    13809     3360     9964  response get_k
+    2     48.1    13809     3360     9964  sgx get_jk K LR
+    2     53.7    13795     3509     9824  sgx get_jk JK
+   16   3564.7    13676     5289     7219  sgx_jk.get_k_mo
+   16   3563.4    13676     5185     7323  sgx_jk._get_k_only_many
+   18   2367.7    12738     2230    10508  fused uks_fxc_mo
+   26    837.3    12472     2231     7562  VV10 response
+   30    450.3    12001     1253     9751  response get_j
+   29    447.3    12001     1253     9751  sgx get_jk J (many densities)
+   32    457.1    12001     1253     9751  RI-J (df_jk.get_j)
+   43    578.6    10996     2994     2217  solvent response (_B_dot_x)
+   86    544.9    10996      562     7896  solvent _int1e_grids_dot
+   43    241.2    10996      562     7896  solvent _get_vmat (charges -> Fock)
+   43    304.1    10973      539    10001  solvent _get_v (density -> potential)
+
+# Beside the CPHF of the whole Hessian of 2026-12-23 (perf-2026-12-23b, 2.0 GHz; bench/results/big57-hessian/): the
+# clocks differ, so the times do not compare; the calls, the trial vectors and the memory do.
+== old: CPHF 10674 s; resident at its start 5160 MB; peak 15594 MB; above 14000 for 3645 s
+   fused uks_fxc_mo            18 calls    3268 s  peak  14703 MB
+   sgx_jk._get_k_only_many     16 calls    4428 s  peak  15594 MB
+   sgx_jk.get_k_only            4 calls     143 s  peak  13691 MB
+   VV10 response               22 calls    1150 s  peak  14500 MB
+   response get_j              36 calls     644 s  peak  13028 MB
+   trial vectors [629, 10, 210, 3] sum 852 ; perturbations per block [132, 39]
+== new: CPHF 7978 s; resident at its start 5173 MB; peak 13809 MB; above 14000 for 0 s
+   fused uks_fxc_mo            18 calls    2368 s  peak  12738 MB
+   sgx_jk._get_k_only_many     16 calls    3563 s  peak  13676 MB
+   sgx_jk.get_k_only            4 calls      95 s  peak  13809 MB
+   VV10 response               26 calls     837 s  peak  12472 MB
+   response get_j              30 calls     450 s  peak  12001 MB
+   trial vectors [472, 13, 404, 4] sum 893 ; perturbations per block [87, 84]
+
+# The new solution against the stored one (bench/diag/hess_cphf/check_stored_solution.py): Hessian terms, Eh/Bohr^2
+all atoms, the stored solution without its second-order correction: max |d| 6.52e-06 (1 s)
+atoms [14, 18, 22, 54] largest difference among their pairs 6.52e-06
+one evaluation of the model's own operator on the stored orbitals of these atoms: 215 s
+the new solution (with its second-order term) against the stored one as it is      : max 6.52e-06, rms 1.8e-06
+against the stored one after that evaluation, without its second-order term        : max 7.39e-06, rms 1.9e-06
+against the stored one after that evaluation, with its second-order term           : max 1.50e-08, rms 2.1e-09
+for comparison, the second-order term of that evaluation                           : max 7.39e-06, rms 1.9e-06

@@ -1,0 +1,53 @@
+# K's time and memory by the size of its blocks of points (bench/diag/hess_cphf/k_blocks.py; the runs were made with its
+# first version, before the rule: "the rule would take" is the tag's). F and G of a block, and the arrays held beside it.
+
+== the radical, 48 perturbations of both spins, the whole grid
+16 atoms, 402 AOs, 8 threads, 21792 points = 97.3 batches, 48 densities per spin, held arrays 40 MB, F and G of a batch 138 MB, integrals of all pairs of a batch 145 MB
+blocks of 1 batches: 8.8 s; resident before 222 MB, +285 during the call: held 40, F and G 138, rest 106; max |dK| from the first 0.0e+00 (largest |K| 3.21e-02)
+blocks of 2 batches: 8.5 s; resident before 194 MB, +466 during the call: held 40, F and G 277, rest 149; max |dK| from the first 7.5e-15 (largest |K| 3.21e-02)
+blocks of 4 batches: 8.5 s; resident before 254 MB, +693 during the call: held 40, F and G 553, rest 100; max |dK| from the first 7.7e-15 (largest |K| 3.21e-02)
+blocks of 8 batches: 8.4 s; resident before 195 MB, +1319 during the call: held 40, F and G 1107, rest 173; max |dK| from the first 7.1e-15 (largest |K| 3.21e-02)
+blocks of 16 batches: 8.4 s; resident before 196 MB, +2423 during the call: held 40, F and G 2213, rest 169; max |dK| from the first 1.8e-14 (largest |K| 3.21e-02)
+blocks of 32 batches: 8.4 s; resident before 200 MB, +4687 during the call: held 40, F and G 4426, rest 221; max |dK| from the first 2.1e-14 (largest |K| 3.21e-02)
+blocks of 64 batches: 8.9 s; resident before 223 MB, +9111 during the call: held 40, F and G 8852, rest 219; max |dK| from the first 2.0e-14 (largest |K| 3.21e-02)
+blocks of 1 batches: 9.9 s; resident before 284 MB, +271 during the call: held 40, F and G 138, rest 92; max |dK| from the first 0.0e+00 (largest |K| 3.21e-02)
+
+== 57 atoms, 87 perturbations of both spins, 16 batches of the grid
+57 atoms, 1198 AOs, 8 threads, 74952 points = 334.6 batches, 87 densities per spin, held arrays 881 MB, F and G of a batch 756 MB, integrals of all pairs of a batch 1287 MB
+blocks of 1 batches: 14.4 s; resident before 704 MB, +2216 during the call: held 881, F and G 756, rest 580; max |dK| from the first 0.0e+00 (largest |K| 2.03e-02)
+blocks of 2 batches: 13.7 s; resident before 948 MB, +2945 during the call: held 881, F and G 1511, rest 553; max |dK| from the first 1.0e-16 (largest |K| 2.03e-02)
+blocks of 4 batches: 13.9 s; resident before 948 MB, +4452 during the call: held 881, F and G 3023, rest 549; max |dK| from the first 2.8e-16 (largest |K| 2.03e-02)
+blocks of 8 batches: 13.9 s; resident before 948 MB, +7491 during the call: held 881, F and G 6045, rest 565; max |dK| from the first 4.0e-16 (largest |K| 2.03e-02)
+blocks of 16 batches: 16.2 s; resident before 969 MB, +13192 during the call: held 881, F and G 12091, rest 220; max |dK| from the first 3.7e-16 (largest |K| 2.03e-02)
+blocks of 1 batches: 15.2 s; resident before 1013 MB, +2189 during the call: held 881, F and G 756, rest 553; max |dK| from the first 0.0e+00 (largest |K| 2.03e-02)
+
+== caffeine, 72 perturbations, 48 batches of the grid
+24 atoms, 614 AOs, 8 threads, 32360 points = 144.5 batches, 72 densities per spin, held arrays 72 MB, F and G of a batch 158 MB, integrals of all pairs of a batch 338 MB
+blocks of 4 batches: 7.7 s; resident before 267 MB, +1002 during the call: held 72, F and G 634, rest 296; max |dK| from the first 0.0e+00 (largest |K| 2.31e-02)
+blocks of 48 batches: 7.0 s; resident before 243 MB, +8104 during the call: held 72, F and G 7605, rest 426; max |dK| from the first 6.1e-15 (largest |K| 2.31e-02)
+blocks of 4 batches: 7.7 s; resident before 274 MB, +1043 during the call: held 72, F and G 634, rest 337; max |dK| from the first 0.0e+00 (largest |K| 2.31e-02)
+blocks of 48 batches: 6.9 s; resident before 274 MB, +8072 during the call: held 72, F and G 7605, rest 395; max |dK| from the first 6.1e-15 (largest |K| 2.31e-02)
+blocks of 2 batches: 8.0 s; resident before 274 MB, +726 during the call: held 72, F and G 317, rest 337; max |dK| from the first 5.3e-15 (largest |K| 2.31e-02)
+blocks of 24 batches: 7.0 s; resident before 274 MB, +4243 during the call: held 72, F and G 3803, rest 368; max |dK| from the first 5.7e-15 (largest |K| 2.31e-02)
+blocks of 4 batches: 7.7 s; resident before 274 MB, +1043 during the call: held 72, F and G 634, rest 337; max |dK| from the first 0.0e+00 (largest |K| 2.31e-02)
+blocks of 8 batches: 7.3 s; resident before 274 MB, +1681 during the call: held 72, F and G 1268, rest 341; max |dK| from the first 6.1e-15 (largest |K| 2.31e-02)
+blocks of 1 batches: 8.4 s; resident before 274 MB, +554 during the call: held 72, F and G 158, rest 323; max |dK| from the first 7.8e-15 (largest |K| 2.31e-02)
+blocks of 48 batches: 6.9 s; resident before 275 MB, +8072 during the call: held 72, F and G 7605, rest 395; max |dK| from the first 6.1e-15 (largest |K| 2.31e-02)
+
+== from density matrices, the form TDA takes (caffeine)
+24 atoms, 614 AOs: pairs above the screening bound 0.921, overlap bound e^-c > 1e-13 0.941, > 1e-11 0.927 of all (0.00 s); a batch of all pairs 338 MB
+  8 density matrices, blocks of all batches: 8.88 s, max |dK| 0.0e+00
+  8 density matrices, blocks of 1 batches: 13.54 s, max |dK| 1.4e-16
+  8 density matrices, blocks of 2 batches: 12.64 s, max |dK| 1.3e-16
+  8 density matrices, blocks of 4 batches: 11.74 s, max |dK| 9.6e-17
+  8 density matrices, blocks of 8 batches: 11.16 s, max |dK| 9.2e-17
+  8 density matrices, blocks of 16 batches: 10.99 s, max |dK| 1.0e-16
+  8 density matrices, blocks of all batches: 10.60 s, max |dK| 0.0e+00
+  24 density matrices, blocks of all batches: 16.11 s, max |dK| 0.0e+00
+  24 density matrices, blocks of 2 batches: 19.40 s, max |dK| 1.3e-16
+  24 density matrices, blocks of 4 batches: 22.08 s, max |dK| 1.0e-16
+  24 density matrices, blocks of 8 batches: 16.69 s, max |dK| 1.0e-16
+  24 density matrices, blocks of 16 batches: 16.56 s, max |dK| 1.1e-16
+
+== the AO pairs of a batch at 57 atoms
+57 atoms, 1198 AOs: pairs above the screening bound 0.635, overlap bound e^-c > 1e-13 0.690, > 1e-11 0.649 of all (0.00 s); a batch of all pairs 1287 MB

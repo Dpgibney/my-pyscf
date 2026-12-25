@@ -22,6 +22,9 @@ Usage: audit_profile.py XYZ|NAME [--charge 0] [--spin 0] [--basis def2-tzvpd] [-
            [--save-cphf PREFIX]   (the CPHF equations of the Hessian and their solution, PREFIX_*.npy: the
                                Fock derivatives h1ao, h1occ and the first-order orbitals mo1, e1 of each spin,
                                for bench/diag/hess_cphf/)
+           [--steps cphf --load PREFIX --load-cphf PREFIX [--resident MB,MB]]   (those equations alone;
+                               --resident: with arrays held beside them so that so much is resident where the
+                               Hessian's solve_mo1 starts and where it sizes its blocks of atoms)
   NAME            a molecule of bench/molecules.py (CAFFEINE, ...)
   --model         exact: exact J and K (the model of the Hessian); rijcosx: mf.RIJCOSX(aug_etb) (single point and
                   gradient only: it has no analytical Hessian)
@@ -54,6 +57,7 @@ p.add_argument('--cphf-xc-single', choices=('on', 'off')); p.add_argument('--xc-
 p.add_argument('--cphf-tol', type=float); p.add_argument('--cheap-floor', type=float)
 p.add_argument('--displace', type=float); p.add_argument('--seed', type=int, default=0)
 p.add_argument('--no-e2', action='store_true'); p.add_argument('--set', dest='switches', default='')
+p.add_argument('--resident')
 a = p.parse_args()
 steps = a.steps.split(',')
 os.makedirs(a.out, exist_ok=True)
@@ -390,7 +394,17 @@ if 'cphf' in steps:
     hobj = hessian_object()
     tags = 'ab' if UKS else ['']
     load = lambda name: [numpy.load(f'{a.load_cphf}_{name}{t}.npy') for t in tags]  # noqa: E731
-    h1ao, mo1_ref, e1_ref = load('h1ao'), load('mo1'), load('e1')
+
+    class H1File:
+        """The Fock derivatives of an atom, read when asked for: a Hessian whose CPHF does not fit beside them
+        keeps them in a file (hessian.rhf._h1ao_out_of_core)"""
+        def __init__(self, name):
+            self.name = name
+
+        def __getitem__(self, ia):
+            return numpy.array(numpy.load(self.name, mmap_mode='r')[ia])
+    h1ao = [H1File(f'{a.load_cphf}_h1ao{t}.npy') for t in tags]
+    mo1_ref, e1_ref = load('mo1'), load('e1')
     h1occ = load('h1occ') if os.path.exists(f'{a.load_cphf}_h1occ{tags[0]}.npy') else None
     one = (lambda v: v) if UKS else (lambda v: v[0])     # noqa: E731
     mo_occ = mf.mo_occ if UKS else [mf.mo_occ]
@@ -403,7 +417,32 @@ if 'cphf' in steps:
     # as the kernel of a Hessian with a solvent: the solvent responds to the first-order densities
     solvent_on = {} if a.solvent == 'none' else {'equilibrium_solvation': True}
     with lib.temporary_env(getattr(mf, 'with_solvent', mf), **solvent_on):
-        mo1, e1 = hobj.solve_mo1(mf.mo_energy, mf.mo_coeff, mf.mo_occ, one(h1ao), None, atmlst, 4000, log, **kwargs)
+        if a.solvent != 'none':
+            # the factorized surface matrix, which the SCF of a whole run has made before
+            mf.with_solvent._B_dot_x(numpy.eye(mol.nao)[numpy.newaxis])
+        if a.resident:
+            # the memory of a whole Hessian at this point: arrays held beside the CPHF
+            ballast = []
+
+            def hold(mb):
+                now = lib.current_memory()[0]
+                while ballast and now > mb + 25:
+                    ballast.pop()
+                    now = lib.current_memory()[0]
+                while now < mb - 25:
+                    ballast.append(numpy.ones(50 * 125000))
+                    now = lib.current_memory()[0]
+                say(f'{len(ballast) * 50} MB held beside the CPHF: {now:.0f} MB resident')
+            at_start, at_blocks = [float(x) for x in a.resident.split(',')]
+            hold(at_start)
+            block_atoms = rhf_hess._cphf_block_atoms
+
+            def held_block_atoms(*args):
+                hold(at_blocks)
+                return block_atoms(*args)
+            rhf_hess._cphf_block_atoms = held_block_atoms
+        t = time.perf_counter()
+        mo1, e1 = hobj.solve_mo1(mf.mo_energy, mf.mo_coeff, mf.mo_occ, one(h1ao), None, atmlst, verbose=log, **kwargs)
     dt = time.perf_counter() - t
     mo1_new, e1_new = (mo1, e1) if UKS else ([mo1], [e1])
     dmo1 = max(abs(numpy.asarray([mo1_new[s][ia] for ia in atmlst]) - mo1_ref[s]).max() for s in range(len(tags)))

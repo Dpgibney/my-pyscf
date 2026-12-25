@@ -14481,7 +14481,8 @@ rows in double precision). 12:39:22 to 17:22:27, exit status 0; E = -2067.480091
     the products [points, nocc, nset] that `data_dim = 2 + 2 nset` leaves out (2.7% of a block each). By their
     sizes these are about 1.5 of the 1.6 GB at the peak (read from the code, not traced array by array); the
     0.13 and 0.36 GB of the radical and caffeine ("Memory by Hessian step") are the same rule. Not changed here:
-    the user has not been asked about that step's block size since.
+    the user has not been asked about that step's block size since. (Changed on 2026-12-24: "The CPHF's blocks of
+    points and of perturbations follow `max_memory`", below.)
   - **The XC response** adds 2.9 to 3.1 GB over its entry in every call for 132 vectors (7.8 -> 10.9 GB in the
     first cycle, 11.6 -> 14.7 GB in the fifth): it does not take less when less is left.
   - **What the solver keeps** grows from 7.8 to about 12 GB at the entry of block 1's responses, 6 to 7 MB per
@@ -15434,6 +15435,120 @@ PySCF.
 - **Commits:** none in PySCF. Workspace: committed and pushed 2026-12-24 (the user, asked whether to commit these
   records to `main` and push them: "yes"), in one commit with the lines on the 57-atom figure in the README and
   in the comments of the two CPU Hessian examples.
+
+## The CPHF's blocks of points and of perturbations follow `max_memory` (laptop), 2026-12-24
+
+The 57-atom doublet's Hessian of 2026-12-23 peaked at 15,594 MB against `max_memory` 14000 and was above the limit for
+3795 s, 3645 s of them in the CPHF. Asked (2026-12-24, "yes" to the offer): change the two block-size rules so that the
+Hessian stays within `max_memory`, uncommitted for review (pushed that evening, "Commits" below). **It does, in
+everything that was run:** the 57-atom CPHF peaks at 13,809 MB with no time above 14,000, the whole Hessians of the radical and of caffeine at 11.7 and 11.9 GB
+under 12,000, with the same results and, on those two, in the same time. Outside the two rules one step at 57 atoms is
+still above the limit by its last measurement: the XC Fock derivative, 14,473 MB for 150 s.
+
+- **What the two rules did.**
+  - The seminumerical K of the trial vectors (`sgx_jk._get_k_only_many`) sized its blocks of grid points from
+    `max_memory` less the resident memory before it allocated its own arrays: the factors of the densities, the two MO
+    blocks of K and the integrals of a batch of points came on top.
+  - `solve_mo1` sized its blocks of atoms from a fixed 2000 MB (its default argument 4000, less what was resident, at
+    least 2000) whatever `max_memory` was, by six arrays per perturbation, without the trial vectors that the solver
+    keeps and without what a response evaluation takes: 44 + 13 atoms for the 57-atom radical at any limit.
+- **What they do now** (PySCF `perf-2026-12-24b`; measured as the working tree on `perf-2026-12-24`):
+  - `_many_k_held` counts what K holds beside a block's F and G, and `SGXData.get_loop_data(held=, most=)` takes it off
+    first. From the factors of the densities (the CPHF) a block's F and G take 4000 MB at most (`MANY_BLOCK_MEMORY`):
+    K's time does not depend on the block beyond that. From density matrices (TDA) there is no such bound: there every
+    block copies whole AO matrices, and small blocks cost time (24 densities on caffeine: 16.1 s in one block, 16.6 s
+    with 16 batches of points a block, 19 to 22 s with 2 to 4).
+  - `hessian.rhf._cphf_memory` counts what `solve_mo1` adds for a block of perturbations: the solver's arrays with
+    1 - log10(tol) trial vectors per perturbation, the arrays of the perturbations solved before, and the largest term
+    of a response evaluation, which the response functions now tell (`fx.memory(nset)`, from `vind_mo.memory`: the XC
+    kernel's partial sums, K with one batch of points, VV10, the AO matrices of a chunk of densities).
+    `_cphf_block_atoms` takes the fewest blocks of atoms, evened out, whose count fits beside the resident memory under
+    95% of `max_memory`, with at least 8 atoms (`CPHF_MIN_ATOMS`) also where that does not fit, and writes a line to the
+    output with the `max_memory` from which one block would do.
+  - `max_memory` of `solve_mo1` and `hess_elec` is by default the SCF object's (it was 4000); a number given is still
+    the limit of the process.
+- **Five smaller changes that came with it**, none of which changes a result beyond rounding:
+  - `get_k_only`'s AO values on the SGX grid (718 MB at 57 atoms), which a K of fewer than 8 densities leaves for the
+    next one, are dropped when a K of many densities starts.
+  - The two-level CPHF's response function of the model itself is the cheap model's plus the VV10 difference
+    (`_SumVind`), where a second response function was made for the few vectors that need it (`_LazyVind`), with an XC
+    kernel of its own (443 MB).
+  - `numint._FusedXC.mo_chunk` evens out the passes of the XC response: 87 densities in 44 + 43, not 71 + 16. As many
+    passes, 1871 MB of partial sums for 3019. The XC Fock derivatives use the same rule.
+  - `uhf.solve_mo1` frees the lists of H1 and S1 once they are stacked.
+  - The matrices of `make_h1` stay in memory beside the CPHF where 5 times their memory, both spins counted, fits (it
+    was 3 times one spin's). They take room that the CPHF would use for larger blocks: at 57 atoms and `max_memory`
+    16000 they would have cost 4 blocks for 2, against a file of 3.9 GB read twice.
+- **Whole Hessians, the tag against the changed tree** (`hessians.txt`; the examples' settings, def2-TZVPD in SMD water,
+  `max_memory` 12000, 8 threads, in turn, the 8th fastest core at 2.93 GHz on average; MB of 1e6 bytes):
+
+  | | run's peak | above the limit | K's step in the CPHF | Hessian | its CPHF | K in it |
+  |---|---|---|---|---|---|---|
+  | radical (16 atoms, UKS) | 12,120 -> 11,716 MB | 16 -> 0 s | 12,121 -> 5973 MB | 273.8 -> 273.6 s | 112.3 -> 110.7 s | 49.2 -> 49.6 s |
+  | caffeine (24 atoms, RKS) | 12,375 -> 11,919 MB | 79 -> 0 s | 12,376 -> 8486 MB | 646.1 -> 645.0 s | 270.8 -> 270.0 s | 118.3 -> 116.3 s |
+
+  The Hessians differ by 1.0e-9 and 9.3e-10 Eh/Bohr^2 at most. The runs' peaks are now in the SCF (the cheap model's
+  exchange beside the stored integrals), those of the Hessians in the VV10 second derivatives, 10.5 and 11.0 GB. Both
+  molecules solve all their equations together, as before.
+- **Under tighter limits** (`k_and_cphf_under_limits.txt`): caffeine's K called directly peaks at 4496, 2876 and 1443 MB
+  under limits of 8700, 3000 and 1500, where the tag took 9009, 3346 and 1749, with the same matrices to the digits
+  printed. The radical's CPHF alone, 3410 MB resident where its blocks are chosen and `max_memory` 6000, peaks at 5972.
+- **The 57-atom doublet's CPHF alone** (`big57_cphf.txt`; def2-TZVP, from the orbitals and right-hand sides that the
+  whole Hessian of 2026-12-23 left, `max_memory` 14000, arrays held so that 5173 MB were resident at its start and 5550
+  where the blocks are chosen; 5160 and 5564 in the whole Hessian):
+
+  | | blocks of atoms | peak | above 14,000 MB | K calls of 8 densities or more | trial vectors |
+  |---|---|---|---|---|---|
+  | 2026-12-23 (`perf-2026-12-23b`) | 44 + 13 | 15,594 MB | 3645 s | 16 | 852 |
+  | changed tree | 29 + 28 | 13,809 MB | 0 s | 16 | 893 |
+
+  - The count said 13,152 MB. The difference is K, whose blocks of points take what is left under the limit: 13,676 MB
+    for the trial vectors of a cycle, 13,809 for the few of a last cycle (`get_k_only`, which keeps its AO values).
+    The XC response peaks at 12,738, VV10's at 12,472 and the fitted J at 12,001.
+  - 7978 s with the 8th fastest core at 2.92 GHz on average (1.64 to 4.46), where the run of 2026-12-23 took 10,674 s
+    at 2.0 GHz: the two do not compare. The 41 vectors more would be about 3% of the CPHF by that run's 8.5 s a vector.
+  - The solution is the stored one: for the four atoms whose Hessian terms differ most the two agree within 1.5e-8
+    Eh/Bohr^2 once each has its second-order correction (`check_stored_solution.py`). Without the stored one's, which
+    its files do not hold, the difference is 6.5e-6, the size of that correction (7.4e-6).
+- **The blocks by `max_memory` at 57 atoms** (`rule_57_atoms.txt`, 5564 MB resident, 8 threads): 8 blocks up to 10000, 5 at
+  10667, 4 at 12000, 2 from 14000 to 19333, one from 19,419 MB on.
+- **What a small `max_memory` costs.** More blocks mean more response evaluations, and each has a part that does not
+  depend on the number of densities: at 57 atoms and 2.0 GHz 44 s beside 8.5 s per vector. Smaller blocks also take
+  more trial vectors per perturbation (`trial_vectors.txt`; phenoxyl at 1e-4: 4.9 with all 12 atoms together, 5.4 with
+  8, 6.1 with 6, 6.5 with 4). That is why a block has 8 atoms at least; at 57 atoms 4 would save 0.7 GB of 9.2. With
+  PySCF's default `max_memory` of 4000 MB a molecule of this size gets 8 blocks and cannot stay within the limit, as
+  the output then shows by its numbers; the old rule took its 2 blocks at every limit. By estimate 8 blocks for 2 add
+  some 20% to that Hessian (6 more times about 8 response evaluations of 44 s, and 0.9 more vectors a perturbation).
+  `scripts/pyscf-env.sh` sets `max_memory` to two thirds of the job's memory: one block for that molecule in a job of 30
+  GB, 5 blocks in one of 16 GB (10667 MB), where the old rule's 44 atoms held 12 GB before K's own arrays. On this
+  laptop, outside a job, the script sets 20000 MB: one block, 18.4 GB by the count, not run.
+- **Not part of this:** the XC Fock derivatives' own memory rule, 14,473 MB for 150 s in the run of 2026-12-23 (their
+  passes are even now, which can only lower that; not measured at 57 atoms).
+- **Tests:** five new ones: the blocks by the limit, the passes of the XC response, the solver's traced memory against the
+  count and a Hessian in blocks against one block (`hessian/test/test_cphf_memory.py`), and K's traced memory against its
+  count (`sgx/test/test_sgx_jk.py`); `test_h1ao_file` and the two-level response function's test in `test_rks.py` follow
+  the changes. The nine suites: 1209 passed and the five known failures (`tests.txt`). ruff and flake8 find nothing new.
+- **Not measured:** a whole Hessian of the 57-atom molecule with the change (its CPHF alone, with the memory of the rest
+  imitated), all its atoms in one block, and the CPHF with exact J and K under a tight limit.
+- **Files:** in the fork `sgx/sgx_jk.py`, `hessian/rhf.py`, `hessian/uhf.py`, `hessian/rks.py`, `dft/numint.py`,
+  `scf/_response_functions.py`, `solvent/_attach_solvent.py` and three test files (Python only, no rebuild). Here
+  `bench/diag/hess_cphf/block_rule.py`, `k_blocks.py`, `trial_vectors.py`, `check_stored_solution.py` (new),
+  `bench/diag/cpu_audit/audit_profile.py` (`--steps cphf`: H1 read an atom at a time as in a Hessian, the solver under
+  `mf.max_memory`, `--resident`), `mem_over_limit.py` (takes a directory without its slash), and
+  `bench/results/cphf-blocks/`.
+- **Commits:** pushed 2026-12-24 (the user, asked whether to commit to the fork's `perf` and to the workspace's
+  `main`, tag the fork, move the pin and push both: "Yes please do that"): PySCF `perf` 8a1bf8e7e..ac6b0f4a6, four
+  commits (`fc880e3be` K's blocks of points and its dropped AO values; `5c0de148a` the even passes of the XC response;
+  `2aee2b7ba` `_SumVind`; `ac6b0f4a6` the blocks of atoms with what tells a response's memory, the rule for the
+  matrices of `make_h1` and the freed lists); annotated tag `perf-2026-12-24b`, pinned in `scripts/pins.txt`. Python
+  only: no rebuild. The four commits together are the working tree that was measured, file for file but for one
+  docstring of `hessian/rhf.py` edited after the runs (the diff 8a1bf8e7e..ac6b0f4a6 has the working tree's checksum,
+  b2cf82cb84781bb4). Before the push each was checked out in a temporary worktree with its libraries: ruff and flake8 give the 20 findings of the ten files at
+  8a1bf8e7e at each of them and none new, and the nine suites ran in two halves side by side with 4 workers each:
+  `fc880e3be` 1205 passed (240 s); `5c0de148a` 1206 passed (247 s); `2aee2b7ba` 1206 passed (253 s); `ac6b0f4a6` 1209
+  passed (255 s); the parent's 1204 and the tests that each adds (1, 1, 0 and 3), with the five known failures at
+  each. In the workspace: this section, its scripts and records in one commit; the README paragraph, the pin and the
+  memory figure in the header of `examples/wb97mv_ts.py` (a comment) in a second.
 
 ## Next iterations (by measured remaining cost, after It9)
 The swarm review above re-ranks these after It13. Its proposed order is the current plan, and the items below are

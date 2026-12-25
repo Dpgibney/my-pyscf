@@ -1,0 +1,97 @@
+# Whole Hessians after an SCF, the tag perf-2026-12-24 against the changed tree: audit_profile.py MOL --steps scf,hess
+# --sgx-response --response-auxbasis aug_etb --sgx-deriv 2 --deriv-auxbasis aug_etb, max_memory 12000 MB, 8 threads,
+# one run at a time in the order below (2026-12-24, 14:38 to 15:23; fastest core 3.78 GHz on average).
+
+== the radical (16 atoms, UKS), tag
+>>> [   56.9 s, mono 286350.716,  11.1 GB] SCF (exact): 56.9 s, E = -421.3778788822, converged True, 2 Fock builds of the model; XC grid 446760 points, VV10 grid 92504, 3903 surface points
+>>> [   56.9 s, mono 286350.717,  11.1 GB] parts of the SCF (56.9 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [  330.7 s, mono 286624.545,   1.7 GB] Hessian: 273.8 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+guard: peak RSS about 12120 MB of 1e6 bytes, exit status 0
+1325 samples over 331 s; peak 12121 MB, +121 MB against max_memory 12000; above the limit for 16 s
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    1    112.3    12121    10745     1376  solve_mo1
+    1    111.5    12121    10383     1738  CPHF solve_two_level
+    1    102.6    12121    10383     1738  CPHF solve_residual
+    7     49.4    12121    10338     1755  sgx_jk.get_k_mo
+    7     49.2    12121    10338     1755  sgx_jk._get_k_only_many
+    4      7.9    11721      381    11313  two-level build: the cheap model
+   19     20.6    11653      352      926  sgx get_jk K LR
+   45     45.5    11653      352      926  SGX.get_jk (object)
+   19     20.6    11653      352      926  sgx_jk.get_k_only
+   21     11.8    11452      647     1152  XC nr_uks
+   21     11.6    11452      647     1152  fused nr_uks
+    2     22.3    11448    10269      934  two-level build at a reference
+    2     22.3    11448    10269      934  two-level build: the model
+    2      7.6    11391     7362     1788  exact get_jk JK
+
+== the radical (16 atoms, UKS), changed
+>>> [   57.3 s, mono 286684.385,  11.1 GB] SCF (exact): 57.3 s, E = -421.3778788822, converged True, 2 Fock builds of the model; XC grid 446760 points, VV10 grid 92504, 3903 surface points
+>>> [   57.3 s, mono 286684.385,  11.1 GB] parts of the SCF (57.3 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [  331.0 s, mono 286958.015,   1.6 GB] Hessian: 273.6 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+guard: peak RSS about 11716 MB of 1e6 bytes, exit status 0
+CPHF equations of 16 atoms in 1 block of up to 16: about 535 MB beside the 1698 MB resident, max_memory 12000 MB
+1325 samples over 331 s; peak 11717 MB, -283 MB against max_memory 12000; above the limit for 0 s
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    4      8.0    11717      405    11288  two-level build: the cheap model
+   19     20.7    11714      342      929  sgx get_jk K LR
+   45     45.7    11714      342      929  SGX.get_jk (object)
+   19     20.7    11714      342      929  sgx_jk.get_k_only
+   21     11.9    11449      645     1146  XC nr_uks
+   21     11.7    11449      617     1174  fused nr_uks
+    2     22.4    11449    10358      930  two-level build at a reference
+    2     22.4    11449    10358      930  two-level build: the model
+    2      6.5    11387     2170     9118  exact get_jk K LR
+    2      7.6    11387     7395     1724  exact get_jk JK
+    1     92.1    10541     8687     1853  partial_hess_elec
+    1     28.4    10541     8739     1801  VV10 d2
+    1     12.7    10541     7033     3508  VV10 d2: grid response terms
+    1     18.5     9542     7617     1925  XC d2: one pass, with the grid response
+
+the radical (16 atoms, UKS): largest difference of the two Hessians 1.04e-09 Eh/Bohr^2
+
+== caffeine (24 atoms, RKS), tag
+>>> [  150.1 s, mono 287110.414,  10.8 GB] SCF (exact): 150.1 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  150.1 s, mono 287110.414,  10.8 GB] parts of the SCF (150.1 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [  796.2 s, mono 287756.508,   3.8 GB] Hessian: 646.1 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+guard: peak RSS about 12375 MB of 1e6 bytes, exit status 0
+3186 samples over 797 s; peak 12376 MB, +376 MB against max_memory 12000; above the limit for 79 s
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+    1    270.8    12376     8441     3935  CPHF solve_two_level
+    1    246.2    12376     8441     3935  CPHF solve_residual
+    6    118.7    12376     8274     3998  sgx_jk.get_k_mo
+    6    118.3    12376     8274     3998  sgx_jk._get_k_only_many
+   17     58.6    11922      645    11277  sgx get_jk JK LR
+   57    136.1    11922      770     4231  SGX.get_jk (object)
+   17     48.9    11922      636    11286  sgx_jk.get_k_only
+    5     23.8    11922      585    11337  two-level build: the cheap model
+   19     16.1    11498     1410     1862  XC nr_rks
+   19     15.9    11498     1410     1862  fused nr_rks
+   23     28.7    11485      770     4231  RI-J (df_jk.get_j)
+    2     76.7    11345     9734     1602  two-level build at a reference
+    2     76.7    11345     9734     1602  two-level build: the model
+    2     29.3    11336     1590     9745  exact get_jk K LR
+
+== caffeine (24 atoms, RKS), changed
+>>> [  160.1 s, mono 287917.221,  10.8 GB] SCF (exact): 160.1 s, E = -680.3716132023, converged True, 2 Fock builds of the model; XC grid 659176 points, VV10 grid 136872, 5525 surface points
+>>> [  160.1 s, mono 287917.221,  10.8 GB] parts of the SCF (160.1 s): calls, wall inclusive, wall exclusive of the wrapped parts inside, its share, CPU/wall of the exclusive part
+>>> [  805.0 s, mono 288562.186,   4.0 GB] Hessian: 645.0 s (grid_response True, sgx_response True, response auxbasis aug_etb; sgx_deriv True, level 2, its auxbasis aug_etb)
+guard: peak RSS about 11919 MB of 1e6 bytes, exit status 0
+CPHF equations of 24 atoms in 1 block of up to 24: about 940 MB beside the 3899 MB resident, max_memory 12000 MB
+3221 samples over 805 s; peak 11922 MB, -78 MB against max_memory 12000; above the limit for 0 s
+by part (calls of 0.2 s or more): calls, wall (s), highest peak inside, largest rise over its entry, that entry (MB)
+   17     61.0    11922      674    11248  sgx get_jk JK LR
+   57    141.0    11922      827     4168  SGX.get_jk (object)
+   17     50.9    11922      636    11286  sgx_jk.get_k_only
+    5     25.9    11922      585    11337  two-level build: the cheap model
+   23     29.1    11500      827     4168  RI-J (df_jk.get_j)
+   19     17.0    11498     1333     1946  XC nr_rks
+   19     16.7    11498     1333     1946  fused nr_rks
+    2     83.6    11405     9801     1604  two-level build at a reference
+    2     83.6    11405     9801     1604  two-level build: the model
+    2     32.5    11405     1588     9817  exact get_jk K LR
+    2     36.8    11298     6538     3279  exact get_jk JK
+    2      4.4    11298       47    11251  VV10 nr_nlc_vxc
+    9     14.9    11297      187     4292  solvent _get_v (density -> potential)
+   18     26.5    11297      219     4549  solvent _int1e_grids_dot
+
+caffeine (24 atoms, RKS): largest difference of the two Hessians 9.34e-10 Eh/Bohr^2

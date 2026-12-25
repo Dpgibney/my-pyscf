@@ -1,0 +1,17 @@
+# The nine suites on the changed tree, 2026-12-24 19:46 to 19:52, in two halves side by side with 4 workers each (one
+# docstring of hessian/rhf.py was edited afterwards):
+dft (without test_xcfun.py), grad, sgx: 481 passed, 36 skipped, 10 warnings, 130 subtests passed in 203.05s (0:03:23)
+scf, df, tdscf, hessian, solvent, eph: 5 failed, 728 passed, 30 skipped, 116 warnings, 25 subtests passed in 172.07s (0:02:52)
+FAILED pyscf/solvent/test/test_smd_grad.py::KnownValues::test_grad_solvent
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_custom_rsh
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_b3lyp_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tda_lda_xcfun
+FAILED pyscf/tdscf/test/test_tdrks.py::KnownValues::test_tddft_b3lyp_xcfun
+# the known five: four need XCFun, one is the reference value of the SMD gradient (it misses it on the committed tree too)
+
+# The same suites at each of the four commits of perf-2026-12-24b, checked out in a temporary worktree (two halves side by
+# side with 4 workers each), 2026-12-24; the failures are the five above at each
+fc880e3be: 1205 passed, 5 failed, 240 s
+5c0de148a: 1206 passed, 5 failed, 247 s
+2aee2b7ba: 1206 passed, 5 failed, 253 s
+ac6b0f4a6: 1209 passed, 5 failed, 255 s
