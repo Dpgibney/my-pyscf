@@ -40,8 +40,10 @@ doublet's Hessian in one piece"):
   - a step of the search (SCF and gradient) with RIJCOSX: 17 min, the SCF 13 and the gradient 4 (24 min with the
     code up to perf-2026-12-23b);
   - an analytical Hessian with SGX_RESPONSE and SGX_DERIV: 4 h 28 min (perf-2026-12-23b; its first 8% on a faster
-    clock), two thirds of it the CPHF equations, and 15.6 GB at its peak with max_memory 14000. SGX_DERIV's terms
-    are 14 min of it, where the exact J/K terms at fixed orbitals took 56 min, and the direct J that
+    clock), two thirds of it the CPHF equations. Since perf-2026-12-24b these stay within max_memory (13.8 GB for
+    15.6 at max_memory 14000) and are solved for as many atoms together as fit, so a small max_memory costs time:
+    all atoms of that molecule go together from 19.4 GB on, as a line of the output says. SGX_DERIV's terms are
+    14 min of it, where the exact J/K terms at fixed orbitals took 56 min, and the direct J that
     hobj.sgx_response alone leaves in the response over an hour more (both timed alone in November, 10 cores);
   - PySCF's scratch files (the Hessian's Fock matrix derivatives, 4 GB there) go to $PYSCF_TMPDIR, by default /tmp:
     point it to a directory on a disk where /tmp is held in memory (a tmpfs).
